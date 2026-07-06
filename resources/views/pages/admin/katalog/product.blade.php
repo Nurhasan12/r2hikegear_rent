@@ -9,11 +9,19 @@
                 <span class="text-neutral-600 font-medium">Katalog Perlengkapan</span>
             </nav>
         </div>
-        <button
-            class="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 active:scale-[0.98] transition-all">
-            <span class="material-symbols-outlined text-sm">add</span>
-            Tambah Alat Baru
-        </button>
+
+        <div class="flex items-center gap-2">
+            <button
+                class="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 active:scale-[0.98] transition-all">
+                <span class="material-symbols-outlined text-sm">add</span>
+                Tambah Katalog
+            </button>
+            <button
+                class="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 active:scale-[0.98] transition-all">
+                <span class="material-symbols-outlined text-sm">add</span>
+                Tambah Alat Baru
+            </button>
+        </div>
     </header>
 
     <div class="flex-1 flex flex-col overflow-hidden px-8 pb-4 min-h-0 gap-3">
@@ -54,15 +62,15 @@
                     class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-lg">search</span>
                 <input
                     class="w-full pl-9 pr-4 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs placeholder:text-neutral-400 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all"
-                    placeholder="Cari nama alat, kategori, atau status..." type="text">
+                    placeholder="Cari nama Katalog, atau status..." type="text">
             </div>
 
             <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
                 <div class="flex items-center bg-white border border-neutral-200 rounded-lg px-2 py-1">
-                    <span class="text-[11px] text-neutral-400 font-medium mr-1.5">Kategori:</span>
+                    <span class="text-[11px] text-neutral-400 font-medium mr-1.5">Katalog:</span>
                     <select
                         class="border-none bg-transparent p-0 text-xs text-neutral-700 font-medium focus:ring-0 cursor-pointer">
-                        <option>Semua Kategori</option>
+                        <option>Semua Katalog</option>
                         <option>Tenda</option>
                         <option>Tas Carrier</option>
                         <option>Peralatan Masak</option>
@@ -87,7 +95,7 @@
                         <tr class="bg-neutral-50/75 backdrop-blur border-b border-neutral-100 sticky top-0 z-10">
                             <th class="w-[8%] px-6 py-2.5 text-xs font-medium text-neutral-400">Foto</th>
                             <th class="w-[28%] px-6 py-2.5 text-xs font-medium text-neutral-400">Nama Alat</th>
-                            <th class="w-[16%] px-6 py-2.5 text-xs font-medium text-neutral-400">Kategori</th>
+                            <th class="w-[16%] px-6 py-2.5 text-xs font-medium text-neutral-400">Katalog</th>
                             <th class="w-[12%] px-6 py-2.5 text-xs font-medium text-neutral-400 text-center">Stok</th>
                             <th class="w-[12%] px-6 py-2.5 text-xs font-medium text-neutral-400 text-center">
                                 Tersedia</th>
