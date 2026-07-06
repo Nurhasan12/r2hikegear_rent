@@ -1,48 +1,94 @@
 @extends('layouts.admin')
 
 @section('content')
-    <div x-data="{ openModal: false, rentalId: null, returnDate: '' }" class="flex flex-col h-screen overflow-hidden bg-[#fafafa]">
+    <div x-data="{
+        openModal: false,
+        openActivateModal: false,
+        rentalId: null,
+        returnDate: new Date().toISOString().split('T')[0],
+        pickupDate: new Date().toISOString().split('T')[0],
+        returnActionUrl: '',
+        activateActionUrl: '',
+        openDetailModal: false,
+        detailSewa: {
+            id: null,
+            kode_sewa: '',
+            nama_penyewa: '',
+            alamat: '',
+            no_wa: '',
+            instagram: '',
+            jaminan: '',
+            tgl_sewa: '',
+            tgl_kembali: '',
+            tgl_diambil: '',
+            nama_pengambil: '',
+            durasi_sewa: '',
+            cabang: '',
+            total_harga: 0,
+            status: '',
+            tgl_dikembalikan: '',
+            products: []
+        },
+        showDetails(sewa) {
+            this.detailSewa = sewa;
+            this.openDetailModal = true;
+        }
+    }" class="flex flex-col h-screen overflow-hidden bg-[#fafafa]">
 
-        <header class="h-14 flex items-center justify-between px-8 bg-[#fafafa] shrink-0">
+        <header class="h-14 flex items-center justify-between px-8 bg-[#fafafa] shrink-0 border-b border-neutral-150">
             <div>
                 <h2 class="text-sm font-semibold text-neutral-900 tracking-tight">Active Rentals</h2>
                 <p class="text-xs text-neutral-400 mt-0.5">Monitoring ongoing gear deployments</p>
             </div>
-            <button
-                class="flex items-center gap-1.5 px-3 py-1.5 border border-neutral-200 hover:bg-neutral-50 active:bg-neutral-100 transition-colors rounded-lg text-neutral-700">
-                <span class="material-symbols-outlined text-base">sync</span>
-                <span class="text-xs font-medium">Refresh</span>
-            </button>
         </header>
+
+        @if(session('success'))
+            <div class="bg-emerald-50 border-b border-emerald-150 px-8 py-2 text-xs font-medium text-emerald-800 flex items-center gap-2 shrink-0">
+                <span class="material-symbols-outlined text-sm">check_circle</span>
+                {{ session('success') }}
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="bg-red-50 border-b border-red-150 px-8 py-2 text-xs font-medium text-red-800 flex items-center gap-2 shrink-0">
+                <span class="material-symbols-outlined text-sm">error</span>
+                {{ session('error') }}
+            </div>
+        @endif
 
         <section
             class="px-8 py-3 bg-[#fafafa] flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 border-b border-neutral-100">
-            <div class="relative w-full sm:w-80">
+            <form action="{{ route('admin.penyewa') }}" method="GET" class="relative w-full sm:w-80">
+                <input type="hidden" name="status" value="{{ $statusFilter }}">
+                <input type="hidden" name="branch" value="{{ $branchFilter }}">
                 <span
                     class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-lg">search</span>
-                <input
+                <input name="search" value="{{ $searchQuery }}"
                     class="w-full pl-9 pr-4 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs placeholder:text-neutral-400 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all"
                     placeholder="Search customer or gear..." type="text">
-            </div>
+            </form>
 
             <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
                 <div class="flex items-center bg-white border border-neutral-200 rounded-lg px-2 py-1">
                     <span class="text-[11px] text-neutral-400 font-medium mr-1.5">Branch:</span>
-                    <select
+                    <select onchange="window.location.href = '{{ route('admin.penyewa') }}?status={{ $statusFilter }}&search={{ $searchQuery }}&branch=' + this.value"
                         class="border-none bg-transparent p-0 text-xs text-neutral-700 font-medium focus:ring-0 cursor-pointer">
-                        <option>All</option>
-                        <option>Situbondo</option>
-                        <option>Bondowoso</option>
+                        <option value="All" {{ $branchFilter === 'All' ? 'selected' : '' }}>All</option>
+                        <option value="Situbondo" {{ $branchFilter === 'Situbondo' ? 'selected' : '' }}>Situbondo</option>
+                        <option value="Bondowoso" {{ $branchFilter === 'Bondowoso' ? 'selected' : '' }}>Bondowoso</option>
                     </select>
                 </div>
 
                 <div class="flex bg-neutral-100 p-0.5 rounded-lg border border-neutral-200/50">
-                    <button
-                        class="px-3 py-1 bg-white text-neutral-800 shadow-sm rounded-md text-xs font-medium">All</button>
-                    <button
-                        class="px-3 py-1 text-neutral-500 hover:text-neutral-800 transition-colors text-xs font-medium">Active</button>
-                    <button
-                        class="px-3 py-1 text-neutral-500 hover:text-neutral-800 transition-colors text-xs font-medium">Overdue</button>
+                    <a href="{{ route('admin.penyewa') }}?status=all&branch={{ $branchFilter }}&search={{ $searchQuery }}"
+                        class="px-3 py-1 {{ $statusFilter === 'all' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">All</a>
+                    <a href="{{ route('admin.penyewa') }}?status=booking&branch={{ $branchFilter }}&search={{ $searchQuery }}"
+                        class="px-3 py-1 {{ $statusFilter === 'booking' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">Booking</a>
+                    <a href="{{ route('admin.penyewa') }}?status=active&branch={{ $branchFilter }}&search={{ $searchQuery }}"
+                        class="px-3 py-1 {{ $statusFilter === 'active' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">Active</a>
+                    <a href="{{ route('admin.penyewa') }}?status=completed&branch={{ $branchFilter }}&search={{ $searchQuery }}"
+                        class="px-3 py-1 {{ $statusFilter === 'completed' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">Completed</a>
+                    <a href="{{ route('admin.penyewa') }}?status=cancelled&branch={{ $branchFilter }}&search={{ $searchQuery }}"
+                        class="px-3 py-1 {{ $statusFilter === 'cancelled' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">Cancelled</a>
                 </div>
             </div>
         </section>
@@ -66,74 +112,107 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-neutral-50">
+                            @forelse($sewas as $sewa)
+                            @php
+                                $today = new \DateTime();
+                                $start = new \DateTime($sewa->tgl_sewa->toDateString());
+                                $elapsed = 0;
+                                if ($today > $start) {
+                                    $elapsed = $today->diff($start)->days;
+                                }
+                                $progressPercent = min(100, $sewa->durasi_sewa > 0 ? ($elapsed / $sewa->durasi_sewa) * 100 : 0);
+                            @endphp
                             <tr class="hover:bg-neutral-50/50 transition-colors group">
                                 <td class="px-6 py-3">
-                                    <p class="text-[13px] font-medium text-neutral-800 truncate">Arya Dimas</p>
-                                    <p class="text-[10px] font-mono text-neutral-400 mt-0.5">#REN-78291</p>
+                                    <p class="text-[13px] font-medium text-neutral-800 truncate">{{ $sewa->nama_penyewa }}</p>
+                                    <p class="text-[10px] font-mono text-neutral-400 mt-0.5">#{{ $sewa->kode_sewa }}</p>
                                 </td>
-                                <td class="px-6 py-3 text-[13px] font-medium text-neutral-700 truncate">Osprey Atmos AG 65
+                                <td class="px-6 py-3 text-[13px] font-medium text-neutral-700 truncate" title="{{ $sewa->products->pluck('nama')->implode(', ') }}">
+                                    {{ $sewa->products->pluck('nama')->implode(', ') }}
                                 </td>
                                 <td class="px-6 py-3 text-xs text-neutral-600">
                                     <div class="flex items-center gap-1.5 font-mono text-[11px]">
-                                        <span>12 Oct</span>
+                                        <span>{{ $sewa->tgl_sewa->format('d M') }}</span>
                                         <span class="text-neutral-300">→</span>
-                                        <span>15 Oct 2024</span>
+                                        <span>{{ $sewa->tgl_kembali->format('d M Y') }}</span>
                                     </div>
                                 </td>
                                 <td class="px-6 py-3">
                                     <div class="flex items-center gap-2">
                                         <div class="w-16 h-1 bg-neutral-100 rounded-full overflow-hidden">
-                                            <div class="bg-neutral-800 h-full" style="width: 66%"></div>
+                                            <div class="bg-neutral-800 h-full" style="width: {{ $sewa->status === 'completed' ? 100 : $progressPercent }}%"></div>
                                         </div>
-                                        <span class="text-[11px] text-neutral-400 font-medium whitespace-nowrap">2/3
-                                            hari</span>
+                                        <span class="text-[11px] text-neutral-400 font-medium whitespace-nowrap">
+                                            {{ $sewa->status === 'completed' ? $sewa->durasi_sewa : min($sewa->durasi_sewa, $elapsed) }}/{{ $sewa->durasi_sewa }} hari
+                                        </span>
                                     </div>
                                 </td>
-                                <td class="px-6 py-3 text-xs font-semibold text-neutral-800 font-mono">Rp 150.000</td>
-                                <td class="px-6 py-3 text-xs text-neutral-500">KTP</td>
+                                <td class="px-6 py-3 text-xs font-semibold text-neutral-800 font-mono">Rp {{ number_format($sewa->total_harga, 0, ',', '.') }}</td>
+                                <td class="px-6 py-3 text-xs text-neutral-500">{{ $sewa->jaminan }}</td>
                                 <td class="px-6 py-3 text-center">
-                                    <span
-                                        class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-neutral-100 text-neutral-700 border border-neutral-200/40">Active</span>
-                                </td>
+                                     @if($sewa->status === 'booking')
+                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Booking</span>
+                                     @elseif($sewa->status === 'active')
+                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">Active</span>
+                                     @elseif($sewa->status === 'completed')
+                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Completed</span>
+                                     @else
+                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-100">Cancelled</span>
+                                     @endif
+                                 </td>
                                 <td class="px-6 py-3">
-                                    <div
-                                        class="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <button
-                                            class="p-1 text-neutral-400 hover:text-neutral-900 rounded transition-colors"
-                                            title="Chat WA">
-                                            <span class="material-symbols-outlined text-lg">chat</span>
-                                        </button>
-                                        <button @click="openModal = true; rentalId = 'REN-78291'"
-                                            class="p-1 text-neutral-400 hover:text-emerald-600 rounded transition-colors"
-                                            title="Kembali">
-                                            <span class="material-symbols-outlined text-lg">assignment_return</span>
-                                        </button>
-                                        <button class="p-1 text-neutral-400 hover:text-red-600 rounded transition-colors"
-                                            title="Batalkan">
-                                            <span class="material-symbols-outlined text-lg">cancel</span>
+                                    <div class="flex items-center justify-center">
+                                        <button data-sewa="{{ json_encode([
+                                            'id' => $sewa->id,
+                                            'kode_sewa' => $sewa->kode_sewa,
+                                            'nama_penyewa' => $sewa->nama_penyewa,
+                                            'alamat' => $sewa->alamat,
+                                            'no_wa' => preg_replace('/[^0-9]/', '', $sewa->no_wa),
+                                            'instagram' => $sewa->instagram ?? '-',
+                                            'jaminan' => $sewa->jaminan,
+                                            'tgl_sewa' => $sewa->tgl_sewa->format('d M Y'),
+                                            'tgl_kembali' => $sewa->tgl_kembali->format('d M Y'),
+                                            'tgl_diambil' => $sewa->tgl_diambil ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('d M Y') : '-',
+                                            'nama_pengambil' => $sewa->nama_pengambil ?? '-',
+                                            'durasi_sewa' => $sewa->durasi_sewa,
+                                            'cabang' => $sewa->cabang,
+                                            'total_harga' => number_format($sewa->total_harga, 0, ',', '.'),
+                                            'status' => $sewa->status,
+                                            'tgl_dikembalikan' => $sewa->tgl_dikembalikan ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('d M Y') : '-',
+                                            'products' => $sewa->products->map(fn($p) => [
+                                                'nama' => $p->nama,
+                                                'qty' => $p->pivot->qty,
+                                                'harga_unit' => number_format($p->pivot->harga_unit, 0, ',', '.'),
+                                                'subtotal' => number_format($p->pivot->harga_unit * $p->pivot->qty, 0, ',', '.')
+                                            ])
+                                        ]) }}"
+                                        @click="showDetails(JSON.parse($el.getAttribute('data-sewa')))"
+                                        class="p-1.5 text-neutral-500 hover:text-neutral-900 rounded border border-neutral-200 hover:border-neutral-400 bg-white hover:bg-neutral-50 shadow-sm flex items-center justify-center gap-1 transition-all"
+                                        title="Lihat Detail">
+                                            <span class="material-symbols-outlined text-lg">visibility</span>
+                                            <span class="text-xs font-semibold pr-1">Lihat Detail</span>
                                         </button>
                                     </div>
                                 </td>
                             </tr>
+                            @empty
+                            <tr>
+                                <td colspan="8" class="text-center py-8 text-xs text-neutral-400">Belum ada sewa dalam status ini.</td>
+                            </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
 
                 <div
                     class="px-6 py-2.5 bg-neutral-50/50 flex items-center justify-between border-t border-neutral-100 shrink-0">
-                    <p class="text-xs text-neutral-400">Showing 1 of 24 rentals</p>
-                    <div class="flex items-center gap-1">
-                        <button class="p-1.5 text-neutral-400 hover:text-neutral-800 transition-colors rounded"><span
-                                class="material-symbols-outlined text-base">chevron_left</span></button>
-                        <button class="px-2 py-0.5 text-xs font-semibold bg-neutral-900 text-white rounded">1</button>
-                        <button class="p-1.5 text-neutral-400 hover:text-neutral-800 transition-colors rounded"><span
-                                class="material-symbols-outlined text-base">chevron_right</span></button>
-                    </div>
+                    <p class="text-xs text-neutral-400">Menampilkan {{ $sewas->count() }} penyewaan</p>
                 </div>
 
             </div>
         </div>
 
+        <!-- MODAL LOG RETURN -->
         <div x-show="openModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden"
             x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0"
             x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150"
@@ -149,7 +228,8 @@
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
 
-                <div class="flex flex-col gap-4">
+                <form :action="returnActionUrl" method="POST" class="flex flex-col gap-4">
+                    @csrf
                     <div>
                         <h3 class="text-sm font-semibold text-neutral-900">Konfirmasi Pengembalian</h3>
                         <p class="text-xs text-neutral-400 mt-1">Masukkan tanggal pengembalian barang untuk kode sewa <span
@@ -157,8 +237,8 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Kembali</label>
-                        <input type="date" x-model="returnDate"
+                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Kembali Aktual</label>
+                        <input type="date" name="tgl_dikembalikan" x-model="returnDate" required
                             class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
                     </div>
 
@@ -167,15 +247,225 @@
                             class="px-3 py-1.5 border border-neutral-200 hover:bg-neutral-50 text-xs font-medium text-neutral-600 rounded-lg transition-colors">
                             Batal
                         </button>
-                        <button
-                            @click="alert('Simpan data id: ' + rentalId + ' pada tanggal: ' + returnDate); openModal = false;"
-                            type="button"
+                        <button type="submit"
                             class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium rounded-lg transition-all active:scale-[0.98]">
-                            Simpan data
+                            Simpan Data
                         </button>
                     </div>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- MODAL ACTIVATE RENTAL (PICKUP) -->
+        <div x-show="openActivateModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden"
+            x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" style="display: none;">
+
+            <div class="absolute inset-0 bg-neutral-900/40 backdrop-blur-sm" @click="openActivateModal = false"></div>
+
+            <div class="relative bg-white w-full max-w-sm rounded-xl shadow-xl border border-neutral-100 p-6 z-10"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+
+                <form :action="activateActionUrl" method="POST" class="flex flex-col gap-4">
+                    @csrf
+                    <div>
+                        <h3 class="text-sm font-semibold text-neutral-900">Serah Terima (Aktifkan Sewa)</h3>
+                        <p class="text-xs text-neutral-400 mt-1">Masukkan tanggal pengambilan barang untuk kode sewa <span
+                                class="font-mono text-neutral-700 font-medium" x-text="rentalId"></span></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Ambil Aktual</label>
+                        <input type="date" name="tgl_diambil" x-model="pickupDate" required
+                            class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Nama Penerima/Pengambil</label>
+                        <input type="text" name="nama_pengambil" required placeholder="Nama orang yang mengambil barang"
+                            class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
+                    </div>
+
+                    <div class="flex gap-2 justify-end pt-2">
+                        <button @click="openActivateModal = false" type="button"
+                            class="px-3 py-1.5 border border-neutral-200 hover:bg-neutral-50 text-xs font-medium text-neutral-600 rounded-lg transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit"
+                            class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium rounded-lg transition-all active:scale-[0.98]">
+                            Aktifkan Sewa
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL DETAILS -->
+        <div x-show="openDetailModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden" style="display: none;">
+            <div class="absolute inset-0 bg-neutral-900/40 backdrop-blur-sm" @click="openDetailModal = false"></div>
+            <div class="relative bg-white w-full max-w-xl rounded-xl shadow-xl border border-neutral-150 p-6 z-10 max-h-[90vh] overflow-y-auto flex flex-col">
+                <div class="flex justify-between items-center mb-4 shrink-0 pb-3 border-b border-neutral-100">
+                    <div>
+                        <h3 class="text-sm font-semibold text-neutral-900">Detail Penyewaan</h3>
+                        <p class="text-[10px] text-neutral-400 font-mono mt-0.5" x-text="'KODE: #' + detailSewa.kode_sewa"></p>
+                    </div>
+                    <button type="button" @click="openDetailModal = false" class="text-neutral-400 hover:text-neutral-600">
+                        <span class="material-symbols-outlined text-lg">close</span>
+                    </button>
                 </div>
 
+                <div class="space-y-4 text-xs">
+                    <!-- Status tag -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-neutral-400 font-medium">Status:</span>
+                        <template x-if="detailSewa.status === 'booking'">
+                            <span class="px-2 py-0.5 rounded font-semibold bg-amber-50 text-amber-700 border border-amber-100">Booking</span>
+                        </template>
+                        <template x-if="detailSewa.status === 'active'">
+                            <span class="px-2 py-0.5 rounded font-semibold bg-blue-50 text-blue-700 border border-blue-100">Active</span>
+                        </template>
+                        <template x-if="detailSewa.status === 'completed'">
+                            <span class="px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">Completed</span>
+                        </template>
+                        <template x-if="detailSewa.status === 'cancelled'">
+                            <span class="px-2 py-0.5 rounded font-semibold bg-red-50 text-red-700 border border-red-100">Cancelled</span>
+                        </template>
+                    </div>
+
+                    <!-- Grid Details -->
+                    <div class="grid grid-cols-2 gap-4 bg-neutral-50 p-4 rounded-lg border border-neutral-100">
+                        <div>
+                            <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Nama Penyewa</p>
+                            <p class="font-semibold text-neutral-800 mt-0.5" x-text="detailSewa.nama_penyewa"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">No. WhatsApp</p>
+                            <p class="font-semibold text-neutral-800 mt-0.5" x-text="'+62 ' + detailSewa.no_wa"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Instagram</p>
+                            <p class="font-semibold text-neutral-800 mt-0.5" x-text="'@' + detailSewa.instagram"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Dokumen Jaminan</p>
+                            <p class="font-semibold text-neutral-800 mt-0.5" x-text="detailSewa.jaminan"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Cabang Pengambilan</p>
+                            <p class="font-semibold text-neutral-800 mt-0.5" x-text="'Cabang ' + detailSewa.cabang"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Durasi</p>
+                            <p class="font-semibold text-neutral-800 mt-0.5" x-text="detailSewa.durasi_sewa + ' Hari'"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Tanggal Sewa</p>
+                            <p class="font-semibold text-neutral-800 mt-0.5" x-text="detailSewa.tgl_sewa"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Tanggal Kembali</p>
+                            <p class="font-semibold text-neutral-800 mt-0.5" x-text="detailSewa.tgl_kembali"></p>
+                        </div>
+                        <template x-if="detailSewa.tgl_diambil && detailSewa.tgl_diambil !== '-'">
+                            <div class="col-span-2 border-t border-neutral-200/50 pt-2 grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Tanggal Pengambilan Aktual</p>
+                                    <p class="font-bold text-neutral-800 mt-0.5" x-text="detailSewa.tgl_diambil"></p>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Nama Penerima/Pengambil</p>
+                                    <p class="font-bold text-neutral-800 mt-0.5" x-text="detailSewa.nama_pengambil"></p>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="detailSewa.status === 'completed'">
+                            <div class="col-span-2 border-t border-neutral-200/50 pt-2">
+                                <p class="text-[10px] text-emerald-600 font-medium uppercase tracking-wider">Tanggal Dikembalikan Aktual</p>
+                                <p class="font-bold text-emerald-700 mt-0.5" x-text="detailSewa.tgl_dikembalikan"></p>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Alamat -->
+                    <div>
+                        <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider">Alamat Penyewa</p>
+                        <p class="text-neutral-700 mt-1 bg-neutral-50 p-3 rounded-lg border border-neutral-100" x-text="detailSewa.alamat"></p>
+                    </div>
+
+                    <!-- Daftar Alat Rented -->
+                    <div>
+                        <p class="text-[10px] text-neutral-400 font-medium uppercase tracking-wider mb-2">Peralatan Yang Disewa</p>
+                        <div class="border border-neutral-100 rounded-lg overflow-hidden divide-y divide-neutral-50">
+                            <template x-for="item in detailSewa.products">
+                                <div class="flex justify-between items-center p-3 bg-neutral-50/50">
+                                    <div>
+                                        <p class="font-medium text-neutral-800" x-text="item.nama"></p>
+                                        <p class="text-[10px] text-neutral-400 mt-0.5" x-text="item.qty + 'x @ Rp ' + item.harga_unit"></p>
+                                    </div>
+                                    <span class="font-semibold text-neutral-900 font-mono" x-text="'Rp ' + item.subtotal"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Total -->
+                    <div class="flex justify-between items-center border-t border-neutral-150 pt-4 mt-2">
+                        <span class="text-sm font-semibold text-neutral-700">Total Harga Sewa</span>
+                        <span class="text-lg font-bold text-neutral-900 font-mono" x-text="'Rp ' + detailSewa.total_harga"></span>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row items-center justify-between mt-6 pt-4 border-t border-neutral-100 gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Hubungi WA -->
+                        <a :href="'https://wa.me/' + detailSewa.no_wa" target="_blank"
+                            class="px-4 py-2 border border-neutral-200 hover:bg-neutral-50 text-xs font-semibold text-neutral-700 rounded-lg flex items-center gap-1.5 transition-colors">
+                            <span class="material-symbols-outlined text-sm">chat</span>
+                            Hubungi WA
+                        </a>
+
+                        <!-- Serah Terima (Only if booking status) -->
+                        <template x-if="detailSewa.status === 'booking'">
+                            <button type="button" @click="openActivateModal = true; rentalId = detailSewa.kode_sewa; activateActionUrl = '{{ url('admin/penyewa') }}/' + detailSewa.id + '/activate'; openDetailModal = false"
+                                class="px-4 py-2 bg-primary hover:bg-neutral-800 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all shadow-sm">
+                                <span class="material-symbols-outlined text-sm">handshake</span>
+                                Serah Terima (Aktifkan)
+                            </button>
+                        </template>
+
+                        <!-- Return Button (Only if active status) -->
+                        <template x-if="detailSewa.status === 'active'">
+                            <button type="button" @click="openModal = true; rentalId = detailSewa.kode_sewa; returnActionUrl = '{{ url('admin/penyewa') }}/' + detailSewa.id + '/return'; openDetailModal = false"
+                                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all shadow-sm">
+                                <span class="material-symbols-outlined text-sm">assignment_return</span>
+                                Kembalikan Alat
+                            </button>
+                        </template>
+
+                        <!-- Cancel Button (If active or booking status) -->
+                        <template x-if="detailSewa.status === 'active' || detailSewa.status === 'booking'">
+                            <form :action="'{{ url('admin/penyewa') }}/' + detailSewa.id + '/cancel'" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan penyewaan ini?');" class="inline">
+                                @csrf
+                                <button type="submit"
+                                    class="px-4 py-2 bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all">
+                                    <span class="material-symbols-outlined text-sm">cancel</span>
+                                    Batalkan Sewa
+                                </button>
+                            </form>
+                        </template>
+                    </div>
+
+                    <button type="button" @click="openDetailModal = false" class="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium rounded-lg transition-all shrink-0">
+                        Tutup
+                    </button>
+                </div>
             </div>
         </div>
 

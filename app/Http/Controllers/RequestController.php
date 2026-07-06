@@ -2,12 +2,57 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Sewa;
 use Illuminate\Http\Request;
 
 class RequestController extends Controller
 {
+    /**
+     * Display pending rental requests in admin.
+     */
     public function index()
     {
-        return view('pages.admin.request.index');
+        $sewas = Sewa::with('products')
+            ->where('status', 'pending')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        return view('pages.admin.request.index', compact('sewas'));
+    }
+
+    /**
+     * Confirm a pending rental request to activate it.
+     */
+    public function confirm(Sewa $sewa)
+    {
+        if ($sewa->status === 'pending') {
+            $sewa->update([
+                'status' => 'booking'
+            ]);
+
+            \App\Models\Product::syncStockTersediaForToday();
+
+            return redirect()->back()->with('success', 'Penyewaan berhasil dikonfirmasi dan berstatus Booking!');
+        }
+
+        return redirect()->back()->with('error', 'Status penyewaan tidak valid untuk dikonfirmasi.');
+    }
+
+    /**
+     * Reject/Cancel a pending rental request.
+     */
+    public function reject(Sewa $sewa)
+    {
+        if ($sewa->status === 'pending') {
+            $sewa->update([
+                'status' => 'cancelled'
+            ]);
+
+            \App\Models\Product::syncStockTersediaForToday();
+
+            return redirect()->back()->with('success', 'Pengajuan sewa berhasil ditolak/dibatalkan!');
+        }
+
+        return redirect()->back()->with('error', 'Status penyewaan tidak valid untuk ditolak.');
     }
 }
