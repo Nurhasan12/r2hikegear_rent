@@ -15,4 +15,9 @@ class LandingController extends Controller
     {
         return view('pages.landing.katalog-page');
     }
+
+    public function formPesan()
+    {
+        return view('pages.landing.formpesan-page');
+    }
 }
