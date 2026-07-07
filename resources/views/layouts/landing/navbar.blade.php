@@ -2,8 +2,11 @@
 <nav class="fixed top-0 left-0 right-0 z-50 glass-nav h-20 transition-all duration-500" id="main-nav">
     <div
         class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto h-full">
-        <div class="font-headline-md text-2xl font-bold text-white tracking-tighter">R2HikeGear<span
-                class="text-accent-tan">.</span></div>
+        <!-- UKURAN LOGO DIUBAH KE h-12 -->
+        <a href="#" class="block flex-shrink-0 transition-transform hover:scale-[1.02] active:scale-95">
+            <img src="{{ asset('logo.PNG') }}" alt="R2HikeGear Logo"
+                class="h-12 w-auto object-contain brightness-0 invert" />
+        </a>
         <div class="hidden md:flex gap-10 items-center">
             <a class="font-button text-[12px] uppercase tracking-[0.2em] text-white/70 hover:text-white transition-colors"
                 href="#">Beranda</a>
@@ -15,9 +18,10 @@
                 href="#">Kontak</a>
         </div>
         <div class="flex items-center gap-6">
-            <button
+            <a href="{{ route('katalog.lengkap') }}" wire:navigate
                 class="bg-accent-tan text-primary px-8 py-3 rounded-full font-button text-button hover:bg-white transition-all shadow-xl">Sewa
-                Sekarang</button>
+                Sekarang
+            </a>
             <button class="md:hidden text-white">
                 <span class="material-symbols-outlined">menu</span>
             </button>

@@ -1,67 +1,78 @@
 <!-- PANDUAN: Pastikan kamu sudah memanggil font Alfa Slab One di head HTML kamu: -->
 <!-- <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet"> -->
 
-<header class="relative h-screen w-full flex items-center overflow-hidden">
+<header class="relative h-screen w-full flex items-center justify-center overflow-hidden pt-20 md:pt-32">
     <div class="absolute inset-0 z-0">
-        <div class="absolute inset-0 hero-gradient z-10"></div>
-        <!-- Diganti ke Unsplash HD agar tidak buram di layar manapun -->
+        <!-- Overlay gradient diperkuat sedikit agar teks putih & logo cokelat tetap kontras dan terbaca jelas -->
+        <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-stone-900/80 z-10"></div>
         <div class="w-full h-full bg-cover bg-center"
             style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBk44CzUfc1Z-UGL2i-Ybvc003hb0qIv4XQj9FPnHjfGNXJVzyaYdkQyDfDLARtNEbL7tFy4X2Z_kZmEMM0VqgdCq8Hvs1Nbh7Tf4EHkoSa9ulcPLuqfR47QWQedhIXCo1j9DS5GxdLq_leCKA2AeKweMclU2uncvzsQf0nJ2MngJnA08LqJt1FstAnGDAA1w4VQl8BZOnBa6WNOFbLJWHWmYgTIm7_L0tfEs2wG-K1HbesG_33Uu0C=s0')">
         </div>
     </div>
-    <div class="relative z-20 w-full px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
-        <div class="max-w-3xl">
-            <!-- Teks: Adventure Begins With R2HikeGear -->
+
+    <div
+        class="relative z-20 w-full px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto flex justify-center text-center">
+        <div class="max-w-3xl flex flex-col items-center">
+
+            <!-- Teks Tagline: Dibuat lebih clean tanpa font tabrakan -->
             <span
-                class="inline-block font-label-caps text-accent-tan mb-4 md:mb-6 tracking-[0.2em] md:tracking-[0.3em] uppercase opacity-90 text-xs md:text-sm">
-                Adventure Begins With <span style="font-family: 'Alfa Slab One', cursive;"
-                    class="tracking-normal text-white">R2</span>HikeGear
+                class="inline-block font-sans font-bold text-amber-500 mb-4 md:mb-6 tracking-[0.25em] uppercase opacity-90 text-xs md:text-sm">
+                Adventure Begins With Us
             </span>
 
-            <!-- Headline Utama (Ukuran mobile disesuaikan agar tidak pecah/berantakan) -->
-            <h1 class="text-white mb-6 md:mb-8 leading-none text-5xl md:text-7xl">
-                <span style="font-family: 'Alfa Slab One', cursive;" class="text-accent-tan">R2</span>HikeGear
+            <!-- Headline Utama: Menggunakan file logo asli dari Screenshot 2026-07-07 at 15.22.35.png -->
+            <h1 class="mb-6 md:mb-8 flex justify-center items-center w-full">
+                <!-- Teks tersembunyi untuk SEO, gambar untuk visual -->
+                <span class="sr-only">R2HikeGear</span>
+                <img src="{{ asset('logo.PNG') }}" alt="R2HikeGear Logo"
+                    class="h-16 sm:h-24 md:h-32 w-auto object-contain brightness-0 invert-[0.9] sepia-[0.3] saturate-[600%] hue-rotate-[15deg]">
+                <!-- Tips: Filter CSS di atas opsional, hanya untuk memaksa logo gambar menjadi warna earth-tan jika file asli Anda berwarna hitam/gelap -->
             </h1>
 
-            <!-- Paragraf Pertama (Utuh) -->
-            <p class="text-sm md:text-base font-body-lg text-white/70 mb-6 max-w-xl leading-relaxed">
-                R2HikeGear hadir sebagai solusi rental perlengkapan outdoor yang fokus pada kualitas, kebersihan, dan
-                perawatan unit terbaik. Dengan harga yang ramah di kantong pelajar, mahasiswa, dan komunitas, kami
-                berkomitmen membuat petualangan dan pendakian jadi lebih mudah diakses oleh siapa saja.
+            <!-- Deskripsi: Dipertajam dengan font yang kontras -->
+            <p class="text-sm md:text-base font-sans text-stone-200/90 mb-6 max-w-xl leading-relaxed">
+                <img src="{{ asset('r2logo.PNG') }}" alt="R2HikeGear Logo"
+                    class="inline-block h-6 md:h-8 w-auto object-contain brightness-0 invert align-middle mr-1.5 -mt-1" />
+                hadir sebagai solusi rental perlengkapan outdoor yang fokus pada kualitas, kebersihan, dan perawatan
+                unit terbaik. Dengan harga yang ramah di kantong pelajar, mahasiswa, dan komunitas, kami berkomitmen
+                membuat petualangan jadi lebih mudah diakses.
             </p>
 
-            <!-- Paragraf Kedua & List Cabang (Utuh, diatur rapi untuk mobile) -->
-            <div class="mb-8 md:mb-12 text-white/80">
-                <p class="text-xs md:text-sm font-body-md mb-3 text-accent-tan font-semibold">Kini kami hadir di 2 titik
-                    strategis untuk melayani Anda:</p>
-                <ul class="space-y-2 text-sm md:text-base font-body-lg">
-                    <li class="flex items-center gap-2">
-                        <span>• 📍</span> <span>Cabang Panji - Situbondo</span>
+            <!-- Titik Cabang: Dibuat lebih solid dengan warna aksen alam -->
+            <div class="mb-8 md:mb-12 w-full flex flex-col items-center">
+                <p class="text-xs md:text-sm font-semibold mb-3 text-amber-400 tracking-wide uppercase">Kini kami hadir
+                    di 2 titik strategis:</p>
+                <ul class="space-y-2 text-sm md:text-base text-stone-300 text-left inline-block">
+                    <li class="flex items-center gap-2 hover:text-white transition-colors">
+                        <span class="text-amber-500">📍</span> <span>Cabang Panji - Situbondo</span>
                     </li>
-                    <li class="flex items-center gap-2">
-                        <span>• 📍</span> <span>Cabang Prajekan - Bondowoso</span>
+                    <li class="flex items-center gap-2 hover:text-white transition-colors">
+                        <span class="text-amber-500">📍</span> <span>Cabang Prajekan - Bondowoso</span>
                     </li>
                 </ul>
             </div>
 
-            <!-- Tombol Aksi Bawaan Layout (Responsif: Vertikal di mobile, horizontal di desktop) -->
-            <div class="flex flex-col sm:flex-row gap-4 md:gap-6">
-                <button
-                    class="bg-primary text-white px-8 md:px-12 py-4 md:py-5 rounded-full font-button text-sm md:text-base hover:bg-primary-container transition-all shadow-2xl w-full sm:w-auto">
+            <!-- Tombol Aksi: Menggunakan skema warna premium alam (Emerald & Amber) -->
+            <div class="flex flex-col sm:flex-row gap-4 md:gap-6 w-full sm:w-auto justify-center">
+                <a href="{{ route('katalog.lengkap') }}" wire:navigate
+                    class="bg-primary    text-white px-8 md:px-12 py-4 md:py-5 rounded-full font-bold text-sm md:text-base hover:bg-emerald-600 hover:scale-[1.02] transition-all shadow-xl w-full sm:w-auto text-center inline-block">
                     Jelajahi Katalog
-                </button>
-                <button
-                    class="bg-white/5 backdrop-blur-sm border border-white/20 text-white px-8 md:px-12 py-4 md:py-5 rounded-full font-button text-sm md:text-base hover:bg-white hover:text-primary transition-all w-full sm:w-auto">
+                </a>
+
+                <a href="https://wa.me/6281234567890?text=Halo%20R2HikeGear,%20saya%20ingin%20konsultasi%20mengenai%20penyewaan%20alat%20outdoor..."
+                    target="_blank" rel="noopener noreferrer"
+                    class="bg-white/10 backdrop-blur-md border border-white/20 text-white px-8 md:px-12 py-4 md:py-5 rounded-full font-bold text-sm md:text-base hover:bg-amber-500 hover:text-stone-950 hover:border-amber-500 transition-all w-full sm:w-auto text-center inline-block">
                     Konsultasi Gratis
-                </button>
+                </a>
             </div>
         </div>
     </div>
+
     <div class="absolute bottom-10 right-margin-desktop z-20 hidden md:block">
         <div class="flex flex-col items-center gap-4">
-            <div class="w-[1px] h-24 bg-gradient-to-t from-accent-tan to-transparent"></div>
+            <div class="w-[1px] h-24 bg-gradient-to-t from-amber-500 to-transparent"></div>
             <span
-                class="font-label-caps text-accent-tan text-[10px] [writing-mode:vertical-lr] tracking-widest uppercase opacity-60">
+                class="font-sans text-amber-500 text-[10px] [writing-mode:vertical-lr] tracking-widest uppercase opacity-70">
                 Scroll to Explore
             </span>
         </div>

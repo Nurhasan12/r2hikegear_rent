@@ -1,154 +1,239 @@
-<!-- Hero & Search Section -->
-<section class="px-margin-desktop max-w-container-max mx-auto py-stack-lg">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-stack-md">
-        <div class="space-y-2">
-            <span class="font-label-caps text-label-caps text-secondary uppercase">Explore Premium Gear</span>
-            <h1 class="font-headline-xl text-headline-xl text-on-surface">Katalog Peralatan</h1>
-        </div>
-        <div class="w-full md:w-96 relative">
-            <input id="search-input"
-                class="w-full bg-surface-container-low border-b border-outline focus:border-primary transition-all outline-none py-3 pl-4 pr-12 text-body-md"
-                placeholder="Cari perlengkapan..." type="text" />
-            <span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant"
-                data-icon="search">search</span>
-        </div>
-    </div>
-</section>
-
-<!-- Date Filter Section -->
-<section class="px-margin-desktop max-w-container-max mx-auto mb-6">
-    <div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant/30 flex flex-col md:flex-row md:items-center gap-4">
-        <div class="flex items-center gap-2 text-primary">
-            <span class="material-symbols-outlined text-lg">event_note</span>
-            <span class="font-semibold text-xs md:text-sm">Filter Ketersediaan Tanggal:</span>
-        </div>
-        <form action="{{ route('katalog.lengkap') }}" method="GET" class="flex-grow grid grid-cols-1 sm:grid-cols-2 md:flex md:items-center gap-3">
-            <div class="flex-grow flex items-center bg-white border border-outline rounded-md px-3 py-1.5 gap-2">
-                <span class="text-[11px] text-neutral-400 font-medium uppercase whitespace-nowrap">Mulai:</span>
-                <input type="date" name="start_date" value="{{ $startDate }}" onchange="this.form.submit()"
-                    class="border-none bg-transparent p-0 text-xs text-neutral-800 font-semibold focus:ring-0 cursor-pointer w-full" />
+<main class= "md:pt-12 pt-20">
+    <section class="px-4 md:px-margin-desktop max-w-container-max mx-auto pt-6 pb-4 md:py-stack-lg">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-stack-md">
+            <div class="space-y-1">
+                <span class="text-[10px] md:text-xs font-bold tracking-[0.2em] text-secondary uppercase block">Explore
+                    Premium Gear</span>
+                <h1 class="text-2xl md:text-4xl font-bold text-on-surface tracking-tight">Katalog Peralatan</h1>
             </div>
-            <div class="flex-grow flex items-center bg-white border border-outline rounded-md px-3 py-1.5 gap-2">
-                <span class="text-[11px] text-neutral-400 font-medium uppercase whitespace-nowrap">Selesai:</span>
-                <input type="date" name="end_date" value="{{ $endDate }}" onchange="this.form.submit()"
-                    class="border-none bg-transparent p-0 text-xs text-neutral-800 font-semibold focus:ring-0 cursor-pointer w-full" />
+            <div class="w-full md:w-80 relative">
+                <input id="search-input"
+                    class="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all outline-none py-2.5 pl-4 pr-10 rounded-xl text-sm placeholder:text-outline"
+                    placeholder="Cari perlengkapan..." type="text" />
+                <span
+                    class="material-symbols-outlined absolute right-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none"
+                    data-icon="search">search</span>
             </div>
-            <button type="submit" class="bg-primary text-white text-xs font-semibold px-4 py-2 rounded hover:bg-primary-container transition-all">
-                Cek Stok
-            </button>
-        </form>
-    </div>
-</section>
+        </div>
+    </section>
 
-<!-- Category Filter -->
-<section class="px-margin-desktop max-w-container-max mx-auto mb-stack-md overflow-x-auto no-scrollbar">
-    <div class="flex gap-stack-md border-b border-outline-variant w-max md:w-full" id="category-filters">
-        <button data-category="All"
-            class="pb-3 px-2 font-button text-button transition-all border-b-2 border-primary text-primary category-btn">Semua</button>
-        @foreach($katalogs as $cat)
-        <button data-category="{{ $cat->nama }}"
-            class="pb-3 px-2 font-button text-button transition-all border-b-2 border-transparent text-on-surface-variant hover:text-primary category-btn">{{ $cat->nama }}</button>
-        @endforeach
-    </div>
-</section>
-
-<!-- Product Grid -->
-<section class="px-margin-desktop max-w-container-max mx-auto pb-stack-lg">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
-        @forelse($products as $product)
-        <!-- Product Card -->
-        <div class="group flex flex-col bg-surface-container-low p-4 rounded hover:bg-surface-container-high transition-all duration-300 cursor-pointer"
-            data-catalog-item data-product-key="{{ $product->id }}" data-category="{{ $product->katalog->nama }}" data-title="{{ $product->nama }}" data-desc="{{ $product->deskripsi }}" role="button" tabindex="0">
-            <div class="relative aspect-square overflow-hidden mb-stack-sm bg-white rounded-sm flex items-center justify-center p-4">
-                <img class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                    src="{{ $product->image }}" alt="{{ $product->nama }}" />
-                @if($product->stock_tersedia > 0)
-                    <div class="absolute top-2 left-2 px-2 py-1 bg-white/80 backdrop-blur rounded-sm text-[10px] font-bold uppercase tracking-wider text-green-700">
-                        Tersedia ({{ $product->stock_tersedia }})</div>
-                @else
-                    <div class="absolute top-2 left-2 px-2 py-1 bg-surface-container-highest/80 backdrop-blur rounded-sm text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                        Habis</div>
-                @endif
+    <section class="px-4 md:px-margin-desktop max-w-container-max mx-auto mb-4 md:mb-6">
+        <div
+            class="bg-surface-container-low p-3 md:p-4 rounded-xl border border-outline-variant/30 flex flex-col lg:flex-row lg:items-center gap-3 md:gap-4">
+            <div class="flex items-center gap-2 text-primary shrink-0">
+                <span class="material-symbols-outlined text-lg">event_note</span>
+                <span class="font-bold text-xs md:text-sm">Filter Ketersediaan Tanggal:</span>
             </div>
-            <div class="flex flex-col gap-1 {{ $product->stock_tersedia > 0 ? '' : 'opacity-80' }}">
-                <h3 class="font-headline-md text-[18px] text-on-surface leading-tight">{{ $product->nama }}</h3>
-                <p class="text-on-surface-variant text-sm font-light truncate">{{ $product->deskripsi }}</p>
-                <div class="flex items-center justify-between mt-4">
-                    <div>
-                        <span class="font-label-caps text-secondary text-[10px] block">RENTAL PRICE</span>
-                        <span class="font-semibold text-primary">Rp {{ number_format($product->harga_sewa, 0, ',', '.') }} <span
-                                class="text-xs font-light text-on-surface-variant">/ hari</span></span>
+
+            <form action="{{ route('katalog.lengkap') }}" method="GET"
+                class="w-full flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <div class="w-full grid grid-cols-2 gap-2">
+                    <div
+                        class="flex items-center bg-white border border-outline-variant rounded-lg px-2.5 py-2 gap-1.5 focus-within:border-primary transition-colors">
+                        <span class="text-[9px] text-neutral-400 font-bold uppercase whitespace-nowrap">Mulai:</span>
+                        <input type="date" name="start_date" value="{{ $startDate }}"
+                            onchange="this.form.submit()"
+                            class="border-none bg-transparent p-0 text-xs text-neutral-800 font-semibold focus:ring-0 cursor-pointer w-full" />
                     </div>
-                    @if($product->stock_tersedia > 0)
-                        <button class="p-2 border border-outline-variant hover:bg-primary hover:text-white transition-colors rounded-sm">
-                            <span class="material-symbols-outlined text-[20px]" data-icon="add_shopping_cart">add_shopping_cart</span>
-                        </button>
-                    @else
-                        <button class="p-2 border border-outline-variant text-outline-variant cursor-not-allowed rounded-sm" disabled>
-                            <span class="material-symbols-outlined text-[20px]" data-icon="block">block</span>
-                        </button>
-                    @endif
+                    <div
+                        class="flex items-center bg-white border border-outline-variant rounded-lg px-2.5 py-2 gap-1.5 focus-within:border-primary transition-colors">
+                        <span class="text-[9px] text-neutral-400 font-bold uppercase whitespace-nowrap">Selesai:</span>
+                        <input type="date" name="end_date" value="{{ $endDate }}" onchange="this.form.submit()"
+                            class="border-none bg-transparent p-0 text-xs text-neutral-800 font-semibold focus:ring-0 cursor-pointer w-full" />
+                    </div>
                 </div>
-            </div>
+                <button type="submit"
+                    class="w-full sm:w-auto bg-primary text-white text-xs font-bold px-5 py-2.5 rounded-lg hover:bg-primary-container transition-all whitespace-nowrap shadow-sm shrink-0">
+                    Cek Stok
+                </button>
+            </form>
         </div>
-        @empty
-        <p class="text-sm text-on-surface-variant text-center col-span-4 py-8">Belum ada perlengkapan di katalog.</p>
-        @endforelse
-    </div>
-</section>
+    </section>
 
-<!-- Bottom Floating Selection Bar -->
-<div id="selected-product-float"
-    class="fixed bottom-5 left-1/2 z-50 hidden w-[calc(100%-1.5rem)] max-w-container-max -translate-x-1/2 rounded-[2rem] border border-white/20 bg-white/15 px-4 py-4 shadow-2xl backdrop-blur-xl md:px-6 md:py-5">
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div class="flex items-center gap-4 min-w-0">
-            <div class="w-16 h-16 rounded-2xl overflow-hidden bg-white border border-white/30 flex-shrink-0">
-                <img id="selected-product-image" class="w-full h-full object-cover" alt="Produk terpilih"
-                    src="" />
-            </div>
-            <div class="min-w-0">
-                <p id="selected-product-category"
-                    class="font-label-caps text-[10px] uppercase tracking-[0.2em] text-accent-tan mb-1"></p>
-                <h3 id="selected-product-title" class="font-headline-md text-[18px] text-white truncate">Pilih beberapa produk</h3>
-                <p id="selected-product-subtitle" class="text-white/75 font-body-md truncate">Klik kartu produk untuk menambah atau menghapus dari daftar pilihan.</p>
-            </div>
+    <section
+        class="px-4 md:px-margin-desktop max-w-container-max mx-auto mb-6 overflow-x-auto no-scrollbar scroll-smooth">
+        <div class="flex gap-4 md:gap-6 border-b border-outline-variant/50 w-max md:w-full" id="category-filters">
+            <button data-category="All"
+                class="pb-2.5 px-1 text-xs md:text-sm font-semibold transition-all border-b-2 border-primary text-primary category-btn whitespace-nowrap">
+                Semua
+            </button>
+            @foreach ($katalogs as $cat)
+                <button data-category="{{ $cat->nama }}"
+                    class="pb-2.5 px-1 text-xs md:text-sm font-medium transition-all border-b-2 border-transparent text-on-surface-variant hover:text-primary category-btn whitespace-nowrap">
+                    {{ $cat->nama }}
+                </button>
+            @endforeach
         </div>
-        <div class="flex flex-col gap-3 md:flex-row md:items-center">
-            <div class="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2">
-                <span class="text-[10px] uppercase tracking-[0.2em] text-white/60">Dipilih</span>
-                <span id="selected-product-count"
-                    class="font-headline-md text-[18px] text-white leading-none">0</span>
-            </div>
-            <div class="flex items-center gap-3">
-                <div class="hidden text-right md:block min-w-0 max-w-[28rem]">
-                    <p id="selected-product-price" class="font-headline-md text-[18px] text-white"></p>
-                    <div id="selected-product-list" class="mt-2 flex flex-wrap justify-end gap-2 text-right"></div>
+    </section>
+
+    <!-- Product Grid -->
+    <section class="px-4 md:px-margin-desktop max-w-container-max mx-auto pb-stack-lg">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-gutter">
+            @forelse($products as $product)
+                <div class="group flex flex-col bg-surface-container-low p-2.5 md:p-4 rounded-xl border border-outline-variant/10 hover:bg-surface-container-high transition-all duration-300 cursor-pointer justify-between"
+                    data-catalog-item data-product-key="{{ $product->id }}"
+                    data-category="{{ $product->katalog->nama }}" data-title="{{ $product->nama }}"
+                    data-desc="{{ $product->deskripsi }}" role="button" tabindex="0">
+
+                    <div>
+                        <div
+                            class="relative aspect-square overflow-hidden mb-2 md:mb-3 bg-white rounded-lg flex items-center justify-center p-2 md:p-4 border border-outline-variant/10">
+                            <img class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                                src="{{ $product->image }}" alt="{{ $product->nama }}" />
+
+                            @if ($product->stock_tersedia > 0)
+                                <div
+                                    class="absolute top-1 left-1 md:top-2 md:left-2 px-1.5 py-0.5 bg-white/90 backdrop-blur rounded text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-green-700 border border-green-100">
+                                    {{ $product->stock_tersedia }} Ready
+                                </div>
+                            @else
+                                <div
+                                    class="absolute top-1 left-1 md:top-2 md:left-2 px-1.5 py-0.5 bg-surface-container-highest/90 backdrop-blur rounded text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                                    Habis
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="flex flex-col gap-0.5 {{ $product->stock_tersedia > 0 ? '' : 'opacity-70' }}">
+                            <h3 class="font-bold text-xs md:text-base text-on-surface leading-tight line-clamp-2 min-h-[2rem] md:min-h-none"
+                                title="{{ $product->nama }}">
+                                {{ $product->nama }}
+                            </h3>
+                            <p
+                                class="text-on-surface-variant text-[11px] md:text-sm font-light truncate hidden md:block">
+                                {{ $product->deskripsi }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-end justify-between mt-2 md:mt-4 pt-2 border-t border-outline-variant/10">
+                        <div class="min-w-0">
+                            <span
+                                class="font-bold text-[8px] md:text-[10px] text-secondary uppercase block tracking-wider leading-none mb-0.5">Harga</span>
+                            <p class="font-bold text-xs md:text-base text-primary truncate">
+                                {{ number_format($product->harga_sewa / 1000, 0, ',', '.') }}k<span
+                                    class="text-[10px] md:text-xs font-light text-on-surface-variant">/hr</span>
+                            </p>
+                        </div>
+
+                        @if ($product->stock_tersedia > 0)
+                            <button
+                                class="p-1.5 md:p-2 border border-outline-variant hover:bg-primary hover:text-white transition-colors rounded-lg shrink-0 bg-white shadow-sm">
+                                <span class="material-symbols-outlined text-base md:text-[20px] block"
+                                    data-icon="add_shopping_cart">add_shopping_cart</span>
+                            </button>
+                        @else
+                            <button
+                                class="p-1.5 md:p-2 border border-outline-variant text-outline-variant/50 bg-neutral-50 cursor-not-allowed rounded-lg shrink-0"
+                                disabled>
+                                <span class="material-symbols-outlined text-base md:text-[20px] block"
+                                    data-icon="block">block</span>
+                            </button>
+                        @endif
+                    </div>
+
                 </div>
-                <a id="selected-product-book-button" wire:navigate
-                    class="inline-flex items-center justify-center gap-3 rounded-full bg-accent-tan px-6 py-4 font-button text-button text-primary pointer-events-none opacity-50 transition-all cursor-pointer"
-                    href="#">
-                    <span class="material-symbols-outlined">shopping_bag</span>
-                    Pesan Sekarang
-                </a>
+            @empty
+                <p class="text-sm text-on-surface-variant text-center col-span-2 lg:col-span-4 py-8">Belum ada
+                    perlengkapan
+                    di katalog.</p>
+            @endforelse
+        </div>
+    </section>
+
+    <!-- Bottom Floating Selection Bar -->
+    <div id="selected-product-float" x-data="{ showList: false }"
+        class="fixed bottom-6 left-4 right-4 md:left-1/2 md:-translate-x-1/2 z-50 hidden w-auto md:w-full md:max-w-4xl rounded-2xl border border-neutral-200/60 bg-white/95 p-3 shadow-xl backdrop-blur-md md:p-4 transition-all duration-300">
+
+        <div class="flex flex-col gap-3">
+            <!-- BAR UTAMA (Atas) -->
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+                <!-- Sisi Kiri: Info Produk & Tombol Toggle Akordeon -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div
+                        class="w-12 h-12 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200 flex-shrink-0">
+                        <img id="selected-product-image" class="w-full h-full object-cover" alt="Produk terpilih"
+                            src="" />
+                    </div>
+                    <div class="min-w-0">
+                        <span id="selected-product-category"
+                            class="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-0.5"></span>
+
+                        <!-- Judul + Panah Akordeon Mini -->
+                        <button @click="showList = !showList" type="button"
+                            class="flex items-center gap-1.5 font-bold text-sm text-neutral-900 hover:text-primary transition-colors text-left focus:outline-none select-none group">
+                            <span id="selected-product-title" class="truncate leading-tight">Pilih beberapa
+                                produk</span>
+                            <span class="material-symbols-outlined text-base transition-transform duration-200 shrink-0"
+                                :class="showList ? 'rotate-180 text-primary' : 'text-neutral-400 group-hover:text-primary'">
+                                keyboard_arrow_up
+                            </span>
+                        </button>
+
+                        <p id="selected-product-subtitle"
+                            class="text-xs text-neutral-600 truncate hidden md:block mt-0.5">
+                            Klik kartu produk untuk menambah atau menghapus dari daftar.</p>
+                    </div>
+                </div>
+
+                <!-- Sisi Kanan: Status Counter, Harga, & Aksi -->
+                <div
+                    class="flex items-center justify-between sm:justify-end gap-4 border-t border-neutral-200/60 pt-2 sm:border-t-0 sm:pt-0">
+                    <div class="flex items-center gap-3 text-right">
+                        <div
+                            class="flex items-center gap-1.5 rounded-lg bg-neutral-100 border border-neutral-200 px-2.5 py-1 shrink-0">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Item</span>
+                            <span id="selected-product-count"
+                                class="font-bold text-sm text-neutral-900 leading-none">0</span>
+                        </div>
+                        <div class="min-w-0">
+                            <p id="selected-product-price"
+                                class="font-bold text-sm md:text-base text-primary whitespace-nowrap"></p>
+                        </div>
+                    </div>
+
+                    <!-- CTA Button -->
+                    <a id="selected-product-book-button" wire:navigate
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider pointer-events-none opacity-50 transition-all cursor-pointer hover:bg-primary-container whitespace-nowrap shadow-sm active:scale-95"
+                        href="#">
+                        <span class="material-symbols-outlined text-base">shopping_bag</span>
+                        Pesan
+                    </a>
+                </div>
+            </div>
+
+            <!-- PANEL LIST AKORDEON (Bawah) -->
+            <div class="transition-all duration-300 ease-in-out overflow-hidden max-h-0"
+                :class="showList ? 'max-h-[250px] border-t border-neutral-200/60 mt-2 pt-2' : 'max-h-0'">
+                <p class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-2">Daftar Item Terpilih:
+                </p>
+
+                <!-- Target container untuk detail item. Pastikan warna teks diatur ke text-neutral-800 di sini agar suntikan JS otomatis berwarna hitam -->
+                <div id="selected-product-list"
+                    class="flex flex-wrap gap-2 max-h-[180px] overflow-y-auto pr-1 text-xs text-neutral-800 font-medium">
+                    <!-- Suntikan data tag produk dari script JS Anda akan masuk ke sini -->
+                </div>
             </div>
         </div>
     </div>
-</div>
+
+</main>
 
 <script>
     (() => {
         const products = {
-            @foreach($products as $product)
-            '{{ $product->id }}': {
-                id: {{ $product->id }},
-                title: '{{ addslashes($product->nama) }}',
-                subtitle: '{{ addslashes($product->deskripsi) }}',
-                price: 'Rp {{ number_format($product->harga_sewa, 0, ',', '.') }}',
-                raw_price: {{ $product->harga_sewa }},
-                category: '{{ $product->katalog->nama }}',
-                image: '{{ $product->image }}',
-                stock_tersedia: {{ $product->stock_tersedia }}
-            },
+            @foreach ($products as $product)
+                '{{ $product->id }}': {
+                    id: {{ $product->id }},
+                    title: '{{ addslashes($product->nama) }}',
+                    subtitle: '{{ addslashes($product->deskripsi) }}',
+                    price: 'Rp {{ number_format($product->harga_sewa, 0, ',', '.') }}',
+                    raw_price: {{ $product->harga_sewa }},
+                    category: '{{ $product->katalog->nama }}',
+                    image: '{{ $product->image }}',
+                    stock_tersedia: {{ $product->stock_tersedia }}
+                },
             @endforeach
         };
 
@@ -174,10 +259,10 @@
                 const cardCategory = card.getAttribute('data-category');
                 const cardTitle = card.getAttribute('data-title').toLowerCase();
                 const cardDesc = card.getAttribute('data-desc').toLowerCase();
-                
+
                 const matchesCategory = activeCategory === 'All' || cardCategory === activeCategory;
                 const matchesSearch = cardTitle.includes(searchQuery) || cardDesc.includes(searchQuery);
-                
+
                 if (matchesCategory && matchesSearch) {
                     card.style.display = 'flex';
                 } else {
@@ -194,7 +279,7 @@
                 });
                 btn.classList.add('border-primary', 'text-primary');
                 btn.classList.remove('border-transparent', 'text-on-surface-variant');
-                
+
                 activeCategory = btn.getAttribute('data-category');
                 filterAndSearch();
             });
@@ -235,33 +320,49 @@
             categoryElement.textContent = firstProduct.category;
 
             selectedProducts.forEach((product) => {
-                const chip = document.createElement('button');
-                chip.type = 'button';
+                const chip = document.createElement(
+                    'div'); // Diubah ke 'div' agar penataan flexbox lebih stabil di semua OS
                 chip.dataset.productKey = product.id;
+
+                // Perbaikan Layout: Menggunakan tema warna gelap kontras & flex-row yang presisi
                 chip.className =
-                    'inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-left text-white transition-colors hover:bg-white/20';
+                    'inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-100 px-2.5 py-1.5 text-left text-neutral-800 transition-colors shrink-0 max-w-full';
+
                 chip.innerHTML = `
-                    <span class="text-[10px] uppercase tracking-[0.2em] text-white/60">${product.category}</span>
-                    <span class="max-w-40 truncate font-body-md text-sm">${product.title}</span>
-                    <span class="material-symbols-outlined text-[18px] text-white/70">close</span>
+                    <div class="flex flex-col min-w-0">
+                        <span class="text-[9px] font-bold uppercase tracking-wider text-neutral-500 block leading-none mb-0.5">${product.category}</span>
+                        <span class="max-w-[120px] md:max-w-[180px] truncate text-xs font-semibold text-neutral-800 leading-tight">${product.title}</span>
+                    </div>
+                    <button type="button" class="w-5 h-5 rounded-md flex items-center justify-center hover:bg-neutral-200/80 transition-colors ml-1 shrink-0 group/btn focus:outline-none">
+                        <span class="material-symbols-outlined text-base text-neutral-400 group-hover/btn:text-red-600 transition-colors">close</span>
+                    </button>
                 `;
-                chip.addEventListener('click', (e) => {
+
+                // Event listener langsung ditempel ke tombol X agar tidak memicu salah klik di area teks
+                const closeBtn = chip.querySelector('button');
+                closeBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
                     e.stopPropagation();
                     toggleProduct(product.id);
                 });
+
                 listElement.appendChild(chip);
             });
 
             // Pass ID and qty to the form page
-            const itemsParams = selectedProducts.map(({ id }) => ({
+            const itemsParams = selectedProducts.map(({
+                id
+            }) => ({
                 id: id,
                 qty: 1
             }));
             const params = new URLSearchParams();
             params.set('items', JSON.stringify(itemsParams));
-            bookButton.href = `{{ route('form.pesan') }}?${params.toString()}&start_date={{ $startDate }}&end_date={{ $endDate }}`;
+            bookButton.href =
+                `{{ route('form.pesan') }}?${params.toString()}&start_date={{ $startDate }}&end_date={{ $endDate }}`;
             bookButton.classList.remove('pointer-events-none', 'opacity-50');
         };
+
 
         const toggleProduct = (productKey) => {
             const product = products[productKey];
@@ -281,7 +382,8 @@
             updateSelectedUi();
 
             cards.forEach((card) => {
-                const isSelected = selectedProducts.some((item) => String(item.id) === String(card.dataset.productKey));
+                const isSelected = selectedProducts.some((item) => String(item.id) === String(card
+                    .dataset.productKey));
                 card.classList.toggle('ring-2', isSelected);
                 card.classList.toggle('ring-accent-tan', isSelected);
                 card.classList.toggle('ring-offset-2', isSelected);

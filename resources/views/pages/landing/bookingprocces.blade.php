@@ -19,11 +19,14 @@
                     <div class="flex gap-8 group">
                         <div
                             class="flex-shrink-0 w-16 h-16 rounded-full border border-primary/20 flex items-center justify-center font-headline-md text-xl text-primary group-hover:bg-primary group-hover:text-white transition-all">
-                            02</div>
+                            02
+                        </div>
                         <div>
-                            <h3 class="font-headline-md text-xl mb-3">Konfirmasi Instan</h3>
-                            <p class="text-on-surface-variant leading-relaxed">Admin kami akan melakukan verifikasi
-                                ketersediaan stok dalam waktu kurang dari 15 menit.</p>
+                            <h3 class="font-headline-md text-xl mb-3">Pengajuan &amp; Konfirmasi</h3>
+                            <p class="text-on-surface-variant leading-relaxed">
+                                Isi formulir, tentukan tanggal serta lokasi, lalu klik ajukan sewa dan konfirmasi via
+                                WhatsApp. Admin kami akan segera menghubungi Anda untuk detail lebih lanjut.
+                            </p>
                         </div>
                     </div>
                     <div class="flex gap-8 group">
@@ -39,12 +42,9 @@
                 </div>
             </div>
             <div class="relative">
-                <div
-                    class="aspect-square bg-accent-tan/10 rounded-full absolute -top-10 -right-10 w-full animate-pulse">
-                </div>
-                <div class="relative z-10 rounded-[3rem] overflow-hidden shadow-2xl border-8 border-white">
-                    <img class="w-full h-full object-cover"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuALJlH4jS7UtHpV2UCjiuwdaaHaCW_T7aKkJm_cs1s6PeiSZ33KgWbAeKHVbc8wSWWllQX5qDWMAjnErMtLgJT6HwNbQMnNyLi-1H0v9A0jdsFv8DpT4V_MjZwpf32dYACgA1-e1LWv4eN465s4Hs1IQgC811ofB7ojUFTTng4JHQxSZS1vtXZ7Wmizevgp-0SNjB7ajjmEFEANWtcHB4OavLdX5xLFQ07h9PzHdFh5amikQhphd0q-" />
+
+                <div class="relative z-10 rounded-[3rem] overflow-hidden ">
+                    <img class="w-full h-full object-cover" src=" {{ asset('logo.PNG') }} " />
                 </div>
             </div>
         </div>
