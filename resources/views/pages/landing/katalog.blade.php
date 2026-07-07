@@ -1,7 +1,7 @@
 <!-- Featured Collections - Modern Dynamic Grid -->
-<section class="bg-white py-stack-lg">
+<section id="katalog" class="bg-white py-stack-lg">
     <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
-        <div class="mb-20 flex flex-col md:flex-row md:items-end justify-between gap-8">
+        <div class="mb-20 flex flex-col md:flex-row md:items-end justify-between gap-8 reveal">
             <div class="max-w-2xl">
                 <span class="font-label-caps text-accent-tan mb-4 block tracking-[0.2em] uppercase">CURATED
                     COLLECTIONS</span>
@@ -16,7 +16,7 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8 mb-12">
             @forelse($products as $product)
                 <div
-                    class="group flex flex-col bg-surface-container-low rounded-[1.5rem] md:rounded-[2rem] overflow-hidden border border-outline-variant/20 hover:border-accent-tan transition-all duration-500">
+                    class="group flex flex-col bg-surface-container-low rounded-[1.5rem] md:rounded-[2rem] overflow-hidden border border-outline-variant/20 hover:border-accent-tan transition-all duration-500 reveal reveal-delay-{{ ($loop->index % 4) * 100 }}">
                     <div
                         class="aspect-square relative overflow-hidden bg-surface-container-high flex items-center justify-center bg-white p-3 md:p-4">
                         @if ($product->stock_tersedia > 0)

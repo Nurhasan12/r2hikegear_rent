@@ -1,7 +1,7 @@
 <!-- PANDUAN: Pastikan kamu sudah memanggil font Alfa Slab One di head HTML kamu: -->
 <!-- <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet"> -->
 
-<header class="relative h-screen w-full flex items-center justify-center overflow-hidden pt-20 md:pt-32">
+<header id="beranda" class="relative h-screen w-full flex items-center justify-center overflow-hidden pt-20 md:pt-32">
     <div class="absolute inset-0 z-0">
         <!-- Overlay gradient diperkuat sedikit agar teks putih & logo cokelat tetap kontras dan terbaca jelas -->
         <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-stone-900/80 z-10"></div>
@@ -16,12 +16,12 @@
 
             <!-- Teks Tagline: Dibuat lebih clean tanpa font tabrakan -->
             <span
-                class="inline-block font-sans font-bold text-amber-500 mb-4 md:mb-6 tracking-[0.25em] uppercase opacity-90 text-xs md:text-sm">
+                class="inline-block font-sans font-bold text-amber-500 mb-4 md:mb-6 tracking-[0.25em] uppercase opacity-90 text-xs md:text-sm animate-fade-in-up">
                 Adventure Begins With Us
             </span>
 
             <!-- Headline Utama: Menggunakan file logo asli dari Screenshot 2026-07-07 at 15.22.35.png -->
-            <h1 class="mb-6 md:mb-8 flex justify-center items-center w-full">
+            <h1 class="mb-6 md:mb-8 flex justify-center items-center w-full animate-fade-in animation-delay-200">
                 <!-- Teks tersembunyi untuk SEO, gambar untuk visual -->
                 <span class="sr-only">R2HikeGear</span>
                 <img src="{{ asset('logo.PNG') }}" alt="R2HikeGear Logo"
@@ -30,7 +30,7 @@
             </h1>
 
             <!-- Deskripsi: Dipertajam dengan font yang kontras -->
-            <p class="text-sm md:text-base font-sans text-stone-200/90 mb-6 max-w-xl leading-relaxed">
+            <p class="text-sm md:text-base font-sans text-stone-200/90 mb-6 max-w-xl leading-relaxed animate-fade-in-up animation-delay-300">
                 <img src="{{ asset('r2logo.PNG') }}" alt="R2HikeGear Logo"
                     class="inline-block h-6 md:h-8 w-auto object-contain brightness-0 invert align-middle mr-1.5 -mt-1" />
                 hadir sebagai solusi rental perlengkapan outdoor yang fokus pada kualitas, kebersihan, dan perawatan
@@ -39,7 +39,7 @@
             </p>
 
             <!-- Titik Cabang: Dibuat lebih solid dengan warna aksen alam -->
-            <div class="mb-8 md:mb-12 w-full flex flex-col items-center">
+            <div class="mb-8 md:mb-12 w-full flex flex-col items-center animate-fade-in-up animation-delay-400">
                 <p class="text-xs md:text-sm font-semibold mb-3 text-amber-400 tracking-wide uppercase">Kini kami hadir
                     di 2 titik strategis:</p>
                 <ul class="space-y-2 text-sm md:text-base text-stone-300 text-left inline-block">
@@ -53,7 +53,7 @@
             </div>
 
             <!-- Tombol Aksi: Menggunakan skema warna premium alam (Emerald & Amber) -->
-            <div class="flex flex-col sm:flex-row gap-4 md:gap-6 w-full sm:w-auto justify-center">
+            <div class="flex flex-col sm:flex-row gap-4 md:gap-6 w-full sm:w-auto justify-center animate-fade-in-up animation-delay-500">
                 <a href="{{ route('katalog.lengkap') }}" wire:navigate
                     class="bg-primary    text-white px-8 md:px-12 py-4 md:py-5 rounded-full font-bold text-sm md:text-base hover:bg-emerald-600 hover:scale-[1.02] transition-all shadow-xl w-full sm:w-auto text-center inline-block">
                     Jelajahi Katalog
@@ -68,7 +68,7 @@
         </div>
     </div>
 
-    <div class="absolute bottom-10 right-margin-desktop z-20 hidden md:block">
+    <div class="absolute bottom-10 right-margin-desktop z-20 hidden md:block animate-fade-in animation-delay-500">
         <div class="flex flex-col items-center gap-4">
             <div class="w-[1px] h-24 bg-gradient-to-t from-amber-500 to-transparent"></div>
             <span
@@ -84,7 +84,7 @@
     <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-16 items-center">
             <div class="text-center lg:col-span-12">
-                <div class="mb-12 md:mb-20 max-w-3xl mx-auto">
+                <div class="mb-12 md:mb-20 max-w-3xl mx-auto reveal">
                     <span
                         class="font-label-caps text-primary-container mb-3 md:mb-4 block tracking-[0.2em] uppercase text-xs md:text-sm">WHY
                         CHOOSE US</span>
@@ -100,7 +100,7 @@
 
                     <!-- Kartu 1 -->
                     <div
-                        class="p-3 md:p-10 bg-white rounded-xl md:rounded-[2rem] shadow-sm border border-outline-variant/30 hover:border-accent-tan transition-all duration-500 flex flex-col items-center text-center">
+                        class="p-3 md:p-10 bg-white rounded-xl md:rounded-[2rem] shadow-sm border border-outline-variant/30 hover:border-accent-tan transition-all duration-500 flex flex-col items-center text-center reveal">
                         <!-- Ukuran lingkaran ikon dikecilkan di mobile (h-10 w-10) -->
                         <div
                             class="w-10 h-10 md:w-16 md:h-16 bg-primary-container/5 text-primary rounded-lg md:rounded-2xl flex items-center justify-center mb-3 md:mb-8">
@@ -116,7 +116,7 @@
 
                     <!-- Kartu 2 -->
                     <div
-                        class="p-3 md:p-10 bg-white rounded-xl md:rounded-[2rem] shadow-sm border border-outline-variant/30 hover:border-accent-tan transition-all duration-500 flex flex-col items-center text-center">
+                        class="p-3 md:p-10 bg-white rounded-xl md:rounded-[2rem] shadow-sm border border-outline-variant/30 hover:border-accent-tan transition-all duration-500 flex flex-col items-center text-center reveal reveal-delay-100">
                         <div
                             class="w-10 h-10 md:w-16 md:h-16 bg-primary-container/5 text-primary rounded-lg md:rounded-2xl flex items-center justify-center mb-3 md:mb-8">
                             <span class="material-symbols-outlined text-xl md:text-3xl">sanitizer</span>
@@ -129,7 +129,7 @@
 
                     <!-- Kartu 3 -->
                     <div
-                        class="p-3 md:p-10 bg-white rounded-xl md:rounded-[2rem] shadow-sm border border-outline-variant/30 hover:border-accent-tan transition-all duration-500 flex flex-col items-center text-center">
+                        class="p-3 md:p-10 bg-white rounded-xl md:rounded-[2rem] shadow-sm border border-outline-variant/30 hover:border-accent-tan transition-all duration-500 flex flex-col items-center text-center reveal reveal-delay-200">
                         <div
                             class="w-10 h-10 md:w-16 md:h-16 bg-primary-container/5 text-primary rounded-lg md:rounded-2xl flex items-center justify-center mb-3 md:mb-8">
                             <span class="material-symbols-outlined text-xl md:text-3xl">flash_on</span>

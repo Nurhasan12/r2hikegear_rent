@@ -1,5 +1,5 @@
 <!-- Modern Footer -->
-<footer class="bg-primary-container text-white pt-12 pb-8 border-t border-white/5">
+<footer id="kontak" class="bg-primary-container text-white pt-12 pb-8 border-t border-white/5">
     <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
         <!-- Main Content Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 mb-10">

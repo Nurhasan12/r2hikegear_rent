@@ -2,7 +2,7 @@
 <section class="bg-surface py-5 md:py-10">
     <div class="max-w-4xl mx-auto px-margin-mobile md:px-margin-desktop">
         <!-- Header -->
-        <div class="text-center mb-4 md:mb-8">
+        <div class="text-center mb-4 md:mb-8 reveal">
             <span class="text-[10px] font-bold tracking-[0.2em] text-accent-tan mb-2 block uppercase">Common
                 Questions</span>
             <h2 class="text-2xl md:text-3xl font-bold text-primary">Informasi Penting (FAQ)</h2>
@@ -13,7 +13,7 @@
 
             <!-- Pertanyaan 1 -->
             <div
-                class="bg-white rounded-2xl border border-outline-variant/30 overflow-hidden transition-all duration-300 shadow-sm">
+                class="bg-white rounded-2xl border border-outline-variant/30 overflow-hidden transition-all duration-300 shadow-sm reveal">
                 <button @click="activeAccordion = (activeAccordion === 1 ? 0 : 1)" type="button"
                     class="w-full p-6 text-left flex justify-between items-center group focus:outline-none select-none">
                     <span class="font-semibold text-base md:text-lg text-primary">
@@ -42,7 +42,7 @@
 
             <!-- Pertanyaan 2 -->
             <div
-                class="bg-white rounded-2xl border border-outline-variant/30 overflow-hidden transition-all duration-300 shadow-sm">
+                class="bg-white rounded-2xl border border-outline-variant/30 overflow-hidden transition-all duration-300 shadow-sm reveal reveal-delay-100">
                 <button @click="activeAccordion = (activeAccordion === 2 ? 0 : 2)" type="button"
                     class="w-full p-6 text-left flex justify-between items-center group focus:outline-none select-none">
                     <span class="font-semibold text-base md:text-lg text-primary">
@@ -72,7 +72,7 @@
 
             <!-- Pertanyaan 3 -->
             <div
-                class="bg-white rounded-2xl border border-outline-variant/30 overflow-hidden transition-all duration-300 shadow-sm">
+                class="bg-white rounded-2xl border border-outline-variant/30 overflow-hidden transition-all duration-300 shadow-sm reveal reveal-delay-200">
                 <button @click="activeAccordion = (activeAccordion === 3 ? 0 : 3)" type="button"
                     class="w-full p-6 text-left flex justify-between items-center group focus:outline-none select-none">
                     <span class="font-semibold text-base md:text-lg text-primary">
@@ -105,7 +105,7 @@
     <div class="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]">
     </div>
 
-    <div class="max-w-container-max mx-auto px-margin-mobile flex flex-col items-center text-center relative z-10">
+    <div class="max-w-container-max mx-auto px-margin-mobile flex flex-col items-center text-center relative z-10 reveal-scale">
 
         <span class="text-[10px] font-medium tracking-[0.25em] text-accent-tan uppercase mb-4 opacity-90">
             Layanan Konsultasi

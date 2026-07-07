@@ -2,11 +2,11 @@
 <section class="bg-surface py-stack-xl">
     <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-            <div>
+            <div class="reveal">
                 <span class="font-label-caps text-accent-tan mb-6 block tracking-[0.2em]">BOOKING PROCESS</span>
                 <h2 class="font-headline-lg text-primary mb-12">Prosedur Sewa yang Mengutamakan Efisiensi</h2>
                 <div class="space-y-12">
-                    <div class="flex gap-8 group">
+                    <div class="flex gap-8 group reveal">
                         <div
                             class="flex-shrink-0 w-16 h-16 rounded-full border border-primary/20 flex items-center justify-center font-headline-md text-xl text-primary group-hover:bg-primary group-hover:text-white transition-all">
                             01</div>
@@ -16,7 +16,7 @@
                                 yang selalu diperbarui dengan rilisan terbaru.</p>
                         </div>
                     </div>
-                    <div class="flex gap-8 group">
+                    <div class="flex gap-8 group reveal reveal-delay-100">
                         <div
                             class="flex-shrink-0 w-16 h-16 rounded-full border border-primary/20 flex items-center justify-center font-headline-md text-xl text-primary group-hover:bg-primary group-hover:text-white transition-all">
                             02
@@ -29,7 +29,7 @@
                             </p>
                         </div>
                     </div>
-                    <div class="flex gap-8 group">
+                    <div class="flex gap-8 group reveal reveal-delay-200">
                         <div
                             class="flex-shrink-0 w-16 h-16 rounded-full border border-primary/20 flex items-center justify-center font-headline-md text-xl text-primary group-hover:bg-primary group-hover:text-white transition-all">
                             03</div>
@@ -43,7 +43,7 @@
             </div>
             <div class="relative">
 
-                <div class="relative z-10 rounded-[3rem] overflow-hidden ">
+                <div class="relative z-10 rounded-[3rem] overflow-hidden reveal-scale">
                     <img class="w-full h-full object-cover" src=" {{ asset('logo.PNG') }} " />
                 </div>
             </div>
