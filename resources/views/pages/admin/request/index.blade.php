@@ -32,10 +32,13 @@
     }" class="flex flex-col h-screen overflow-hidden bg-[#fafafa]">
 
         <!-- Header -->
-        <header class="h-14 flex items-center justify-between px-8 bg-[#fafafa] shrink-0 border-b border-neutral-150">
+        <header class="h-14 flex items-center px-4 md:px-8 bg-[#fafafa] shrink-0 border-b border-neutral-150 gap-2">
+            <button @click="sidebarOpen = true" class="md:hidden p-2 -ml-2 mr-1 text-neutral-500 hover:bg-neutral-100 rounded-lg transition-colors flex items-center justify-center" aria-label="Open Sidebar">
+                <span class="material-symbols-outlined text-2xl">menu</span>
+            </button>
             <div>
                 <h2 class="text-sm font-semibold text-neutral-900 tracking-tight">Pengajuan Sewa Baru</h2>
-                <p class="text-xs text-neutral-400 mt-0.5">Menunggu konfirmasi ketersediaan barang</p>
+                <p class="text-[10px] md:text-xs text-neutral-400 mt-0.5">Menunggu konfirmasi ketersediaan barang</p>
             </div>
         </header>
 
@@ -53,14 +56,14 @@
         @endif
 
         <!-- Content Area -->
-        <div class="flex-1 flex flex-col overflow-hidden px-8 pb-6 pt-3 min-h-0">
+        <div class="flex-1 flex flex-col overflow-hidden px-4 md:px-8 pb-6 pt-3 min-h-0">
 
             <div
                 class="flex-1 flex flex-col bg-white border border-neutral-150 rounded-xl overflow-hidden min-h-0 shadow-[0_1px_3px_rgba(0,0,0,0.02),0_1px_2px_rgba(0,0,0,0.04)]">
 
                 <!-- Wrapper Scroll -->
-                <div class="flex-1 overflow-y-auto custom-scrollbar min-h-0">
-                    <table class="w-full text-left border-collapse table-fixed">
+                <div class="flex-1 overflow-auto custom-scrollbar min-h-0">
+                    <table class="w-full text-left border-collapse table-fixed min-w-[900px]">
                         <thead>
                             <tr class="bg-neutral-50/75 backdrop-blur border-b border-neutral-100 sticky top-0 z-10">
                                 <th class="w-[16%] px-6 py-3 text-xs font-medium text-neutral-500">Nama Pelanggan</th>

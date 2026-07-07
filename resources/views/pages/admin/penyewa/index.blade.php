@@ -35,10 +35,13 @@
         }
     }" class="flex flex-col h-screen overflow-hidden bg-[#fafafa]">
 
-        <header class="h-14 flex items-center justify-between px-8 bg-[#fafafa] shrink-0 border-b border-neutral-150">
+        <header class="h-14 flex items-center px-4 md:px-8 bg-[#fafafa] shrink-0 border-b border-neutral-150 gap-2">
+            <button @click="sidebarOpen = true" class="md:hidden p-2 -ml-2 mr-1 text-neutral-500 hover:bg-neutral-100 rounded-lg transition-colors flex items-center justify-center" aria-label="Open Sidebar">
+                <span class="material-symbols-outlined text-2xl">menu</span>
+            </button>
             <div>
                 <h2 class="text-sm font-semibold text-neutral-900 tracking-tight">Active Rentals</h2>
-                <p class="text-xs text-neutral-400 mt-0.5">Monitoring ongoing gear deployments</p>
+                <p class="text-[10px] md:text-xs text-neutral-400 mt-0.5">Monitoring ongoing gear deployments</p>
             </div>
         </header>
 
@@ -56,7 +59,7 @@
         @endif
 
         <section
-            class="px-8 py-3 bg-[#fafafa] flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 border-b border-neutral-100">
+            class="px-4 md:px-8 py-3 bg-[#fafafa] flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 border-b border-neutral-100">
             <form action="{{ route('admin.penyewa') }}" method="GET" class="relative w-full sm:w-80">
                 <input type="hidden" name="status" value="{{ $statusFilter }}">
                 <input type="hidden" name="branch" value="{{ $branchFilter }}">
@@ -78,27 +81,27 @@
                     </select>
                 </div>
 
-                <div class="flex bg-neutral-100 p-0.5 rounded-lg border border-neutral-200/50">
+                <div class="flex bg-neutral-100 p-0.5 rounded-lg border border-neutral-200/50 overflow-x-auto scrollbar-hide flex-nowrap max-w-full">
                     <a href="{{ route('admin.penyewa') }}?status=all&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'all' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">All</a>
+                        class="px-3 py-1 {{ $statusFilter === 'all' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">All</a>
                     <a href="{{ route('admin.penyewa') }}?status=booking&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'booking' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">Booking</a>
+                        class="px-3 py-1 {{ $statusFilter === 'booking' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">Booking</a>
                     <a href="{{ route('admin.penyewa') }}?status=active&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'active' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">Active</a>
+                        class="px-3 py-1 {{ $statusFilter === 'active' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">Active</a>
                     <a href="{{ route('admin.penyewa') }}?status=completed&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'completed' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">Completed</a>
+                        class="px-3 py-1 {{ $statusFilter === 'completed' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">Completed</a>
                     <a href="{{ route('admin.penyewa') }}?status=cancelled&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'cancelled' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium">Cancelled</a>
+                        class="px-3 py-1 {{ $statusFilter === 'cancelled' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">Cancelled</a>
                 </div>
             </div>
         </section>
 
-        <div class="flex-1 flex flex-col overflow-hidden px-8 pb-4 pt-3 min-h-0">
+        <div class="flex-1 flex flex-col overflow-hidden px-4 md:px-8 pb-4 pt-3 min-h-0">
             <div
                 class="flex-1 flex flex-col bg-white border border-neutral-200/60 rounded-xl overflow-hidden min-h-0 shadow-[0_1px_3px_rgba(0,0,0,0.01)]">
 
-                <div class="flex-1 overflow-y-auto custom-scrollbar min-h-0">
-                    <table class="w-full text-left border-collapse table-fixed">
+                <div class="flex-1 overflow-auto custom-scrollbar min-h-0">
+                    <table class="w-full text-left border-collapse table-fixed min-w-[1000px]">
                         <thead>
                             <tr class="bg-neutral-50/75 backdrop-blur border-b border-neutral-100 sticky top-0 z-10">
                                 <th class="w-[16%] px-6 py-2.5 text-xs font-medium text-neutral-400">Penyewa</th>

@@ -35,7 +35,8 @@ class DashboardController extends Controller
         $newRequestsCount = Sewa::where('status', 'pending')->count();
 
         // Count items in repair
-        $repairCount = Product::where('status', 'Perbaikan')->count();
+        // Menghitung jumlah total unit dari seluruh produk yang ada
+        $totalproductStock = Product::sum('stock');
 
         // Fetch recent orders
         $recentOrders = Sewa::with('products')->orderBy('id', 'desc')->take(5)->get();
@@ -98,7 +99,7 @@ class DashboardController extends Controller
             'activeCount',
             'rentedOnDate',
             'newRequestsCount',
-            'repairCount',
+            'totalproductStock',
             'recentOrders',
             'inventoryStats',
             'targetDate',

@@ -125,9 +125,15 @@
 </head>
 
 <body class="bg-surface text-on-surface">
-    <div class="flex h-screen overflow-hidden">
-        {{-- side bar --}}
+    <div class="flex h-screen overflow-hidden" x-data="{ sidebarOpen: false }">
+        <!-- Mobile Sidebar Backdrop Overlay -->
+        <div x-show="sidebarOpen" 
+             x-transition:opacity
+             @click="sidebarOpen = false" 
+             class="fixed inset-0 bg-black/40 z-40 md:hidden"
+             style="display: none;"></div>
 
+        {{-- side bar --}}
         @include('layouts.admin.sidebar')
         <!-- Main Content -->
         <main class="flex-1 overflow-y-auto scrollbar-hide flex flex-col">

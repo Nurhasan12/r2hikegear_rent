@@ -53,26 +53,33 @@
     }
 }" class="flex flex-col h-screen overflow-hidden bg-[#fafafa]">
 
-    <header class="h-14 flex justify-between items-center px-8 bg-[#fafafa] shrink-0 border-b border-neutral-150">
-        <div>
-            <h2 class="text-sm font-semibold text-neutral-900 tracking-tight">Manajemen Katalog</h2>
-            <nav class="flex gap-1.5 items-center text-neutral-400 text-[11px] mt-0.5">
-                <span>Admin</span>
-                <span class="material-symbols-outlined text-[12px]">chevron_right</span>
-                <span class="text-neutral-600 font-medium">Katalog Perlengkapan</span>
-            </nav>
+    <header class="min-h-14 py-3 flex flex-col sm:flex-row justify-between sm:items-center px-4 md:px-8 bg-[#fafafa] shrink-0 border-b border-neutral-150 gap-3">
+        <div class="flex items-center gap-2">
+            <button @click="sidebarOpen = true" class="md:hidden p-2 -ml-2 mr-1 text-neutral-500 hover:bg-neutral-100 rounded-lg transition-colors flex items-center justify-center" aria-label="Open Sidebar">
+                <span class="material-symbols-outlined text-2xl">menu</span>
+            </button>
+            <div>
+                <h2 class="text-sm font-semibold text-neutral-900 tracking-tight">Manajemen Katalog</h2>
+                <nav class="flex gap-1.5 items-center text-neutral-400 text-[11px] mt-0.5">
+                    <span>Admin</span>
+                    <span class="material-symbols-outlined text-[12px]">chevron_right</span>
+                    <span class="text-neutral-600 font-medium">Katalog Perlengkapan</span>
+                </nav>
+            </div>
         </div>
 
         <div class="flex items-center gap-2">
             <button @click="openKatalogModal = true"
                 class="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 active:scale-[0.98] transition-all">
                 <span class="material-symbols-outlined text-sm">folder_open</span>
-                Kelola & Tambah Katalog
+                <span class="hidden sm:inline">Kelola & Tambah Katalog</span>
+                <span class="sm:hidden">Katalog</span>
             </button>
             <button @click="addProduct()"
-                class="bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 active:scale-[0.98] transition-all">
+                class="bg-primary hover:bg-primary-container text-white text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 active:scale-[0.98] transition-all">
                 <span class="material-symbols-outlined text-sm">add</span>
-                Tambah Alat Baru
+                <span class="hidden sm:inline">Tambah Alat Baru</span>
+                <span class="sm:hidden">Alat</span>
             </button>
         </div>
     </header>
@@ -94,7 +101,7 @@
         </div>
     @endif
 
-    <div class="flex-1 flex flex-col overflow-hidden px-8 pb-4 pt-3 min-h-0 gap-3">
+    <div class="flex-1 flex flex-col overflow-hidden px-4 md:px-8 pb-4 pt-3 min-h-0 gap-3">
 
         <!-- Stats Section -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 shrink-0">
@@ -128,8 +135,8 @@
         </div>
 
         <!-- Filter & Search Section -->
-        <section class="flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 bg-[#fafafa]">
-            <div class="relative w-full sm:w-80">
+        <section class="flex flex-col lg:flex-row gap-3 items-center justify-between shrink-0 bg-[#fafafa]">
+            <div class="relative w-full lg:w-80">
                 <span
                     class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-lg">search</span>
                 <input x-model="searchQuery"
@@ -137,26 +144,26 @@
                     placeholder="Cari nama alat, atau status..." type="text">
             </div>
 
-            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full lg:w-auto justify-start lg:justify-end">
                 <!-- Date Filter Form -->
-                <form action="{{ route('admin.katalog') }}" method="GET" class="flex items-center bg-white border border-neutral-200 rounded-lg px-3 py-1 gap-2 shrink-0">
+                <form action="{{ route('admin.katalog') }}" method="GET" class="flex flex-wrap sm:flex-nowrap items-center bg-white border border-neutral-200 rounded-lg px-2 sm:px-3 py-1 gap-2 shrink-0 max-w-full">
                     <div class="flex items-center gap-1">
                         <span class="text-[10px] text-neutral-400 font-bold uppercase tracking-wider whitespace-nowrap">Mulai:</span>
                         <input type="date" name="start_date" value="{{ $startDate }}" onchange="this.form.submit()"
-                            class="border-none bg-transparent p-0 text-xs text-neutral-800 font-semibold focus:ring-0 cursor-pointer w-28" />
+                            class="border-none bg-transparent p-0 text-xs text-neutral-800 font-semibold focus:ring-0 cursor-pointer w-24 sm:w-28" />
                     </div>
-                    <div class="h-4 w-px bg-neutral-200"></div>
+                    <div class="hidden sm:block h-4 w-px bg-neutral-200"></div>
                     <div class="flex items-center gap-1">
                         <span class="text-[10px] text-neutral-400 font-bold uppercase tracking-wider whitespace-nowrap">Selesai:</span>
                         <input type="date" name="end_date" value="{{ $endDate }}" onchange="this.form.submit()"
-                            class="border-none bg-transparent p-0 text-xs text-neutral-800 font-semibold focus:ring-0 cursor-pointer w-28" />
+                            class="border-none bg-transparent p-0 text-xs text-neutral-800 font-semibold focus:ring-0 cursor-pointer w-24 sm:w-28" />
                     </div>
                 </form>
 
-                <div class="flex items-center bg-white border border-neutral-200 rounded-lg px-2 py-1">
+                <div class="flex items-center bg-white border border-neutral-200 rounded-lg px-2 py-1 max-w-full overflow-hidden">
                     <span class="text-[11px] text-neutral-400 font-medium mr-1.5">Katalog:</span>
                     <select x-model="filterKatalog"
-                        class="border-none bg-transparent p-0 text-xs text-neutral-700 font-medium focus:ring-0 cursor-pointer">
+                        class="border-none bg-transparent p-0 text-xs text-neutral-700 font-medium focus:ring-0 cursor-pointer truncate max-w-[150px]">
                         <option value="All">Semua Katalog</option>
                         @foreach($katalogs as $kat)
                             <option value="{{ $kat->id }}">{{ $kat->nama }}</option>
@@ -170,8 +177,8 @@
         <div
             class="flex-1 flex flex-col bg-white border border-neutral-200/60 rounded-xl overflow-hidden min-h-0 shadow-[0_1px_3px_rgba(0,0,0,0.01)]">
 
-            <div class="flex-1 overflow-y-auto custom-scrollbar min-h-0">
-                <table class="w-full text-left border-collapse table-fixed">
+            <div class="flex-1 overflow-auto custom-scrollbar min-h-0">
+                <table class="w-full text-left border-collapse table-fixed min-w-[850px]">
                     <thead>
                         <tr class="bg-neutral-50/75 backdrop-blur border-b border-neutral-100 sticky top-0 z-10">
                             <th class="w-[8%] px-6 py-2.5 text-xs font-medium text-neutral-400">Foto</th>

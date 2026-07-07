@@ -1,13 +1,19 @@
 <!-- Side Navigation -->
-<aside class="h-screen w-64 bg-surface-container-lowest border-r border-outline-variant flex flex-col z-50">
-    <div class="p-8 flex items-center gap-3">
-        <img alt="R2HikeGear" class="h-8 w-auto"
-            src="https://lh3.googleusercontent.com/aida/AP1WRLvcgXald1wceO8RrpAy8F77pGmbVdQPMVnMO74OrQDuPl27JeKnwwpK9jtI27bhiYHa5zT69fHsDqz8iJbIvyr6D59SBLDyOqRqArj-vSKep_K4g9YZkJoTaS10B0LP-KR-o8AxaH_u2uQwy8JLx5pkEg2hFnzgm1MJRilPzDwmF-TFqWvZH2q95sRZm5urhimVeKpdaW82OHpCzMk_agshxQbCKqtOaxOnA4kGOguSfPA1xzoH5g8Zog" />
-        <div class="flex flex-col">
-            <span class="font-bold text-lg text-primary leading-tight">R2Admin</span>
-            <span class="text-[10px] uppercase tracking-widest font-semibold text-on-surface-variant/60">Alpine
-                Minimalist</span>
+<aside
+    class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-container-lowest border-r border-outline-variant flex flex-col transition-transform duration-300 ease-in-out transform md:relative md:translate-x-0"
+    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'">
+    <div class="p-6 md:p-8 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <img alt="R2HikeGear" class="h-8 w-auto" src="{{ asset('r2logo.PNG') }}" />
+            {{-- <div class="flex flex-col">
+                <span class="font-bold text-lg text-primary leading-tight">Admin</span>
+            </div> --}}
         </div>
+        <button @click="sidebarOpen = false"
+            class="md:hidden p-1.5 hover:bg-surface-container-low rounded-lg text-on-surface-variant flex items-center justify-center"
+            aria-label="Close Sidebar">
+            <span class="material-symbols-outlined text-xl">close</span>
+        </button>
     </div>
     <nav class="flex-1 px-4 space-y-1">
         <a class="flex items-center gap-3 rounded px-4 py-3 group transition-all {{ request()->routeIs('dashboard') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"
@@ -42,16 +48,36 @@
         </a> --}}
     </nav>
     <div class="p-4 mt-auto">
-        <div class="bg-surface-container-low rounded-xl p-4 flex items-center gap-3">
-            <img alt="Admin" class="w-10 h-10 rounded-full border border-outline-variant"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGNrf4K3kBvh-AvGMpcaYrun31ZU4vR5ifHEPp4s91McE54kZ81C4EijETBNKxq5fhYbfZRqfyH1ZUelKGPynyCn6XD2Kl2G20dJF0SaoQll-ldg5ETQ1aODickKT0eMieegMmbUplmaUStURb8yItRryVkax65WdfsT0FuCFjpifFa_6LLkGuv8sby9E5HKsoaFlzbasm6z2Eay4wJcPKvzQCJlZhlTBYQcVmIsldLULT_XYQ_dsc" />
-            <div class="overflow-hidden">
-                <p class="font-bold text-xs truncate">Administrator</p>
-                <p class="text-[10px] text-on-surface-variant truncate">admin@r2hikegear.com</p>
+        @auth
+            <div class="bg-surface-container-low rounded-xl p-4 flex items-center gap-3">
+                <!-- Avatar dinamis (menggunakan inisial UI Avatars atau fallback jika tidak ada foto profil) -->
+                <img alt="{{ auth()->user()->name }}"
+                    class="w-10 h-10 rounded-full border border-outline-variant object-cover"
+                    src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name) }}&background=E0E0E0&color=333" />
+
+                <div class="overflow-hidden flex-1">
+                    <!-- Menampilkan Nama User -->
+                    <p class="font-bold text-xs truncate text-on-surface" title="{{ auth()->user()->name }}">
+                        {{ auth()->user()->name }}
+                    </p>
+                    <!-- Menampilkan Email User -->
+                    <p class="text-[10px] text-on-surface-variant truncate" title="{{ auth()->user()->email }}">
+                        {{ auth()->user()->email }}
+                    </p>
+                </div>
+                {{-- 
+                <button class="ml-auto text-on-surface-variant hover:text-primary transition-colors">
+                    <span class="material-symbols-outlined text-lg">settings</span>
+                </button> --}}
             </div>
-            <button class="ml-auto text-on-surface-variant hover:text-primary">
-                <span class="material-symbols-outlined text-lg">settings</span>
-            </button>
-        </div>
+        @endauth
+
+        @guest
+            <!-- Tampilan opsional jika tidak ada user yang login (Tombol Login) -->
+            <a href="{{ route('login') }}"
+                class="block w-full text-center bg-accent-tan text-primary py-2.5 rounded-xl font-button text-xs font-semibold hover:bg-white transition-all">
+                Masuk / Login
+            </a>
+        @endguest
     </div>
 </aside>
