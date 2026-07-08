@@ -15,7 +15,7 @@
 
 <body class="antialiased bg-zinc-50 dark:bg-zinc-950">
 
-    <div class="min-h-screen flex flex-col justify-center items-center p-6">
+    <div class="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6">
         <div
             class="w-full max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col gap-6">
 
@@ -40,15 +40,15 @@
                 <flux:input name="email" :label="__('Email address')" :value="old('email')" type="email" required
                     autofocus autocomplete="email" placeholder="email@example.com" class="text-xs" />
 
-                <div class="flex flex-col gap-1.5 relative">
-                    <label class="text-sm font-medium text-zinc-700 dark:text-zinc-300">{{ __('Password') }}</label>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-xs font-medium text-zinc-800 dark:text-zinc-300">{{ __('Password') }}</label>
                     <div class="relative">
                         <input id="password-field" name="password" type="password" required
                             autocomplete="current-password" placeholder="••••••••"
-                            class="w-full p-3 pl-3 pr-10 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500 transition-all" />
+                            class="w-full pl-3 pr-10 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500 shadow-sm transition-all" />
 
                         <button type="button" id="toggle-password"
-                            class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 flex items-center justify-center transition-colors">
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 flex items-center justify-center transition-colors h-5 w-5">
                             <span class="material-symbols-outlined text-lg" id="eye-icon">visibility</span>
                         </button>
                     </div>
@@ -74,13 +74,12 @@
             const eyeIcon = document.getElementById('eye-icon');
 
             toggleButton.addEventListener('click', function() {
-                // Cek tipe input saat ini
                 if (passwordField.type === 'password') {
                     passwordField.type = 'text';
-                    eyeIcon.textContent = 'visibility_off'; // Ganti ikon jadi mata dicoret
+                    eyeIcon.textContent = 'visibility_off';
                 } else {
                     passwordField.type = 'password';
-                    eyeIcon.textContent = 'visibility'; // Kembalikan ke ikon mata normal
+                    eyeIcon.textContent = 'visibility';
                 }
             });
         });

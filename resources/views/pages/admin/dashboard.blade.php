@@ -14,13 +14,13 @@
         </div>
 
         <!-- Add New Gear button icon-only on mobile -->
-        <div class="flex md:hidden items-center gap-2">
+        {{-- <div class="flex md:hidden items-center gap-2">
             <button
                 class="bg-primary text-white p-2 rounded-lg hover:opacity-90 transition-all shadow-sm flex items-center justify-center"
                 aria-label="Add Gear">
                 <span class="material-symbols-outlined text-xl">add</span>
             </button>
-        </div>
+        </div> --}}
     </div>
 
     <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">

@@ -114,11 +114,16 @@
             <form action="{{ route('admin.penyewa') }}" method="GET" class="relative w-full sm:w-80">
                 <input type="hidden" name="status" value="{{ $statusFilter }}">
                 <input type="hidden" name="branch" value="{{ $branchFilter }}">
-                <span
-                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-lg">search</span>
+
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <span class="material-symbols-outlined text-neutral-400 text-lg">
+                        search
+                    </span>
+                </div>
+
                 <input name="search" value="{{ $searchQuery }}"
                     class="w-full pl-9 pr-4 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs placeholder:text-neutral-400 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all"
-                    placeholder="Search customer or gear..." type="text">
+                    placeholder="Cari nama customer atau alat..." type="text">
             </form>
 
             <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
