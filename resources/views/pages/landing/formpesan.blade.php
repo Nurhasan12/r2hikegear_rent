@@ -61,7 +61,7 @@
                             <div>
                                 <label
                                     class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">No.
-                                    WhatsApp</label>
+                                    WhatsApp (Tanpa +62 / 0 depan)</label>
                                 <div class="flex">
                                     <span
                                         class="bg-surface-variant px-3 py-2.5 md:py-3 text-sm text-on-surface-variant border-b border-outline-variant">+62</span>

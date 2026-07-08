@@ -34,6 +34,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('admin/penyewa/{sewa}/activate', [App\Http\Controllers\PenyewaController::class, 'activateRental'])->name('admin.penyewa.activate');
     Route::post('admin/penyewa/{sewa}/return', [App\Http\Controllers\PenyewaController::class, 'returnRental'])->name('admin.penyewa.return');
     Route::post('admin/penyewa/{sewa}/cancel', [App\Http\Controllers\PenyewaController::class, 'cancel'])->name('admin.penyewa.cancel');
+    Route::put('admin/penyewa/{sewa}', [App\Http\Controllers\PenyewaController::class, 'update'])->name('admin.penyewa.update');
 
     Route::redirect('dashboard', 'admin/dashboard');
 });

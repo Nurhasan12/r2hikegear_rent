@@ -19,7 +19,8 @@
                 <!-- Social Icons (Lebih compact dengan w-10 h-10) -->
                 <div class="flex gap-4">
                     <!-- Instagram -->
-                    <a href="https://instagram.com/username_ig_kamu" target="_blank" rel="noopener noreferrer"
+                    <a href="https://www.instagram.com/rentaloutdoorstbbws?igsh=MWcwY3lwd2FjazdmcQ%3D%3D&utm_source=qr"
+                        target="_blank" rel="noopener noreferrer"
                         class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-accent-tan hover:text-primary transition-all text-white/80 group"
                         title="Instagram">
                         <svg class="w-5 h-5 fill-current transition-colors" viewBox="0 0 24 24" aria-hidden="true">
@@ -29,7 +30,7 @@
                     </a>
 
                     <!-- TikTok -->
-                    <a href="https://tiktok.com/@username_tiktok_kamu" target="_blank" rel="noopener noreferrer"
+                    <a href="https://www.tiktok.com/@rentaloutdoorstbbws" target="_blank" rel="noopener noreferrer"
                         class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-accent-tan hover:text-primary transition-all text-white/80 group"
                         title="TikTok">
                         <svg class="w-4.5 h-4.5 fill-current transition-colors" viewBox="0 0 24 24" aria-hidden="true">
@@ -39,7 +40,7 @@
                     </a>
 
                     <!-- WhatsApp -->
-                    <a href="https://wa.me/6281234567890?text=Halo%20R2HikeGear..." target="_blank"
+                    <a href="https://wa.me/6289682736504?text=Halo%20R2HikeGear..." target="_blank"
                         rel="noopener noreferrer"
                         class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-accent-tan hover:text-primary transition-all text-white/80 group"
                         title="WhatsApp">

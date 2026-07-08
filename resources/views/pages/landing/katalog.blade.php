@@ -7,7 +7,8 @@
                     COLLECTIONS</span>
                 <h2 class="font-headline-lg text-primary">Koleksi Perlengkapan Pilihan</h2>
             </div>
-            <p class="text-on-surface-variant max-w-sm font-body-md">Kurasi peralatan terbaik dari brand global
+            <p class="text-on-surface-variant max-w-sm font-body-md">Kurasi peralatan terbaik dari brand lokal dan
+                internasional
                 untuk performa maksimal di medan tersulit.</p>
         </div>
 

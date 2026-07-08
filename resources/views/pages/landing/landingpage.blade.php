@@ -112,8 +112,8 @@
                         <h3 class="text-[11px] md:text-xl mb-1 md:mb-4 font-bold text-primary leading-tight">Premium
                             Gear Only</h3>
                         <!-- Teks deskripsi dibuat sangat kecil di mobile agar pas -->
-                        <p class="text-on-surface-variant text-[9px] md:text-sm leading-tight md:leading-relaxed">Hanya
-                            menyewakan brand internasional ternama.</p>
+                        <p class="text-on-surface-variant text-[9px] md:text-sm leading-tight md:leading-relaxed">
+                            Menyewakan alat dengan brand Lokal dan Internasional.</p>
                     </div>
 
                     <!-- Kartu 2 -->
