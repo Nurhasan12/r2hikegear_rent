@@ -264,7 +264,7 @@ class LandingController extends Controller
         Product::syncStockTersediaForToday();
 
         // Construct WhatsApp message URL
-        $noAdmin = "6285882835513";
+        $noAdmin = "6289682736504";
         $textProduk = '';
         foreach ($validatedItems as $index => $valItem) {
             $textProduk .= ($index + 1) . ". " . $valItem['product']->nama . " (Rp " . number_format($valItem['harga_unit'], 0, ',', '.') . " x " . $valItem['qty'] . ")\n";

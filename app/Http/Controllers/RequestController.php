@@ -16,8 +16,9 @@ class RequestController extends Controller
             ->where('status', 'pending')
             ->orderBy('id', 'desc')
             ->get();
+        $allProducts = \App\Models\Product::orderBy('nama', 'asc')->get();
 
-        return view('pages.admin.request.index', compact('sewas'));
+        return view('pages.admin.request.index', compact('sewas', 'allProducts'));
     }
 
     /**
