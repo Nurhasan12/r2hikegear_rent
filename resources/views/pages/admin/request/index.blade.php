@@ -299,9 +299,21 @@
                                     kirimNotifWA() {
                                         let namaPenyewa = detailSewa.nama_penyewa || detailSewa.nama || 'Pelanggan';
                                         let cabang = detailSewa.cabang;
+                                        let kodesewa = detailSewa.kode_sewa;
+                                        let tgl_sewa = detailSewa.tgl_sewa;
+                                        let tgl_kembali = detailSewa.tgl_kembali;
                                 
                                         // Menggabungkan string menggunakan Template Literals (backtick ``)
-                                        let pesan = encodeURIComponent(`Halo kak ${namaPenyewa}!, pesanan sewa Anda telah disetujui oleh admin. silahkan datang ke cabang ${cabang} untuk melakukan pengambilan alat.`);
+                                        let pesanText = `*PEMBERITAHUAN SEWA DISETUJUI* \n\n` +
+                                            `Halo Kak *${namaPenyewa}*,\n` +
+                                            `Pengajuan sewa Anda dengan kode *${kodesewa}* telah disetujui oleh admin.\n\n` +
+                                            `*Detail Pengambilan:* \n` +
+                                            `Lokasi Cabang: *${cabang}*\n` +
+                                            `Tanggal Sewa: *${tgl_sewa}* sd *${tgl_kembali}*\n\n` +
+                                            `Silakan datang ke cabang tersebut pada tanggal *${tgl_sewa}* untuk melakukan pengambilan alat.\n\n` +
+                                            `Terima kasih atas kepercayaan Anda!`;
+                                
+                                        let pesan = encodeURIComponent(pesanText);
                                         let urlWa = 'https://wa.me/62' + detailSewa.no_wa + '?text=' + pesan;
                                 
                                         window.open(urlWa, '_blank');

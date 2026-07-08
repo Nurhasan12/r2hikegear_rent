@@ -29,8 +29,8 @@ class LandingController extends Controller
             $rentedQty = SewaItem::where('product_id', $product->id)
                 ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
                     $q->whereIn('status', ['pending', 'booking', 'active'])
-                      ->where('tgl_sewa', '<=', $endDate)
-                      ->where('tgl_kembali', '>=', $startDate);
+                        ->where('tgl_sewa', '<=', $endDate)
+                        ->where('tgl_kembali', '>=', $startDate);
                 })
                 ->sum('qty');
 
@@ -65,13 +65,13 @@ class LandingController extends Controller
             $rentedQty = SewaItem::where('product_id', $product->id)
                 ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
                     $q->whereIn('status', ['pending', 'booking', 'active'])
-                      ->where('tgl_sewa', '<=', $endDate)
-                      ->where('tgl_kembali', '>=', $startDate);
+                        ->where('tgl_sewa', '<=', $endDate)
+                        ->where('tgl_kembali', '>=', $startDate);
                 })
                 ->sum('qty');
 
             $product->stock_tersedia = max(0, $product->stock - $rentedQty);
-            
+
             // Auto status Habis for this specific date range
             if ($product->stock_tersedia <= 0) {
                 $product->status = 'Habis';
@@ -129,8 +129,8 @@ class LandingController extends Controller
                     $rentedQty = SewaItem::where('product_id', $product->id)
                         ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
                             $q->whereIn('status', ['pending', 'booking', 'active'])
-                              ->where('tgl_sewa', '<=', $endDate)
-                              ->where('tgl_kembali', '>=', $startDate);
+                                ->where('tgl_sewa', '<=', $endDate)
+                                ->where('tgl_kembali', '>=', $startDate);
                         })
                         ->sum('qty');
 
@@ -204,8 +204,8 @@ class LandingController extends Controller
             $rentedQty = SewaItem::where('product_id', $product->id)
                 ->whereHas('sewa', function ($q) use ($request) {
                     $q->whereIn('status', ['pending', 'booking', 'active'])
-                      ->where('tgl_sewa', '<=', $request->tgl_kembali)
-                      ->where('tgl_kembali', '>=', $request->tgl_sewa);
+                        ->where('tgl_sewa', '<=', $request->tgl_kembali)
+                        ->where('tgl_kembali', '>=', $request->tgl_sewa);
                 })
                 ->sum('qty');
 
@@ -271,7 +271,7 @@ class LandingController extends Controller
         }
 
         $teksPesan = "Halo Admin R2HikeGear, saya ingin mengajukan sewa perlengkapan dengan detail berikut:\n\n"
-            . "*LOKASI PENGAMBILAN:*\n📍 Cabang: *{$sewa->cabang}*\n\n"
+            . "*LOKASI PENGAMBILAN:*\n Cabang: *{$sewa->cabang}*\n\n"
             . "*IDENTITAS PENYEWA:*\n"
             . "• Nama: {$sewa->nama_penyewa}\n"
             . "• No. WA: +62{$sewa->no_wa}\n"
@@ -283,7 +283,7 @@ class LandingController extends Controller
             . "• Tgl Kembali: " . $sewa->tgl_kembali->format('d M Y') . "\n"
             . "• Total Durasi: {$sewa->durasi_sewa} Hari\n\n"
             . "*DAFTAR BARANG:*\n{$textProduk}\n"
-            . "*TOTAL HARGA SEWA:*\n💰 *Rp " . number_format($sewa->total_harga, 0, ',', '.') . "*\n\n"
+            . "*TOTAL HARGA SEWA:*\n *Rp " . number_format($sewa->total_harga, 0, ',', '.') . "*\n\n"
             . "Terima kasih. Admin Ganteng!";
 
         $waUrl = "https://wa.me/{$noAdmin}?text=" . rawurlencode($teksPesan);

@@ -30,7 +30,8 @@
             </h1>
 
             <!-- Deskripsi: Dipertajam dengan font yang kontras -->
-            <p class="text-sm md:text-base font-sans text-stone-200/90 mb-6 max-w-xl leading-relaxed animate-fade-in-up animation-delay-300">
+            <p
+                class="text-sm md:text-base font-sans text-stone-200/90 mb-6 max-w-xl leading-relaxed animate-fade-in-up animation-delay-300">
                 <img src="{{ asset('r2logo.PNG') }}" alt="R2HikeGear Logo"
                     class="inline-block h-6 md:h-8 w-auto object-contain brightness-0 invert align-middle mr-1.5 -mt-1" />
                 hadir sebagai solusi rental perlengkapan outdoor yang fokus pada kualitas, kebersihan, dan perawatan
@@ -53,13 +54,14 @@
             </div>
 
             <!-- Tombol Aksi: Menggunakan skema warna premium alam (Emerald & Amber) -->
-            <div class="flex flex-col sm:flex-row gap-4 md:gap-6 w-full sm:w-auto justify-center animate-fade-in-up animation-delay-500">
+            <div
+                class="flex flex-col sm:flex-row gap-4 md:gap-6 w-full sm:w-auto justify-center animate-fade-in-up animation-delay-500">
                 <a href="{{ route('katalog.lengkap') }}" wire:navigate
                     class="bg-primary    text-white px-8 md:px-12 py-4 md:py-5 rounded-full font-bold text-sm md:text-base hover:bg-emerald-600 hover:scale-[1.02] transition-all shadow-xl w-full sm:w-auto text-center inline-block">
                     Jelajahi Katalog
                 </a>
 
-                <a href="https://wa.me/6281234567890?text=Halo%20R2HikeGear,%20saya%20ingin%20konsultasi%20mengenai%20penyewaan%20alat%20outdoor..."
+                <a href="https://wa.me/+6289682736504?text=Halo%20R2HikeGear,%20saya%20ingin%20konsultasi%20mengenai%20penyewaan%20alat%20outdoor..."
                     target="_blank" rel="noopener noreferrer"
                     class="bg-white/10 backdrop-blur-md border border-white/20 text-white px-8 md:px-12 py-4 md:py-5 rounded-full font-bold text-sm md:text-base hover:bg-amber-500 hover:text-stone-950 hover:border-amber-500 transition-all w-full sm:w-auto text-center inline-block">
                     Konsultasi Gratis

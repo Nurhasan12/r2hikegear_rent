@@ -22,23 +22,38 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
+    // public function boot(): void
+    // {
+    //     $this->configureDefaults();
+
+    //     $appUrl = config('app.url');
+
+    //     // Jalankan force URL jika di production/staging ATAU jika sedang pakai VS Code Dev Tunnels
+    //     if (
+    //         app()->environment('production', 'staging') || 
+    //         (is_string($appUrl) && str_contains($appUrl, 'devtunnels.ms'))
+    //     ) {
+    //         if (is_string($appUrl) && $appUrl !== '') {
+    //             URL::forceRootUrl($appUrl);
+
+    //             if (str_starts_with($appUrl, 'https://')) {
+    //                 URL::forceScheme('https');
+    //             }
+    //         }
+    //     }
+    // }
+
     public function boot(): void
     {
         $this->configureDefaults();
 
-        $appUrl = config('app.url');
+        // Deteksi jika request datang dari tunnel HTTPS Ngrok
+        if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
+            URL::forceScheme('https');
 
-        // Jalankan force URL jika di production/staging ATAU jika sedang pakai VS Code Dev Tunnels
-        if (
-            app()->environment('production', 'staging') || 
-            (is_string($appUrl) && str_contains($appUrl, 'devtunnels.ms'))
-        ) {
-            if (is_string($appUrl) && $appUrl !== '') {
-                URL::forceRootUrl($appUrl);
-
-                if (str_starts_with($appUrl, 'https://')) {
-                    URL::forceScheme('https');
-                }
+            // Paksa root URL mengikuti domain ngrok yang sedang aktif secara dinamis
+            if (isset($_SERVER['HTTP_X_FORWARDED_HOST'])) {
+                URL::forceRootUrl('https://' . $_SERVER['HTTP_X_FORWARDED_HOST']);
             }
         }
     }
@@ -77,14 +92,15 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
+        Password::defaults(
+            fn(): ?Password => app()->isProduction()
+                ? Password::min(12)
                 ->mixedCase()
                 ->letters()
                 ->numbers()
                 ->symbols()
                 ->uncompromised()
-            : null,
+                : null,
         );
     }
 }

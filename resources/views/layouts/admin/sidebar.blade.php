@@ -47,36 +47,35 @@
             <span class="text-sm">Analytic Reports</span>
         </a> --}}
     </nav>
-    <div class="p-4 mt-auto">
-        @auth
+    <div class="p-4 mt-auto space-y-2"> @auth
             <div class="bg-surface-container-low rounded-xl p-4 flex items-center gap-3">
-                <!-- Avatar dinamis (menggunakan inisial UI Avatars atau fallback jika tidak ada foto profil) -->
                 <img alt="{{ auth()->user()->name }}"
                     class="w-10 h-10 rounded-full border border-outline-variant object-cover"
                     src="https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name) }}&background=E0E0E0&color=333" />
 
                 <div class="overflow-hidden flex-1">
-                    <!-- Menampilkan Nama User -->
                     <p class="font-bold text-xs truncate text-on-surface" title="{{ auth()->user()->name }}">
                         {{ auth()->user()->name }}
                     </p>
-                    <!-- Menampilkan Email User -->
                     <p class="text-[10px] text-on-surface-variant truncate" title="{{ auth()->user()->email }}">
                         {{ auth()->user()->email }}
                     </p>
                 </div>
-                {{-- 
-                <button class="ml-auto text-on-surface-variant hover:text-primary transition-colors">
-                    <span class="material-symbols-outlined text-lg">settings</span>
-                </button> --}}
             </div>
+
+            <form action="{{ route('logout') }}" method="POST" class="w-full">
+                @csrf
+                <button type="submit"
+                    class="block w-full text-center bg-error-container text-error hover:bg-error hover:text-white py-2 rounded-xl text-xs font-semibold transition-all">
+                    Logout
+                </button>
+            </form>
         @endauth
 
         @guest
-            <!-- Tampilan opsional jika tidak ada user yang login (Tombol Login) -->
             <a href="{{ route('login') }}"
                 class="block w-full text-center bg-accent-tan text-primary py-2.5 rounded-xl font-button text-xs font-semibold hover:bg-white transition-all">
-                Masuk / Login
+                Login Admin
             </a>
         @endguest
     </div>

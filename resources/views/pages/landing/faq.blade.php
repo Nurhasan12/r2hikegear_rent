@@ -105,7 +105,8 @@
     <div class="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]">
     </div>
 
-    <div class="max-w-container-max mx-auto px-margin-mobile flex flex-col items-center text-center relative z-10 reveal-scale">
+    <div
+        class="max-w-container-max mx-auto px-margin-mobile flex flex-col items-center text-center relative z-10 reveal-scale">
 
         <span class="text-[10px] font-medium tracking-[0.25em] text-accent-tan uppercase mb-4 opacity-90">
             Layanan Konsultasi
@@ -120,7 +121,7 @@
             bersama tim kami.
         </p>
 
-        <a href="https://wa.me/6281234567890?text=Halo%20R2HikeGear,%20saya%20mau%20tanya%20tentang%20rental%20alat%20outdoor..."
+        <a href="https://wa.me/+6289682736504?text=Halo%20R2HikeGear,%20saya%20mau%20tanya%20tentang%20rental%20alat%20outdoor..."
             target="_blank" rel="noopener noreferrer"
             class="inline-flex items-center justify-center gap-2.5 bg-accent-tan text-primary px-8 py-3.5 rounded-xl font-semibold text-xs uppercase tracking-wider hover:bg-white transition-all shadow-lg active:scale-95 duration-150">
             <span class="material-symbols-outlined text-base">chat</span>
