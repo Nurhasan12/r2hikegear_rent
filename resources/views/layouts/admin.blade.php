@@ -12,6 +12,8 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
         rel="stylesheet" />
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -127,11 +129,8 @@
 <body class="bg-surface text-on-surface">
     <div class="flex h-screen overflow-hidden" x-data="{ sidebarOpen: false }">
         <!-- Mobile Sidebar Backdrop Overlay -->
-        <div x-show="sidebarOpen" 
-             x-transition:opacity
-             @click="sidebarOpen = false" 
-             class="fixed inset-0 bg-black/40 z-40 md:hidden"
-             style="display: none;"></div>
+        <div x-show="sidebarOpen" x-transition:opacity @click="sidebarOpen = false"
+            class="fixed inset-0 bg-black/40 z-40 md:hidden" style="display: none;"></div>
 
         {{-- side bar --}}
         @include('layouts.admin.sidebar')

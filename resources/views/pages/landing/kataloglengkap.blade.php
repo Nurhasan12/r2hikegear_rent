@@ -142,7 +142,7 @@
     </section>
 
     <!-- Bottom Floating Selection Bar -->
-    <div id="selected-product-float" x-data="{ showList: false }"
+    <div id="selected-product-float" x-data="{ showList: false }" wire:ignore
         class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden w-[calc(100%-2rem)] md:w-[896px] rounded-2xl border border-neutral-200/60 bg-white/95 p-3 shadow-xl backdrop-blur-md md:p-4 transition-all duration-300">
         <div class="flex flex-col gap-3">
             <!-- BAR UTAMA (Atas) -->
@@ -236,7 +236,6 @@
             @endforeach
         };
 
-        const cards = document.querySelectorAll('[data-catalog-item]');
         const floatBar = document.getElementById('selected-product-float');
         const imageElement = document.getElementById('selected-product-image');
         const categoryElement = document.getElementById('selected-product-category');
@@ -254,7 +253,9 @@
         let searchQuery = '';
 
         const filterAndSearch = () => {
-            cards.forEach((card) => {
+            // Mengambil element card terbaru dari DOM agar tidak stale
+            const currentCards = document.querySelectorAll('[data-catalog-item]');
+            currentCards.forEach((card) => {
                 const cardCategory = card.getAttribute('data-category');
                 const cardTitle = card.getAttribute('data-title').toLowerCase();
                 const cardDesc = card.getAttribute('data-desc').toLowerCase();
@@ -307,6 +308,8 @@
                     'Klik kartu produk untuk menambah atau menghapus dari daftar pilihan.';
                 bookButton.href = '#';
                 bookButton.classList.add('pointer-events-none', 'opacity-50');
+
+                // Pastikan disembunyikan jika kosong
                 floatBar.classList.add('hidden');
                 return;
             }
@@ -319,11 +322,8 @@
             categoryElement.textContent = firstProduct.category;
 
             selectedProducts.forEach((product) => {
-                const chip = document.createElement(
-                    'div'); // Diubah ke 'div' agar penataan flexbox lebih stabil di semua OS
+                const chip = document.createElement('div');
                 chip.dataset.productKey = product.id;
-
-                // Perbaikan Layout: Menggunakan tema warna gelap kontras & flex-row yang presisi
                 chip.className =
                     'inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-100 px-2.5 py-1.5 text-left text-neutral-800 transition-colors shrink-0 max-w-full';
 
@@ -337,7 +337,6 @@
                     </button>
                 `;
 
-                // Event listener langsung ditempel ke tombol X agar tidak memicu salah klik di area teks
                 const closeBtn = chip.querySelector('button');
                 closeBtn.addEventListener('click', (e) => {
                     e.preventDefault();
@@ -348,7 +347,6 @@
                 listElement.appendChild(chip);
             });
 
-            // Pass ID and qty to the form page
             const itemsParams = selectedProducts.map(({
                 id
             }) => ({
@@ -360,8 +358,10 @@
             bookButton.href =
                 `{{ route('form.pesan') }}?${params.toString()}&start_date={{ $startDate }}&end_date={{ $endDate }}`;
             bookButton.classList.remove('pointer-events-none', 'opacity-50');
-        };
 
+            // PAKSA MUNCUL DI SINI JIKA ARRAY BERISI ITEM
+            floatBar.classList.remove('hidden');
+        };
 
         const toggleProduct = (productKey) => {
             const product = products[productKey];
@@ -377,10 +377,11 @@
                 selectedProducts.splice(existingIndex, 1);
             }
 
-            floatBar.classList.remove('hidden');
             updateSelectedUi();
 
-            cards.forEach((card) => {
+            // Ambil element real-time dari DOM untuk manipulasi ring border indikator aktif
+            const activeCards = document.querySelectorAll('[data-catalog-item]');
+            activeCards.forEach((card) => {
                 const isSelected = selectedProducts.some((item) => String(item.id) === String(card
                     .dataset.productKey));
                 card.classList.toggle('ring-2', isSelected);
@@ -390,17 +391,72 @@
             });
         };
 
-        updateSelectedUi();
+        // Event Delegation tingkat dokumen
+        // ==========================================
+        // HANYA BISA DIKLIK LEWAT BUTTON KERANJANG
+        // ==========================================
+        document.addEventListener('click', (event) => {
+            // Cek apakah target yang diklik adalah button keranjang atau ikon di dalamnya
+            // Kita cari button yang memiliki ikon add_shopping_cart di dalamnya
+            const basketButton = event.target.closest('[data-catalog-item] button:not([disabled])');
 
-        cards.forEach((card) => {
+            // Jika yang diklik bukan button keranjang (atau button sedang disabled/habis), abaikan
+            if (!basketButton) return;
+
+            // Pastikan ikon di dalam button tersebut adalah ikon keranjang belanja
+            const hasCartIcon = basketButton.querySelector('[data-icon="add_shopping_cart"]');
+            if (!hasCartIcon) return;
+
+            // Cari container kartu induknya untuk mengambil ID Produk
+            const card = basketButton.closest('[data-catalog-item]');
+            if (!card) return;
+
             const productKey = card.dataset.productKey;
-            card.addEventListener('click', () => toggleProduct(productKey));
-            card.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
+            if (productKey) {
+                event.preventDefault();
+                event.stopPropagation(); // Stop propagation agar tidak memicu event bubble
+                toggleProduct(productKey);
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                const card = event.target.closest('[data-catalog-item]');
+                if (card) {
                     event.preventDefault();
-                    toggleProduct(productKey);
+                    const productKey = card.dataset.productKey;
+                    if (productKey) toggleProduct(productKey);
                 }
+            }
+        });
+
+        // Set state awal tanpa memicu force hidden permanen
+        if (selectedProducts.length > 0) {
+            updateSelectedUi();
+        }
+        const reinitAlpine = () => {
+            if (window.Alpine && floatBar) {
+                // Paksa Alpine untuk memproses ulang komponen floatBar
+                window.Alpine.initTree(floatBar);
+            }
+        };
+
+        // Dengarkan proses setelah Livewire selesai memperbarui komponen (Livewire v3)
+        document.addEventListener('livewire:navigated', reinitAlpine);
+        document.addEventListener('livewire:update', reinitAlpine);
+
+        // Jika Anda menggunakan Livewire v2, gunakan pendengar ini:
+        /*
+        document.addEventListener("DOMContentLoaded", () => {
+            Livewire.hook('message.processed', (message, component) => {
+                reinitAlpine();
             });
         });
-    })();
+        */
+
+        // Set state awal tanpa memicu force hidden permanen
+        if (selectedProducts.length > 0) {
+            updateSelectedUi();
+        }
+    })(); // Tag penutup IIFE Anda
 </script>

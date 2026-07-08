@@ -258,7 +258,7 @@
                     <button type="submit" {{ count($selectedProducts) > 0 ? '' : 'disabled' }}
                         class="w-full mt-5 bg-primary text-on-primary py-3.5 md:py-4 px-6 font-button text-xs md:text-button uppercase tracking-widest flex items-center justify-center gap-3 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                         <span class="material-symbols-outlined text-sm md:text-base">forum</span>
-                        Ajukan Sewa &amp; Kirim WA
+                        Ajukan Sewa &amp; Konfirmasi WA
                     </button>
                     <p class="text-center text-[9px] uppercase text-on-surface-variant mt-3 leading-relaxed">
                         Pesanan akan disimpan ke database kami dan anda akan diarahkan ke admin WhatsApp untuk
@@ -282,94 +282,103 @@
 
 <!-- JAVASCRIPT LOGIC -->
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const tglSewaInput = document.getElementById('input-tgl-sewa');
-        const tglKembaliInput = document.getElementById('input-tgl-kembali');
-        const displayDurasi = document.getElementById('display-durasi');
-        const displaySubtotal = document.getElementById('display-subtotal');
-        const displayTotal = document.getElementById('display-total');
+    // 1. Pindahkan variabel state dan fungsi ke global scope agar langsung bisa diakses oleh HTML onclick
+    let selectedItems = [
+        @foreach ($selectedProducts as $item)
+            {
+                product_id: {{ $item['product']->id }},
+                nama: '{{ addslashes($item['product']->nama) }}',
+                harga_sewa: {{ $item['product']->harga_sewa }},
+                qty: {{ $item['qty'] }},
+                stock_tersedia: {{ $item['product']->stock_tersedia }}
+            },
+        @endforeach
+    ];
+
+    // Deklarasikan fungsi langsung tanpa membungkusnya di DOMContentLoaded
+    function changeProductQty(productId, delta) {
+        const item = selectedItems.find(i => i.product_id === productId);
+        if (!item) return;
+
+        const newQty = item.qty + delta;
+        if (newQty < 1) return;
+        if (newQty > item.stock_tersedia) {
+            alert(`Maaf, batas maksimum stok tersedia untuk alat ini adalah ${item.stock_tersedia} unit.`);
+            return;
+        }
+
+        item.qty = newQty;
+
+        // Update UI elements
+        document.getElementById(`qty-display-${productId}`).textContent = String(newQty);
+        const lineTotal = item.harga_sewa * newQty;
+        document.getElementById(`price-display-${productId}`).textContent = 'Rp ' + lineTotal.toLocaleString('id-ID');
+
+        // Update items hidden input
         const itemsHiddenInput = document.querySelector('input[name="items"]');
-
-        // Dynamic items tracking from PHP
-        let selectedItems = [
-            @foreach ($selectedProducts as $item)
-                {
-                    product_id: {{ $item['product']->id }},
-                    nama: '{{ addslashes($item['product']->nama) }}',
-                    harga_sewa: {{ $item['product']->harga_sewa }},
-                    qty: {{ $item['qty'] }},
-                    stock_tersedia: {{ $item['product']->stock_tersedia }}
-                },
-            @endforeach
-        ];
-
-        window.changeProductQty = function(productId, delta) {
-            const item = selectedItems.find(i => i.product_id === productId);
-            if (!item) return;
-
-            const newQty = item.qty + delta;
-            if (newQty < 1) return;
-            if (newQty > item.stock_tersedia) {
-                alert(
-                    `Maaf, batas maksimum stok tersedia untuk alat ini adalah ${item.stock_tersedia} unit.`
-                    );
-                return;
-            }
-
-            item.qty = newQty;
-
-            // Update UI elements
-            document.getElementById(`qty-display-${productId}`).textContent = String(newQty);
-            const lineTotal = item.harga_sewa * newQty;
-            document.getElementById(`price-display-${productId}`).textContent = 'Rp ' + lineTotal
-                .toLocaleString('id-ID');
-
-            // Update items hidden input
+        if (itemsHiddenInput) {
             const itemsData = selectedItems.map(i => ({
                 product_id: i.product_id,
                 qty: i.qty
             }));
             itemsHiddenInput.value = JSON.stringify(itemsData);
-
-            // Recalculate billing
-            hitungDurasi();
-        };
-
-        function hitungDurasi() {
-            // Calculate daily total from current quantities
-            const dailyTotal = selectedItems.reduce((acc, curr) => acc + (curr.harga_sewa * curr.qty), 0);
-            displaySubtotal.textContent = `Rp ` + dailyTotal.toLocaleString('id-ID');
-
-            if (tglSewaInput.value && tglKembaliInput.value) {
-                const tglSewa = new Date(tglSewaInput.value);
-                const tglKembali = new Date(tglKembaliInput.value);
-                const diffTime = tglKembali - tglSewa;
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-                let durasi = 0;
-                if (diffDays > 0) {
-                    durasi = diffDays;
-                    displayDurasi.textContent = `${durasi} Hari`;
-                } else if (diffDays === 0) {
-                    durasi = 1;
-                    displayDurasi.textContent = `1 Hari`;
-                } else {
-                    displayDurasi.textContent = `-`;
-                }
-
-                if (durasi > 0) {
-                    const totalCost = dailyTotal * durasi;
-                    displayTotal.textContent = `Rp ` + totalCost.toLocaleString('id-ID');
-                } else {
-                    displayTotal.textContent = `-`;
-                }
-            } else {
-                displayTotal.textContent = `Rp ` + dailyTotal.toLocaleString('id-ID');
-            }
         }
 
-        tglSewaInput.addEventListener('change', hitungDurasi);
-        tglKembaliInput.addEventListener('change', hitungDurasi);
+        // Recalculate billing
+        hitungDurasi();
+    }
+
+    // Buat fungsi hitung durasi global agar bisa dipanggil dari fungsi changeProductQty
+    function hitungDurasi() {
+        const tglSewaInput = document.getElementById('input-tgl-sewa');
+        const tglKembaliInput = document.getElementById('input-tgl-kembali');
+        const displayDurasi = document.getElementById('display-durasi');
+        const displaySubtotal = document.getElementById('display-subtotal');
+        const displayTotal = document.getElementById('display-total');
+
+        if (!displaySubtotal || !displayTotal || !displayDurasi) return;
+
+        // Calculate daily total from current quantities
+        const dailyTotal = selectedItems.reduce((acc, curr) => acc + (curr.harga_sewa * curr.qty), 0);
+        displaySubtotal.textContent = `Rp ` + dailyTotal.toLocaleString('id-ID');
+
+        if (tglSewaInput && tglKembaliInput && tglSewaInput.value && tglKembaliInput.value) {
+            const tglSewa = new Date(tglSewaInput.value);
+            const tglKembali = new Date(tglKembaliInput.value);
+            const diffTime = tglKembali - tglSewa;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            let durasi = 0;
+            if (diffDays > 0) {
+                durasi = diffDays;
+                displayDurasi.textContent = `${durasi} Hari`;
+            } else if (diffDays === 0) {
+                durasi = 1;
+                displayDurasi.textContent = `1 Hari`;
+            } else {
+                displayDurasi.textContent = `-`;
+            }
+
+            if (durasi > 0) {
+                const totalCost = dailyTotal * durasi;
+                displayTotal.textContent = `Rp ` + totalCost.toLocaleString('id-ID');
+            } else {
+                displayTotal.textContent = `-`;
+            }
+        } else {
+            displayTotal.textContent = `Rp ` + dailyTotal.toLocaleString('id-ID');
+        }
+    }
+
+    // 2. Gunakan DOMContentLoaded hanya untuk memasang event listener pada elemen DOM
+    document.addEventListener('DOMContentLoaded', function() {
+        const tglSewaInput = document.getElementById('input-tgl-sewa');
+        const tglKembaliInput = document.getElementById('input-tgl-kembali');
+
+        if (tglSewaInput && tglKembaliInput) {
+            tglSewaInput.addEventListener('change', hitungDurasi);
+            tglKembaliInput.addEventListener('change', hitungDurasi);
+        }
 
         // Run once on load
         hitungDurasi();

@@ -284,7 +284,7 @@ class LandingController extends Controller
             . "• Total Durasi: {$sewa->durasi_sewa} Hari\n\n"
             . "*DAFTAR BARANG:*\n{$textProduk}\n"
             . "*TOTAL HARGA SEWA:*\n💰 *Rp " . number_format($sewa->total_harga, 0, ',', '.') . "*\n\n"
-            . "Apakah semua item di atas tersedia pada lokasi cabang tersebut? Terima kasih.";
+            . "Terima kasih. Admin Ganteng!";
 
         $waUrl = "https://wa.me/{$noAdmin}?text=" . rawurlencode($teksPesan);
 
