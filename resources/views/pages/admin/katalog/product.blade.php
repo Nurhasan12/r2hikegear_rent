@@ -108,36 +108,46 @@
     <div class="flex-1 flex flex-col overflow-hidden px-4 md:px-8 pb-4 pt-3 min-h-0 gap-3">
 
         <!-- Stats Section -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 shrink-0">
+        <div class="grid grid-cols-3 gap-2 md:gap-4 shrink-0">
             <div
-                class="bg-white p-4 rounded-xl flex items-center justify-between border border-neutral-200/60 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+                class="bg-white p-3 md:p-4 rounded-xl flex items-center justify-between border border-neutral-200/60 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
                 <div>
-                    <p class="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">Total Item</p>
-                    <h3 class="text-xl font-bold text-neutral-900 mt-0.5">{{ $products->sum('stock') }} <span
-                            class="text-[11px] font-normal text-neutral-400 ml-1">Unit</span></h3>
+                    <p class="text-[10px] md:text-[11px] font-medium text-neutral-400 uppercase tracking-wider">Total
+                        Item</p>
+                    <h3 class="text-lg md:text-xl font-bold text-neutral-900 mt-0.5">
+                        {{ $products->sum('stock') }}
+                        <span class="text-[10px] md:text-[11px] font-normal text-neutral-400 ml-0.5 md:ml-1">Unit</span>
+                    </h3>
                 </div>
-                <span class="material-symbols-outlined text-neutral-400 text-xl">inventory_2</span>
+                <span
+                    class="material-symbols-outlined text-neutral-400 text-lg md:text-xl hidden sm:inline">inventory_2</span>
             </div>
+
             <div
-                class="bg-white p-4 rounded-xl flex items-center justify-between border border-neutral-200/60 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+                class="bg-white p-3 md:p-4 rounded-xl flex items-center justify-between border border-neutral-200/60 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
                 <div>
-                    <p class="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">Sedang Disewa</p>
-                    <h3 class="text-xl font-bold text-neutral-900 mt-0.5">
-                        {{ $products->sum('stock') - $products->sum('stock_tersedia') }} <span
-                            class="text-[11px] font-normal text-neutral-400 ml-1">Unit</span></h3>
+                    <p class="text-[10px] md:text-[11px] font-medium text-neutral-400 uppercase tracking-wider">Disewa
+                    </p>
+                    <h3 class="text-lg md:text-xl font-bold text-neutral-900 mt-0.5">
+                        {{ $products->sum('stock') - $products->sum('stock_tersedia') }}
+                        <span class="text-[10px] md:text-[11px] font-normal text-neutral-400 ml-0.5 md:ml-1">Unit</span>
+                    </h3>
                 </div>
-                <span class="material-symbols-outlined text-neutral-400 text-xl">handyman</span>
+                <span
+                    class="material-symbols-outlined text-neutral-400 text-lg md:text-xl hidden sm:inline">handyman</span>
             </div>
+
             <div
-                class="bg-red-50/20 p-4 rounded-xl flex items-center justify-between border border-red-100 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+                class="bg-red-50/20 p-3 md:p-4 rounded-xl flex items-center justify-between border border-red-100 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
                 <div>
-                    <p class="text-[11px] font-medium text-red-500 uppercase tracking-wider">Stok Kritis (<= 2)</p>
-                            <h3 class="text-xl font-bold text-red-600 mt-0.5">
-                                {{ $products->where('stock_tersedia', '<=', 2)->where('status', '!=', 'Perbaikan')->count() }}
-                                <span class="text-[11px] font-normal text-red-400 ml-1">Perlu Dipantau</span>
-                            </h3>
+                    <p class="text-[10px] md:text-[11px] font-medium text-red-500 uppercase tracking-wider">Kritis</p>
+                    <h3 class="text-lg md:text-xl font-bold text-red-600 mt-0.5">
+                        {{ $products->where('stock_tersedia', '<=', 2)->where('status', '!=', 'Perbaikan')->count() }}
+                        <span
+                            class="text-[10px] md:text-[11px] font-normal text-red-400 ml-0.5 md:ml-1 hidden sm:inline">Dipantau</span>
+                    </h3>
                 </div>
-                <span class="material-symbols-outlined text-red-400 text-xl">warning</span>
+                <span class="material-symbols-outlined text-red-400 text-lg md:text-xl hidden sm:inline">warning</span>
             </div>
         </div>
 
@@ -237,15 +247,17 @@
                                 <td class="px-6 py-2 text-right text-xs font-semibold text-neutral-900 font-mono">Rp
                                     {{ number_format($product->harga_sewa, 0, ',', '.') }}</td>
                                 <td class="px-6 py-2 text-center">
-                                    @if ($product->status === 'Tersedia')
+                                    @if ($product->stock_tersedia >= 3)
                                         <span
                                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
                                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Tersedia
+                                            ({{ $product->stock_tersedia }})
                                         </span>
-                                    @elseif($product->status === 'Perbaikan')
+                                    @elseif ($product->stock_tersedia > 0 && $product->stock_tersedia <= 2)
                                         <span
                                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Perbaikan
+                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Menipis
+                                            ({{ $product->stock_tersedia }})
                                         </span>
                                     @else
                                         <span

@@ -6,12 +6,12 @@
                     Premium Gear</span>
                 <h1 class="text-2xl md:text-4xl font-bold text-on-surface tracking-tight">Katalog Peralatan</h1>
             </div>
-            <div class="w-full md:w-80 relative">
+            <div class="w-full md:w-80 relative flex items-center">
                 <input id="search-input"
                     class="w-full bg-surface-container-low border border-outline-variant/60 focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all outline-none py-2.5 pl-4 pr-10 rounded-xl text-sm placeholder:text-outline"
                     placeholder="Cari perlengkapan..." type="text" />
                 <span
-                    class="material-symbols-outlined absolute right-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none"
+                    class="material-symbols-outlined absolute right-3.5 text-on-surface-variant text-xl pointer-events-none"
                     data-icon="search">search</span>
             </div>
         </div>
@@ -219,43 +219,34 @@
 
 </main>
 
+@php
+    $jsProducts = $products->mapWithKeys(function ($product) {
+        return [
+            (string) $product->id => [
+                'id' => $product->id,
+                'title' => $product->nama,
+                'subtitle' => $product->deskripsi,
+                'price' => 'Rp ' . number_format($product->harga_sewa, 0, ',', '.'),
+                'raw_price' => $product->harga_sewa,
+                'category' => optional($product->katalog)->nama ?? 'Lainnya',
+                'image' => $product->image,
+                'stock_tersedia' => (int) $product->stock_tersedia,
+            ],
+        ];
+    });
+@endphp
+
 <script>
     (() => {
-        const products = {
-            @foreach ($products as $product)
-                '{{ $product->id }}': {
-                    id: {{ $product->id }},
-                    title: '{{ addslashes($product->nama) }}',
-                    subtitle: '{{ addslashes($product->deskripsi) }}',
-                    price: 'Rp {{ number_format($product->harga_sewa, 0, ',', '.') }}',
-                    raw_price: {{ $product->harga_sewa }},
-                    category: '{{ $product->katalog->nama }}',
-                    image: '{{ $product->image }}',
-                    stock_tersedia: {{ $product->stock_tersedia }}
-                },
-            @endforeach
-        };
+        // Data Produk dari Laravel
+        const products = {!! json_encode($jsProducts) !!};
 
-        const floatBar = document.getElementById('selected-product-float');
-        const imageElement = document.getElementById('selected-product-image');
-        const categoryElement = document.getElementById('selected-product-category');
-        const titleElement = document.getElementById('selected-product-title');
-        const subtitleElement = document.getElementById('selected-product-subtitle');
-        const countElement = document.getElementById('selected-product-count');
-        const priceElement = document.getElementById('selected-product-price');
-        const listElement = document.getElementById('selected-product-list');
-        const bookButton = document.getElementById('selected-product-book-button');
         const selectedProducts = [];
-
-        // Client-side search and category filtering
-        const categoryButtons = document.querySelectorAll('.category-btn');
         let activeCategory = 'All';
         let searchQuery = '';
 
         const filterAndSearch = () => {
-            // Mengambil element card terbaru dari DOM agar tidak stale
-            const currentCards = document.querySelectorAll('[data-catalog-item]');
-            currentCards.forEach((card) => {
+            document.querySelectorAll('[data-catalog-item]').forEach((card) => {
                 const cardCategory = card.getAttribute('data-category');
                 const cardTitle = card.getAttribute('data-title').toLowerCase();
                 const cardDesc = card.getAttribute('data-desc').toLowerCase();
@@ -263,114 +254,91 @@
                 const matchesCategory = activeCategory === 'All' || cardCategory === activeCategory;
                 const matchesSearch = cardTitle.includes(searchQuery) || cardDesc.includes(searchQuery);
 
-                if (matchesCategory && matchesSearch) {
-                    card.style.display = 'flex';
-                } else {
-                    card.style.display = 'none';
-                }
+                card.style.display = (matchesCategory && matchesSearch) ? 'flex' : 'none';
             });
         };
 
-        categoryButtons.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                categoryButtons.forEach((b) => {
-                    b.classList.remove('border-primary', 'text-primary');
-                    b.classList.add('border-transparent', 'text-on-surface-variant');
-                });
-                btn.classList.add('border-primary', 'text-primary');
-                btn.classList.remove('border-transparent', 'text-on-surface-variant');
-
-                activeCategory = btn.getAttribute('data-category');
-                filterAndSearch();
-            });
-        });
-
-        const searchInput = document.getElementById('search-input');
-        if (searchInput) {
-            searchInput.addEventListener('input', (e) => {
-                searchQuery = e.target.value.toLowerCase().trim();
-                filterAndSearch();
-            });
-        }
-
-        // Selection items functionality
         const updateSelectedUi = () => {
-            countElement.textContent = String(selectedProducts.length);
-            priceElement.textContent = selectedProducts.length ?
-                `${selectedProducts.length} produk terpilih` :
-                'Belum ada produk dipilih';
+            const floatBar = document.getElementById('selected-product-float');
+            const countElement = document.getElementById('selected-product-count');
+            const priceElement = document.getElementById('selected-product-price');
+            const listElement = document.getElementById('selected-product-list');
+            const titleElement = document.getElementById('selected-product-title');
+            const subtitleElement = document.getElementById('selected-product-subtitle');
+            const imageElement = document.getElementById('selected-product-image');
+            const bookButton = document.getElementById('selected-product-book-button');
+            const categoryElement = document.getElementById('selected-product-category');
 
-            listElement.innerHTML = '';
+            if (!floatBar) return;
 
             if (!selectedProducts.length) {
-                titleElement.textContent = 'Pilih beberapa produk';
-                subtitleElement.textContent =
-                    'Klik kartu produk untuk menambah atau menghapus dari daftar pilihan.';
-                bookButton.href = '#';
-                bookButton.classList.add('pointer-events-none', 'opacity-50');
-
-                // Pastikan disembunyikan jika kosong
+                if (titleElement) titleElement.textContent = 'Pilih beberapa produk';
+                if (bookButton) {
+                    bookButton.href = '#';
+                    bookButton.classList.add('pointer-events-none', 'opacity-50');
+                }
                 floatBar.classList.add('hidden');
                 return;
             }
 
-            const firstProduct = selectedProducts[0];
-            titleElement.textContent = `${selectedProducts.length} produk dipilih`;
-            subtitleElement.textContent = 'Daftar pilihan ada di bawah tombol ini.';
-            imageElement.src = firstProduct.image;
-            imageElement.alt = firstProduct.title;
-            categoryElement.textContent = firstProduct.category;
+            if (countElement) countElement.textContent = String(selectedProducts.length);
+            if (priceElement) priceElement.textContent = `${selectedProducts.length} produk terpilih`;
 
-            selectedProducts.forEach((product) => {
-                const chip = document.createElement('div');
-                chip.dataset.productKey = product.id;
-                chip.className =
-                    'inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-100 px-2.5 py-1.5 text-left text-neutral-800 transition-colors shrink-0 max-w-full';
-
-                chip.innerHTML = `
-                    <div class="flex flex-col min-w-0">
-                        <span class="text-[9px] font-bold uppercase tracking-wider text-neutral-500 block leading-none mb-0.5">${product.category}</span>
-                        <span class="max-w-[120px] md:max-w-[180px] truncate text-xs font-semibold text-neutral-800 leading-tight">${product.title}</span>
-                    </div>
-                    <button type="button" class="w-5 h-5 rounded-md flex items-center justify-center hover:bg-neutral-200/80 transition-colors ml-1 shrink-0 group/btn focus:outline-none">
-                        <span class="material-symbols-outlined text-base text-neutral-400 group-hover/btn:text-red-600 transition-colors">close</span>
-                    </button>
-                `;
-
-                const closeBtn = chip.querySelector('button');
-                closeBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    toggleProduct(product.id);
+            if (listElement) {
+                listElement.innerHTML = '';
+                selectedProducts.forEach((product) => {
+                    const chip = document.createElement('div');
+                    chip.className =
+                        'inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-100 px-2.5 py-1.5 text-left text-neutral-800 transition-colors shrink-0 max-w-full';
+                    chip.innerHTML = `
+                        <div class="flex flex-col min-w-0">
+                            <span class="text-[9px] font-bold uppercase tracking-wider text-neutral-500 block leading-none mb-0.5">${product.category}</span>
+                            <span class="max-w-[120px] md:max-w-[180px] truncate text-xs font-semibold text-neutral-800 leading-tight">${product.title}</span>
+                        </div>
+                        <button type="button" data-remove-id="${product.id}" class="w-5 h-5 rounded-md flex items-center justify-center hover:bg-neutral-200/80 transition-colors ml-1 shrink-0 focus:outline-none">
+                            <span class="material-symbols-outlined text-base text-neutral-400 hover:text-red-600 transition-colors">close</span>
+                        </button>
+                    `;
+                    listElement.appendChild(chip);
                 });
+            }
 
-                listElement.appendChild(chip);
-            });
+            const firstProduct = selectedProducts[0];
+            if (titleElement) titleElement.textContent = `${selectedProducts.length} produk dipilih`;
+            if (imageElement) {
+                imageElement.src = firstProduct.image;
+                imageElement.alt = firstProduct.title;
+            }
+            if (categoryElement) {
+                categoryElement.textContent = firstProduct.category;
+            }
 
-            const itemsParams = selectedProducts.map(({
-                id
-            }) => ({
-                id: id,
-                qty: 1
-            }));
-            const params = new URLSearchParams();
-            params.set('items', JSON.stringify(itemsParams));
-            bookButton.href =
-                `{{ route('form.pesan') }}?${params.toString()}&start_date={{ $startDate }}&end_date={{ $endDate }}`;
-            bookButton.classList.remove('pointer-events-none', 'opacity-50');
+            if (bookButton) {
+                const itemsParams = selectedProducts.map(({
+                    id
+                }) => ({
+                    id: id,
+                    qty: 1
+                }));
+                const params = new URLSearchParams();
+                params.set('items', JSON.stringify(itemsParams));
+                bookButton.href =
+                    `{{ route('form.pesan') }}?${params.toString()}&start_date={{ $startDate }}&end_date={{ $endDate }}`;
+                bookButton.classList.remove('pointer-events-none', 'opacity-50');
+            }
 
-            // PAKSA MUNCUL DI SINI JIKA ARRAY BERISI ITEM
             floatBar.classList.remove('hidden');
+
+            if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                window.Alpine.initTree(floatBar);
+            }
         };
 
         const toggleProduct = (productKey) => {
             const product = products[productKey];
-            if (!product || product.stock_tersedia <= 0) {
-                return;
-            }
+            if (!product || product.stock_tersedia <= 0) return;
 
             const existingIndex = selectedProducts.findIndex((item) => item.id === parseInt(productKey));
-
             if (existingIndex === -1) {
                 selectedProducts.push(product);
             } else {
@@ -379,84 +347,72 @@
 
             updateSelectedUi();
 
-            // Ambil element real-time dari DOM untuk manipulasi ring border indikator aktif
-            const activeCards = document.querySelectorAll('[data-catalog-item]');
-            activeCards.forEach((card) => {
+            document.querySelectorAll('[data-catalog-item]').forEach((card) => {
                 const isSelected = selectedProducts.some((item) => String(item.id) === String(card
                     .dataset.productKey));
                 card.classList.toggle('ring-2', isSelected);
                 card.classList.toggle('ring-accent-tan', isSelected);
-                card.classList.toggle('ring-offset-2', isSelected);
-                card.classList.toggle('ring-offset-background', isSelected);
             });
         };
 
-        // Event Delegation tingkat dokumen
-        // ==========================================
-        // HANYA BISA DIKLIK LEWAT BUTTON KERANJANG
-        // ==========================================
-        document.addEventListener('click', (event) => {
-            // Cek apakah target yang diklik adalah button keranjang atau ikon di dalamnya
-            // Kita cari button yang memiliki ikon add_shopping_cart di dalamnya
-            const basketButton = event.target.closest('[data-catalog-item] button:not([disabled])');
+        const initListeners = () => {
+            document.removeEventListener('click', handleGlobalClick);
+            document.addEventListener('click', handleGlobalClick);
+        };
 
-            // Jika yang diklik bukan button keranjang (atau button sedang disabled/habis), abaikan
-            if (!basketButton) return;
+        const handleGlobalClick = (event) => {
+            const cartButton = event.target.closest('button');
+            const cardContainer = event.target.closest('[data-catalog-item]');
 
-            // Pastikan ikon di dalam button tersebut adalah ikon keranjang belanja
-            const hasCartIcon = basketButton.querySelector('[data-icon="add_shopping_cart"]');
-            if (!hasCartIcon) return;
-
-            // Cari container kartu induknya untuk mengambil ID Produk
-            const card = basketButton.closest('[data-catalog-item]');
-            if (!card) return;
-
-            const productKey = card.dataset.productKey;
-            if (productKey) {
-                event.preventDefault();
-                event.stopPropagation(); // Stop propagation agar tidak memicu event bubble
-                toggleProduct(productKey);
-            }
-        });
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                const card = event.target.closest('[data-catalog-item]');
-                if (card) {
+            if (cartButton && cardContainer) {
+                const hasCartIcon = cartButton.querySelector('[data-icon="add_shopping_cart"]') || event.target
+                    .matches('[data-icon="add_shopping_cart"]');
+                if (hasCartIcon && !cartButton.hasAttribute('disabled')) {
                     event.preventDefault();
-                    const productKey = card.dataset.productKey;
-                    if (productKey) toggleProduct(productKey);
+                    event.stopPropagation();
+                    if (cardContainer.dataset.productKey) {
+                        toggleProduct(cardContainer.dataset.productKey);
+                    }
+                    return;
                 }
             }
-        });
 
-        // Set state awal tanpa memicu force hidden permanen
-        if (selectedProducts.length > 0) {
-            updateSelectedUi();
-        }
-        const reinitAlpine = () => {
-            if (window.Alpine && floatBar) {
-                // Paksa Alpine untuk memproses ulang komponen floatBar
-                window.Alpine.initTree(floatBar);
+            const removeBtn = event.target.closest('button[data-remove-id]');
+            if (removeBtn) {
+                event.preventDefault();
+                event.stopPropagation();
+                toggleProduct(removeBtn.getAttribute('data-remove-id'));
+                return;
+            }
+
+            const catBtn = event.target.closest('.category-btn');
+            if (catBtn) {
+                document.querySelectorAll('.category-btn').forEach((b) => {
+                    b.classList.remove('border-primary', 'text-primary');
+                    b.classList.add('border-transparent', 'text-on-surface-variant');
+                });
+                catBtn.classList.add('border-primary', 'text-primary');
+                catBtn.classList.remove('border-transparent', 'text-on-surface-variant');
+                activeCategory = catBtn.getAttribute('data-category');
+                filterAndSearch();
             }
         };
 
-        // Dengarkan proses setelah Livewire selesai memperbarui komponen (Livewire v3)
-        document.addEventListener('livewire:navigated', reinitAlpine);
-        document.addEventListener('livewire:update', reinitAlpine);
-
-        // Jika Anda menggunakan Livewire v2, gunakan pendengar ini:
-        /*
-        document.addEventListener("DOMContentLoaded", () => {
-            Livewire.hook('message.processed', (message, component) => {
-                reinitAlpine();
-            });
+        document.addEventListener('input', (event) => {
+            if (event.target && event.target.id === 'search-input') {
+                searchQuery = event.target.value.toLowerCase().trim();
+                filterAndSearch();
+            }
         });
-        */
 
-        // Set state awal tanpa memicu force hidden permanen
-        if (selectedProducts.length > 0) {
+        const bootstrapScript = () => {
+            initListeners();
+            filterAndSearch();
             updateSelectedUi();
-        }
-    })(); // Tag penutup IIFE Anda
+        };
+
+        bootstrapScript();
+        document.addEventListener('livewire:navigated', bootstrapScript);
+        document.addEventListener('livewire:update', bootstrapScript);
+    })();
 </script>
