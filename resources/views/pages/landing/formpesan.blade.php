@@ -213,7 +213,7 @@
                                         <button type="button"
                                             onclick="changeProductQty({{ $item['product']->id }}, 1)"
                                             class="w-5 h-5 rounded border border-outline-variant flex items-center justify-center text-xs font-semibold text-on-surface-variant hover:bg-neutral-100 active:bg-neutral-200 transition-colors">+</button>
-                                        <span
+                                        <span id="stock-display-{{ $item['product']->id }}"
                                             class="text-[9px] text-neutral-400 font-medium whitespace-nowrap ml-1">(Stok:
                                             {{ $item['product']->stock_tersedia }})</span>
                                     </div>
@@ -329,7 +329,9 @@
     }
 
     // Buat fungsi hitung durasi global agar bisa dipanggil dari fungsi changeProductQty
-    function hitungDurasi() {
+    // Mengubah hitungDurasi menjadi async karena butuh fetch data ke server
+    // Mengubah hitungDurasi menjadi async karena butuh fetch data ke server
+    async function hitungDurasi() {
         const tglSewaInput = document.getElementById('input-tgl-sewa');
         const tglKembaliInput = document.getElementById('input-tgl-kembali');
         const displayDurasi = document.getElementById('display-durasi');
@@ -338,13 +340,72 @@
 
         if (!displaySubtotal || !displayTotal || !displayDurasi) return;
 
-        // Calculate daily total from current quantities
+        const tglSewaVal = tglSewaInput?.value;
+        const tglKembaliVal = tglKembaliInput?.value;
+
+        // JIKA TANGGAL DIPILIH: Update stok tersedia dari server secara real-time
+        if (tglSewaVal && tglKembaliVal && selectedItems.length > 0) {
+            try {
+                // Lakukan cek stok untuk setiap item di keranjang menggunakan Promise.all agar cepat
+                await Promise.all(selectedItems.map(async (item) => {
+                    const response = await fetch(
+                        `/check-product-stock?product_id=${item.product_id}&tgl_sewa=${tglSewaVal}&tgl_kembali=${tglKembaliVal}`
+                    );
+                    if (response.ok) {
+                        const data = await response.json();
+
+                        // 1. Update nilai di dalam array objek javascript
+                        item.stock_tersedia = data.stock_tersedia;
+
+                        // 2. Update teks indikator stok di HTML secara real-time
+                        const stockDisplayEl = document.getElementById(
+                            `stock-display-${item.product_id}`);
+                        if (stockDisplayEl) {
+                            stockDisplayEl.textContent = `(Stok: ${data.stock_tersedia})`;
+                        }
+
+                        // 3. Validasi: Jika Qty saat ini melebihi stok yang tersedia di tanggal baru, paksa turunkan ke batas maksimal
+                        if (item.qty > item.stock_tersedia) {
+                            // Jika stok ternyata 0 pada tanggal tersebut, beri tahu user
+                            if (item.stock_tersedia === 0) {
+                                alert(
+                                    `Alat "${item.nama}" sudah habis dipesan pada tanggal yang Anda pilih.`
+                                );
+                            }
+
+                            // Set kuantitas lokal ke batas maksimal stok baru
+                            item.qty = item.stock_tersedia;
+
+                            // Perbarui tampilan angka qty dan subtotal per baris produk di UI
+                            const qtyDisplayEl = document.getElementById(
+                                `qty-display-${item.product_id}`);
+                            if (qtyDisplayEl) {
+                                qtyDisplayEl.textContent = String(item.qty);
+                            }
+
+                            const priceDisplayEl = document.getElementById(
+                                `price-display-${item.product_id}`);
+                            if (priceDisplayEl) {
+                                const lineTotal = item.harga_sewa * item.qty;
+                                priceDisplayEl.textContent = 'Rp ' + lineTotal.toLocaleString(
+                                    'id-ID');
+                            }
+                        }
+                    }
+                }));
+            } catch (error) {
+                console.error('Gagal memperbarui data stok:', error);
+            }
+        }
+
+        // Kalkulasi subtotal harian dari seluruh item berdasarkan kuantitas terbaru
         const dailyTotal = selectedItems.reduce((acc, curr) => acc + (curr.harga_sewa * curr.qty), 0);
         displaySubtotal.textContent = `Rp ` + dailyTotal.toLocaleString('id-ID');
 
-        if (tglSewaInput && tglKembaliInput && tglSewaInput.value && tglKembaliInput.value) {
-            const tglSewa = new Date(tglSewaInput.value);
-            const tglKembali = new Date(tglKembaliInput.value);
+        // Hitung selisih hari (durasi sewa)
+        if (tglSewaVal && tglKembaliVal) {
+            const tglSewa = new Date(tglSewaVal);
+            const tglKembali = new Date(tglKembaliVal);
             const diffTime = tglKembali - tglSewa;
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
@@ -359,6 +420,7 @@
                 displayDurasi.textContent = `-`;
             }
 
+            // Kalkulasi total biaya keseluruhan (Harga Per Hari x Durasi)
             if (durasi > 0) {
                 const totalCost = dailyTotal * durasi;
                 displayTotal.textContent = `Rp ` + totalCost.toLocaleString('id-ID');
@@ -367,6 +429,16 @@
             }
         } else {
             displayTotal.textContent = `Rp ` + dailyTotal.toLocaleString('id-ID');
+        }
+
+        // Selalu sinkronkan perubahan data terbaru ke input hidden "items" agar data form akurat saat submit
+        const itemsHiddenInput = document.querySelector('input[name="items"]');
+        if (itemsHiddenInput) {
+            const itemsData = selectedItems.map(i => ({
+                product_id: i.product_id,
+                qty: i.qty
+            }));
+            itemsHiddenInput.value = JSON.stringify(itemsData);
         }
     }
 

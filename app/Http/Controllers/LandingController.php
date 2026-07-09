@@ -306,4 +306,46 @@ class LandingController extends Controller
 
         return redirect()->away($waUrl);
     }
+
+    public function checkStock(Request $request)
+    {
+        $productId = $request->query('product_id');
+        $startDate = $request->query('tgl_sewa');
+        $endDate = $request->query('tgl_kembali');
+
+        // Validasi dasar parameter
+        if (!$productId || !$startDate || !$endDate) {
+            return response()->json(['error' => 'Parameter tidak lengkap'], 400);
+        }
+
+        $product = Product::find($productId);
+        if (!$product) {
+            return response()->json(['error' => 'Produk tidak ditemukan'], 404);
+        }
+
+        // Jika status produk sedang dalam perbaikan, langsung kunci stok ke 0
+        if ($product->status === 'Perbaikan') {
+            return response()->json([
+                'product_id' => $product->id,
+                'stock_tersedia' => 0
+            ]);
+        }
+
+        // Hitung jumlah item yang sudah disewa pada rentang tanggal tersebut
+        $rentedQty = SewaItem::where('product_id', $product->id)
+            ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
+                $q->whereIn('status', ['pending', 'booking', 'active'])
+                    ->where('tgl_sewa', '<=', $endDate)
+                    ->where('tgl_kembali', '>=', $startDate);
+            })
+            ->sum('qty');
+
+        // Sisa stok tersedia untuk tanggal tersebut
+        $stockTersedia = max(0, $product->stock - $rentedQty);
+
+        return response()->json([
+            'product_id' => $product->id,
+            'stock_tersedia' => $stockTersedia
+        ]);
+    }
 }
