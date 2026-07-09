@@ -263,8 +263,18 @@ class LandingController extends Controller
         // Synchronize available stock in DB for today
         Product::syncStockTersediaForToday();
 
+        // Tentukan nomor admin berdasarkan cabang
+        $adminBondowoso = "6285232452682"; // Nomor Admin Malam
+        $adminPanji = "6289682736504";     // Nomor Admin Pagi / Utama
+
+        // Cek input cabang (gunakan strtolower / Str::lower untuk amannya agar tidak sensitif huruf kapital)
+        if (strtolower($sewa->cabang) === 'bondowoso') {
+            $noAdmin = $adminBondowoso;
+        } else {
+            $noAdmin = $adminPanji; // Default jika cabangnya Panji atau yang lainnya
+        }
+
         // Construct WhatsApp message URL
-        $noAdmin = "6289682736504";
         $textProduk = '';
         foreach ($validatedItems as $index => $valItem) {
             $textProduk .= ($index + 1) . ". " . $valItem['product']->nama . " (Rp " . number_format($valItem['harga_unit'], 0, ',', '.') . " x " . $valItem['qty'] . ")\n";
@@ -284,7 +294,13 @@ class LandingController extends Controller
             . "• Total Durasi: {$sewa->durasi_sewa} Hari\n\n"
             . "*DAFTAR BARANG:*\n{$textProduk}\n"
             . "*TOTAL HARGA SEWA:*\n *Rp " . number_format($sewa->total_harga, 0, ',', '.') . "*\n\n"
-            . "Terima kasih. Admin Ganteng!";
+            . "Terima kasih. Admin Ganteng! . \n\n"
+            . "Admin Pagi (Cabang Panji)\n"
+            . "Jam 07:00 - 00:00 \n"
+            . "6289682736504\n\n"
+            . "Admin Malam (Cabang Bondowoso)\n"
+            . "Jam 00:00 - 07:00 \n"
+            . "6285232452682\n\n";
 
         $waUrl = "https://wa.me/{$noAdmin}?text=" . rawurlencode($teksPesan);
 

@@ -26,7 +26,8 @@
                     <span class="font-label-caps text-accent-tan mb-4 block tracking-widest">SITUBONDO HQ</span>
                     <h3 class="font-headline-md text-2xl text-primary mb-4">Panji - Situbondo</h3>
                     <p class="text-on-surface-variant mb-8 leading-relaxed flex-grow">
-                        Pusat layanan utama untuk eksplorasi Gunung Argopuro. Terletak strategis di jalur utama menuju
+                        Pusat layanan utama untuk eksplorasi Gunung Argopuro dan Gunung Ringgit. Terletak strategis di
+                        jalur utama menuju
                         basecamp pendakian.
                     </p>
                     <a class="inline-flex items-center gap-2 text-primary font-button text-sm uppercase tracking-widest group hover:text-accent-tan transition-colors"

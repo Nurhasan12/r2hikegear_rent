@@ -5,6 +5,31 @@
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+
+    <!-- SEO Standar (Google, Bing, dll) -->
+    <title>{{ $metaTitle ?? config('app.name') }}</title>
+    <meta name="description"
+        content="{{ $metaDescription ?? 'R2HikeGear: Rental Perlengkapan Outdoor Terpercaya. Siap menemani setiap petualanganmu mendaki Argopuro, Ijen, dan gunung lainnya.' }}">
+    <meta name="keywords" content="rental outdoor, sewa alat gunung, rental tenda, R2HikeGear, sewaperalatan muncak">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="{{ url()->current() }}">
+
+    <!-- Facebook / Open Graph Meta Tags -->
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ $metaTitle ?? config('app.name') }}">
+    <meta property="og:description"
+        content="{{ $metaDescription ?? 'R2HikeGear: Rental Perlengkapan Outdoor Terpercaya. Siap menemani setiap petualanganmu mendaki Argopuro, Ijen, dan gunung lainnya.' }}">
+    <meta property="og:image" content="{{ asset($metaImage ?? 'assets/logo.PNG') }}">
+
+    <!-- Twitter Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="twitter:domain" content="{{ request()->getHost() }}">
+    <meta property="twitter:url" content="{{ url()->current() }}">
+    <meta property="twitter:title" content="{{ $metaTitle ?? config('app.name') }}">
+    <meta property="twitter:description"
+        content="{{ $metaDescription ?? 'R2HikeGear: Rental Perlengkapan Outdoor Terpercaya. Siap menemani setiap petualanganmu mendaki Argopuro, Ijen, dan gunung lainnya.' }}">
+    <meta property="twitter:image" content="{{ asset($metaImage ?? 'assets/logo.PNG') }}">
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&amp;family=Sora:wght@400;600;700&amp;display=swap"
         rel="stylesheet" />
@@ -178,15 +203,18 @@
                 opacity: 0;
                 transform: translateY(20px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
             }
         }
+
         @keyframes fadeIn {
             from {
                 opacity: 0;
             }
+
             to {
                 opacity: 1;
             }
@@ -203,11 +231,25 @@
         }
 
         /* Delays */
-        .animation-delay-100 { animation-delay: 100ms; }
-        .animation-delay-200 { animation-delay: 200ms; }
-        .animation-delay-300 { animation-delay: 300ms; }
-        .animation-delay-400 { animation-delay: 400ms; }
-        .animation-delay-500 { animation-delay: 500ms; }
+        .animation-delay-100 {
+            animation-delay: 100ms;
+        }
+
+        .animation-delay-200 {
+            animation-delay: 200ms;
+        }
+
+        .animation-delay-300 {
+            animation-delay: 300ms;
+        }
+
+        .animation-delay-400 {
+            animation-delay: 400ms;
+        }
+
+        .animation-delay-500 {
+            animation-delay: 500ms;
+        }
 
         /* Scroll reveal styling */
         .reveal {
@@ -235,10 +277,21 @@
         }
 
         /* Stagger delays */
-        .reveal-delay-100 { transition-delay: 100ms; }
-        .reveal-delay-200 { transition-delay: 200ms; }
-        .reveal-delay-300 { transition-delay: 300ms; }
-        .reveal-delay-400 { transition-delay: 400ms; }
+        .reveal-delay-100 {
+            transition-delay: 100ms;
+        }
+
+        .reveal-delay-200 {
+            transition-delay: 200ms;
+        }
+
+        .reveal-delay-300 {
+            transition-delay: 300ms;
+        }
+
+        .reveal-delay-400 {
+            transition-delay: 400ms;
+        }
     </style>
 </head>
 
@@ -268,7 +321,7 @@
         // Intersection Observer for scroll reveal animations
         document.addEventListener('DOMContentLoaded', () => {
             const reveals = document.querySelectorAll('.reveal, .reveal-scale');
-            
+
             const revealObserver = new IntersectionObserver((entries, observer) => {
                 entries.forEach(entry => {
                     if (entry.isIntersecting) {
@@ -280,7 +333,7 @@
                 threshold: 0.05,
                 rootMargin: '0px 0px -50px 0px'
             });
-            
+
             reveals.forEach(el => revealObserver.observe(el));
         });
     </script>

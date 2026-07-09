@@ -143,7 +143,7 @@
 
     <!-- Bottom Floating Selection Bar -->
     <div id="selected-product-float" x-data="{ showList: false }" wire:ignore
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden w-[calc(100%-2rem)] md:w-[896px] rounded-2xl border border-neutral-200/60 bg-white/95 p-3 shadow-xl backdrop-blur-md md:p-4 transition-all duration-300">
+        class="fixed bottom-6 inset-x-0 mx-auto z-50 hidden w-[calc(100%-2rem)] md:w-[896px] rounded-2xl border border-neutral-200/60 bg-white/95 p-3 shadow-xl backdrop-blur-md md:p-4 transition-all duration-300">
         <div class="flex flex-col gap-3">
             <!-- BAR UTAMA (Atas) -->
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
