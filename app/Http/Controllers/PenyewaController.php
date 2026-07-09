@@ -13,7 +13,7 @@ class PenyewaController extends Controller
      */
     public function index(Request $request)
     {
-        $statusFilter = $request->query('status', 'active');
+        $statusFilter = $request->query('status', $request->has('search') ? 'all' : 'active');
         $branchFilter = $request->query('branch', 'All');
         $searchQuery = $request->query('search');
 
@@ -41,7 +41,10 @@ class PenyewaController extends Controller
         if ($searchQuery) {
             $query->where(function ($q) use ($searchQuery) {
                 $q->where('nama_penyewa', 'like', '%' . $searchQuery . '%')
-                  ->orWhere('kode_sewa', 'like', '%' . $searchQuery . '%');
+                  ->orWhere('kode_sewa', 'like', '%' . $searchQuery . '%')
+                  ->orWhereHas('products', function ($pq) use ($searchQuery) {
+                      $pq->where('nama', 'like', '%' . $searchQuery . '%');
+                  });
             });
         }
 

@@ -112,16 +112,25 @@
         <section
             class="px-4 md:px-8 py-3 bg-[#fafafa] flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 border-b border-neutral-100">
             <form action="{{ route('admin.penyewa') }}" method="GET" class="relative w-full sm:w-80">
-                <input type="hidden" name="status" value="{{ $statusFilter }}">
                 <input type="hidden" name="branch" value="{{ $branchFilter }}">
 
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span class="material-symbols-outlined text-neutral-400 text-lg">
+                <button type="submit" class="absolute inset-y-0 left-0 pl-3 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors">
+                    <span class="material-symbols-outlined text-lg">
                         search
                     </span>
-                </div>
+                </button>
 
                 <input name="search" value="{{ $searchQuery }}"
+                    @input.debounce.500ms="$el.form.submit()"
+                    x-init="
+                        if ($el.value) {
+                            setTimeout(() => {
+                                $el.focus();
+                                let len = $el.value.length;
+                                $el.setSelectionRange(len, len);
+                            }, 50);
+                        }
+                    "
                     class="w-full pl-9 pr-4 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs placeholder:text-neutral-400 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all"
                     placeholder="Cari nama customer atau alat..." type="text">
             </form>
