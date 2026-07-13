@@ -45,7 +45,7 @@ Aplikasi ini dikembangkan dengan berfokus pada kemudahan pelanggan dalam memerik
 - **CSS Styling**: Tailwind CSS v4 & Vanilla CSS
 - **Asset Bundler**: Vite
 - **Autentikasi**: Laravel Fortify + WebAuthn/Passkeys (`laravel/chisel` & `laravel/boost`)
-- **Database**: SQLite (default lokal) / MySQL (produksi)
+- **Database**: MySQL (produksi)
 
 ---
 
@@ -213,8 +213,8 @@ Pastikan Anda sudah menginstal perangkat lunak berikut:
    php artisan db:seed
    ```
    **Akun Admin Default:**
-   - **Email**: `admin@r2hikegear.com`
-   - **Password**: `password`
+   - **Email**: `nurhasan@gmail.com.com`
+   - **Password**: `11111111`
 
 5. **Jalankan Server Lokal**
    Gunakan perintah composer berikut untuk menjalankan web server lokal Laravel dan compiler Vite secara bersamaan:
