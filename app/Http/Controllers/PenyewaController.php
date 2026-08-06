@@ -61,6 +61,7 @@ class PenyewaController extends Controller
     {
         $request->validate([
             'tgl_diambil' => 'required|date',
+            'jam_diambil' => 'nullable|string|max:10',
             'nama_pengambil' => 'required|string|max:255',
         ]);
 
@@ -71,6 +72,7 @@ class PenyewaController extends Controller
         $sewa->update([
             'status' => 'active',
             'tgl_diambil' => $request->tgl_diambil,
+            'jam_diambil' => $request->jam_diambil ?: date('H:i'),
             'nama_pengambil' => $request->nama_pengambil,
         ]);
 
@@ -81,27 +83,64 @@ class PenyewaController extends Controller
     }
 
     /**
-     * Process return of rental gear, updating stock.
+     * Process return of rental gear, putting items in washing buffer (H+1 auto ready).
      */
     public function returnRental(Request $request, Sewa $sewa)
     {
         $request->validate([
             'tgl_dikembalikan' => 'required|date',
+            'jam_dikembalikan' => 'nullable|string|max:10',
         ]);
 
         if ($sewa->status !== 'active') {
             return redirect()->back()->with('error', 'Penyewaan ini tidak aktif.');
         }
 
+        $tglReturn = $request->tgl_dikembalikan;
+        $modeCuci = $request->input('mode_cuci', 'auto'); // 'auto' (buffer 1 hari) or 'direct_ready' (langsung ready)
+
+        if ($modeCuci === 'direct_ready') {
+            $statusCuci = 'selesai_cuci';
+            $tglSelesaiCuci = $tglReturn;
+            $msg = 'Barang sewaan telah berhasil dikembalikan &amp; langsung masuk ke stok Ready (Siap Disewa)!';
+        } else {
+            $statusCuci = 'proses_cuci';
+            $tglSelesaiCuci = \Carbon\Carbon::parse($tglReturn)->addDay()->toDateString();
+            $msg = 'Barang sewaan berhasil dikembalikan &amp; masuk proses cuci! Otomatis ready kembali pada tanggal ' . \Carbon\Carbon::parse($tglSelesaiCuci)->format('d M Y') . '.';
+        }
+
         $sewa->update([
             'status' => 'completed',
-            'tgl_dikembalikan' => $request->tgl_dikembalikan,
+            'tgl_dikembalikan' => $tglReturn,
+            'jam_dikembalikan' => $request->jam_dikembalikan ?: date('H:i'),
+            'status_cuci' => $statusCuci,
+            'tgl_selesai_cuci' => $tglSelesaiCuci,
         ]);
 
         // Sync available stock in DB for today
         Product::syncStockTersediaForToday();
 
-        return redirect()->back()->with('success', 'Barang sewaan telah berhasil dikembalikan, stok otomatis diperbarui!');
+        return redirect()->back()->with('success', $msg);
+    }
+
+    /**
+     * Manually mark rental washing process as completed before scheduled H+1.
+     */
+    public function finishWashing(Sewa $sewa)
+    {
+        if ($sewa->status !== 'completed' || $sewa->status_cuci !== 'proses_cuci') {
+            return redirect()->back()->with('error', 'Penyewaan ini tidak dalam proses pencucian.');
+        }
+
+        $sewa->update([
+            'status_cuci' => 'selesai_cuci',
+            'tgl_selesai_cuci' => date('Y-m-d'),
+        ]);
+
+        // Sync available stock in DB for today
+        Product::syncStockTersediaForToday();
+
+        return redirect()->back()->with('success', 'Pencucian barang selesai! Alat telah masuk kembali ke stok ready.');
     }
 
     /**
@@ -136,11 +175,15 @@ class PenyewaController extends Controller
             'jaminan' => 'required|string|in:KTP,SIM,Kartu Mahasiswa,Kartu Pelajar',
             'cabang' => 'required|string|in:Situbondo,Bondowoso',
             'tgl_sewa' => 'required|date',
+            'jam_sewa' => 'nullable|string|max:10',
             'tgl_kembali' => 'required|date|after_or_equal:tgl_sewa',
+            'jam_kembali' => 'nullable|string|max:10',
             'status' => 'required|string|in:pending,booking,active,completed,cancelled',
             'tgl_diambil' => 'nullable|required_if:status,active,completed|date',
+            'jam_diambil' => 'nullable|string|max:10',
             'nama_pengambil' => 'nullable|required_if:status,active,completed|string|max:255',
             'tgl_dikembalikan' => 'nullable|required_if:status,completed|date',
+            'jam_dikembalikan' => 'nullable|string|max:10',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.qty' => 'required|integer|min:1',
@@ -206,13 +249,17 @@ class PenyewaController extends Controller
             'jaminan' => $request->jaminan,
             'cabang' => $request->cabang,
             'tgl_sewa' => $tglSewaNew,
+            'jam_sewa' => $request->jam_sewa ?: ($sewa->jam_sewa ?: '12:00'),
             'tgl_kembali' => $tglKembaliNew,
+            'jam_kembali' => $request->jam_kembali ?: ($sewa->jam_kembali ?: '12:00'),
             'durasi_sewa' => $durasiSewa,
             'total_harga' => $totalHarga,
             'status' => $request->status,
             'tgl_diambil' => in_array($request->status, ['active', 'completed']) ? $request->tgl_diambil : null,
+            'jam_diambil' => in_array($request->status, ['active', 'completed']) ? ($request->jam_diambil ?: date('H:i')) : null,
             'nama_pengambil' => in_array($request->status, ['active', 'completed']) ? $request->nama_pengambil : null,
             'tgl_dikembalikan' => $request->status === 'completed' ? $request->tgl_dikembalikan : null,
+            'jam_dikembalikan' => $request->status === 'completed' ? ($request->jam_dikembalikan ?: date('H:i')) : null,
         ]);
 
         // Sync pivot items

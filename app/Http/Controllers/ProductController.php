@@ -17,20 +17,26 @@ class ProductController extends Controller
             'deskripsi' => 'nullable|string',
             'katalog_id' => 'required|exists:katalogs,id',
             'stock' => 'required|integer|min:0',
+            'stock_cuci' => 'nullable|integer|min:0',
+            'stock_perbaikan' => 'nullable|integer|min:0',
             'harga_sewa' => 'required|integer|min:0',
-            'status' => 'required|string|in:Tersedia,Perbaikan,Habis',
+            'status' => 'nullable|string|in:Tersedia,Cuci,Perbaikan,Habis',
             'image' => 'nullable|image|max:2048',
             'image_url' => 'nullable|string',
         ]);
 
-        $data = $request->only(['nama', 'deskripsi', 'katalog_id', 'stock', 'harga_sewa', 'status']);
-        $data['stock_tersedia'] = $request->stock;
+        $stock = intval($request->stock);
+        $stockCuci = intval($request->stock_cuci ?? 0);
+        $stockPerbaikan = intval($request->stock_perbaikan ?? 0);
 
-        // Auto-set status to Habis if stock is 0
-        if ($request->stock == 0) {
-            $data['status'] = 'Habis';
-            $data['stock_tersedia'] = 0;
+        if (($stockCuci + $stockPerbaikan) > $stock) {
+            return redirect()->back()->withErrors(['stock' => 'Jumlah stok cuci (' . $stockCuci . ') + perbaikan (' . $stockPerbaikan . ') tidak boleh melebihi total stok produk (' . $stock . ')!'])->withInput();
         }
+
+        $data = $request->only(['nama', 'deskripsi', 'katalog_id', 'stock', 'harga_sewa']);
+        $data['stock_cuci'] = $stockCuci;
+        $data['stock_perbaikan'] = $stockPerbaikan;
+        $data['status'] = $request->status ?: 'Tersedia';
 
         // Handle image upload or image URL
         if ($request->hasFile('image')) {
@@ -59,31 +65,28 @@ class ProductController extends Controller
             'deskripsi' => 'nullable|string',
             'katalog_id' => 'required|exists:katalogs,id',
             'stock' => 'required|integer|min:0',
+            'stock_cuci' => 'nullable|integer|min:0',
+            'stock_perbaikan' => 'nullable|integer|min:0',
             'harga_sewa' => 'required|integer|min:0',
-            'status' => 'required|string|in:Tersedia,Perbaikan,Habis',
+            'status' => 'nullable|string|in:Tersedia,Cuci,Perbaikan,Habis',
             'image' => 'nullable|image|max:2048',
             'image_url' => 'nullable|string',
         ]);
 
-        $data = $request->only(['nama', 'deskripsi', 'katalog_id', 'stock', 'harga_sewa', 'status']);
+        $stock = intval($request->stock);
+        $stockCuci = intval($request->stock_cuci ?? 0);
+        $stockPerbaikan = intval($request->stock_perbaikan ?? 0);
 
-        // Calculate rented quantity
-        $rentedQty = SewaItem::where('product_id', $product->id)
-            ->whereHas('sewa', function ($q) {
-                $q->whereIn('status', ['pending', 'active']);
-            })
-            ->sum('qty');
-
-        $data['stock_tersedia'] = max(0, $request->stock - $rentedQty);
-
-        // Auto-set status to Habis if stock_tersedia is 0 and status is Tersedia
-        if ($data['stock_tersedia'] == 0 && $request->status === 'Tersedia') {
-            $data['status'] = 'Habis';
+        if (($stockCuci + $stockPerbaikan) > $stock) {
+            return redirect()->back()->withErrors(['stock' => 'Jumlah stok cuci (' . $stockCuci . ') + perbaikan (' . $stockPerbaikan . ') tidak boleh melebihi total stok produk (' . $stock . ')!'])->withInput();
         }
+
+        $data = $request->only(['nama', 'deskripsi', 'katalog_id', 'stock', 'harga_sewa']);
+        $data['stock_cuci'] = $stockCuci;
+        $data['stock_perbaikan'] = $stockPerbaikan;
 
         // Handle image update
         if ($request->hasFile('image')) {
-            // Option: delete old image if it's local
             if ($product->image && str_starts_with($product->image, '/storage/')) {
                 Storage::disk('public')->delete(str_replace('/storage/', '', $product->image));
             }
@@ -104,7 +107,6 @@ class ProductController extends Controller
      */
     public function destroy(Product $product)
     {
-        // Delete image if local
         if ($product->image && str_starts_with($product->image, '/storage/')) {
             Storage::disk('public')->delete(str_replace('/storage/', '', $product->image));
         }

@@ -110,7 +110,7 @@
         @endif
 
         <section
-            class="px-4 md:px-8 py-3 bg-[#fafafa] flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0 border-b border-neutral-100">
+            class="px-4 md:px-8 py-2.5 md:py-3 bg-[#fafafa] flex flex-col sm:flex-row gap-2.5 md:gap-3 items-stretch sm:items-center justify-between shrink-0 border-b border-neutral-100">
             <form action="{{ route('admin.penyewa') }}" method="GET" class="relative w-full sm:w-80">
                 <input type="hidden" name="branch" value="{{ $branchFilter }}">
 
@@ -131,43 +131,170 @@
                             }, 50);
                         }
                     "
-                    class="w-full pl-9 pr-4 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs placeholder:text-neutral-400 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all"
+                    class="w-full pl-9 pr-4 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs placeholder:text-neutral-400 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all shadow-sm"
                     placeholder="Cari nama customer atau alat..." type="text">
             </form>
 
-            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-                <div class="flex items-center bg-white border border-neutral-200 rounded-lg px-2 py-1">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 md:gap-3 w-full sm:w-auto justify-end">
+                <div class="flex items-center justify-between sm:justify-start bg-white border border-neutral-200 rounded-lg px-2.5 py-1 shadow-sm">
                     <span class="text-[11px] text-neutral-400 font-medium mr-1.5">Branch:</span>
                     <select
                         onchange="window.location.href = '{{ route('admin.penyewa') }}?status={{ $statusFilter }}&search={{ $searchQuery }}&branch=' + this.value"
                         class="border-none bg-transparent p-0 text-xs text-neutral-700 font-medium focus:ring-0 cursor-pointer">
-                        <option value="All" {{ $branchFilter === 'All' ? 'selected' : '' }}>All</option>
+                        <option value="All" {{ $branchFilter === 'All' ? 'selected' : '' }}>All Cabang</option>
                         <option value="Situbondo" {{ $branchFilter === 'Situbondo' ? 'selected' : '' }}>Situbondo</option>
                         <option value="Bondowoso" {{ $branchFilter === 'Bondowoso' ? 'selected' : '' }}>Bondowoso</option>
                     </select>
                 </div>
 
                 <div
-                    class="flex bg-neutral-100 p-0.5 rounded-lg border border-neutral-200/50 overflow-x-auto scrollbar-hide flex-nowrap max-w-full">
+                    class="flex bg-neutral-100/90 p-1 rounded-lg border border-neutral-200/60 overflow-x-auto scrollbar-none flex-nowrap max-w-full gap-1">
                     <a href="{{ route('admin.penyewa') }}?status=all&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'all' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">All</a>
+                        class="px-2.5 py-1 {{ $statusFilter === 'all' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Semua</a>
                     <a href="{{ route('admin.penyewa') }}?status=booking&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'booking' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">Booking</a>
+                        class="px-2.5 py-1 {{ $statusFilter === 'booking' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Booking</a>
                     <a href="{{ route('admin.penyewa') }}?status=active&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'active' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">Active</a>
+                        class="px-2.5 py-1 {{ $statusFilter === 'active' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Active</a>
                     <a href="{{ route('admin.penyewa') }}?status=completed&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'completed' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">Completed</a>
+                        class="px-2.5 py-1 {{ $statusFilter === 'completed' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Completed</a>
                     <a href="{{ route('admin.penyewa') }}?status=cancelled&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-3 py-1 {{ $statusFilter === 'cancelled' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-800' }} rounded-md text-xs font-medium whitespace-nowrap">Cancelled</a>
+                        class="px-2.5 py-1 {{ $statusFilter === 'cancelled' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Cancelled</a>
                 </div>
             </div>
         </section>
 
-        <div class="flex-1 flex flex-col overflow-hidden px-4 md:px-8 pb-4 pt-3 min-h-0">
+        <div class="flex-1 flex flex-col overflow-hidden px-2 md:px-8 pb-3 md:pb-4 pt-2 md:pt-3 min-h-0">
             <div
                 class="flex-1 flex flex-col bg-white border border-neutral-200/60 rounded-xl overflow-hidden min-h-0 shadow-[0_1px_3px_rgba(0,0,0,0.01)]">
 
-                <div class="flex-1 overflow-auto custom-scrollbar min-h-0">
+                <!-- MOBILE CARD LIST VIEW (Visible on mobile < md) -->
+                <div class="block md:hidden overflow-y-auto divide-y divide-neutral-100 min-h-0 flex-1">
+                    @forelse($sewas as $sewa)
+                        @php
+                            $today = new \DateTime();
+                            $start = new \DateTime($sewa->tgl_sewa->toDateString());
+                            $elapsed = 0;
+                            if ($today > $start) {
+                                $elapsed = $today->diff($start)->days;
+                            }
+                            $lateInfo = $sewa->getLatenessInfo();
+
+                            $sewaData = json_encode([
+                                'id' => $sewa->id,
+                                'kode_sewa' => $sewa->kode_sewa,
+                                'nama_penyewa' => $sewa->nama_penyewa,
+                                'alamat' => $sewa->alamat,
+                                'no_wa' => preg_replace('/[^0-9]/', '', $sewa->no_wa),
+                                'instagram' => $sewa->instagram ?? '-',
+                                'jaminan' => $sewa->jaminan,
+                                'tgl_sewa' => $sewa->tgl_sewa->format('d M Y'),
+                                'jam_sewa' => $sewa->jam_sewa ?: '12:00',
+                                'tgl_kembali' => $sewa->tgl_kembali->format('d M Y'),
+                                'jam_kembali' => $sewa->jam_kembali ?: '12:00',
+                                'tgl_sewa_raw' => $sewa->tgl_sewa->format('Y-m-d'),
+                                'tgl_kembali_raw' => $sewa->tgl_kembali->format('Y-m-d'),
+                                'tgl_diambil' => $sewa->tgl_diambil ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('d M Y') : '-',
+                                'jam_diambil' => $sewa->jam_diambil ?: '-',
+                                'tgl_diambil_raw' => $sewa->tgl_diambil ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('Y-m-d') : '',
+                                'nama_pengambil' => $sewa->nama_pengambil ?? '-',
+                                'durasi_sewa' => $sewa->durasi_sewa,
+                                'cabang' => $sewa->cabang,
+                                'total_harga' => number_format($sewa->total_harga, 0, ',', '.'),
+                                'status' => $sewa->status,
+                                'status_cuci' => $sewa->status_cuci ?? '-',
+                                'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci ? $sewa->tgl_selesai_cuci->format('d M Y') : '-',
+                                'tgl_dikembalikan' => $sewa->tgl_dikembalikan ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('d M Y') : '-',
+                                'jam_dikembalikan' => $sewa->jam_dikembalikan ?: '-',
+                                'tgl_dikembalikan_raw' => $sewa->tgl_dikembalikan ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('Y-m-d') : '',
+                                'tenggat_kembali' => $sewa->getEffectiveReturnDatetime()?->format('d M Y (H:i)') ?? '-',
+                                'lateness_info' => $lateInfo,
+                                'products' => $sewa->products->map(fn($p) => [
+                                    'id' => $p->id,
+                                    'nama' => $p->nama,
+                                    'qty' => $p->pivot->qty,
+                                    'harga_unit' => number_format($p->pivot->harga_unit, 0, ',', '.'),
+                                    'subtotal' => number_format($p->pivot->harga_unit * $p->pivot->qty, 0, ',', '.'),
+                                ]),
+                            ]);
+                        @endphp
+                        <div class="p-3.5 bg-white flex flex-col gap-2 transition-colors hover:bg-neutral-50/60">
+                            <!-- Card Top Bar: Customer Name + Kode + Status -->
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <h4 class="text-xs font-bold text-neutral-900 truncate max-w-[180px]">{{ $sewa->nama_penyewa }}</h4>
+                                        <span class="text-[9px] font-medium px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 border border-neutral-200/50 uppercase">{{ $sewa->cabang }}</span>
+                                    </div>
+                                    <p class="text-[10px] font-mono text-neutral-400 mt-0.5">#{{ $sewa->kode_sewa }} • {{ $sewa->jaminan }}</p>
+                                </div>
+
+                                <div class="shrink-0">
+                                    @if ($lateInfo['is_late'])
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse">
+                                            ⚠️ {{ $lateInfo['text'] }}
+                                        </span>
+                                    @elseif ($sewa->status === 'booking')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Booking</span>
+                                    @elseif($sewa->status === 'active')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100">Active</span>
+                                    @elseif($sewa->status === 'completed')
+                                        @if ($sewa->status_cuci === 'proses_cuci' && \Carbon\Carbon::now()->lt($sewa->tgl_selesai_cuci))
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300">🧺 Cuci</span>
+                                        @else
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Completed</span>
+                                        @endif
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-red-50 text-red-700 border border-red-100">Cancelled</span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <!-- Products Badge -->
+                            <div class="bg-neutral-50 p-2 rounded-lg border border-neutral-100 text-[11px] text-neutral-700 font-medium truncate">
+                                📦 {{ $sewa->products->pluck('nama')->implode(', ') }}
+                            </div>
+
+                            <!-- Dates Info -->
+                            <div class="flex flex-col gap-0.5 text-[10px] font-mono text-neutral-500 bg-neutral-50/50 p-2 rounded border border-neutral-100">
+                                @if ($sewa->tgl_diambil)
+                                    <p><strong class="text-emerald-700">Ambil Real:</strong> {{ $sewa->tgl_diambil->format('d M Y') }} ({{ $sewa->jam_diambil ?: '12:00' }})</p>
+                                    <p><strong class="text-rose-700">Batas Kembali:</strong> {{ $sewa->getEffectiveReturnDatetime()?->format('d M Y (H:i)') }}</p>
+                                @else
+                                    <p><strong class="text-neutral-500">Rencana:</strong> {{ $sewa->tgl_sewa->format('d M Y') }} - {{ $sewa->tgl_kembali->format('d M Y') }} ({{ $sewa->durasi_sewa }} Hari)</p>
+                                @endif
+                            </div>
+
+                            <!-- Bottom Row: Price & Buttons -->
+                            <div class="flex items-center justify-between pt-1 border-t border-neutral-100/80">
+                                <span class="text-xs font-bold text-neutral-900 font-mono">Rp {{ number_format($sewa->total_harga, 0, ',', '.') }}</span>
+
+                                <div class="flex items-center gap-1.5">
+                                    @if ($sewa->status === 'completed' && ($sewa->status_cuci ?? '') === 'proses_cuci')
+                                        <form action="{{ route('admin.penyewa.finishWashing', $sewa->id) }}" method="POST" class="inline">
+                                            @csrf
+                                            <button type="submit" onclick="return confirm('Selesaikan proses cuci barang ini?');"
+                                                class="px-2 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded text-[10px] font-bold flex items-center gap-1 shadow-sm">
+                                                <span class="material-symbols-outlined text-xs text-amber-600">soap</span>
+                                                Selesai Cuci
+                                            </button>
+                                        </form>
+                                    @endif
+                                    <button data-sewa="{{ $sewaData }}"
+                                        @click="showDetails(JSON.parse($el.getAttribute('data-sewa')))"
+                                        class="px-2.5 py-1 text-[11px] font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 border border-neutral-200/60 rounded flex items-center gap-1 transition-colors">
+                                        <span class="material-symbols-outlined text-xs">visibility</span>
+                                        Detail
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="p-8 text-center text-xs text-neutral-400">Belum ada sewa dalam status ini.</div>
+                    @endforelse
+                </div>
+
+                <!-- DESKTOP TABLE VIEW (Visible on desktop >= md) -->
+                <div class="hidden md:block flex-1 overflow-auto custom-scrollbar min-h-0">
                     <table class="w-full text-left border-collapse table-fixed min-w-[1000px]">
                         <thead>
                             <tr class="bg-neutral-50/75 backdrop-blur border-b border-neutral-100 sticky top-0 z-10">
@@ -207,10 +334,14 @@
                                         {{ $sewa->products->pluck('nama')->implode(', ') }}
                                     </td>
                                     <td class="px-6 py-3 text-xs text-neutral-600">
-                                        <div class="flex items-center gap-1.5 font-mono text-[11px]">
-                                            <span>{{ $sewa->tgl_sewa->format('d M') }}</span>
-                                            <span class="text-neutral-300">→</span>
-                                            <span>{{ $sewa->tgl_kembali->format('d M Y') }}</span>
+                                        <div class="flex flex-col gap-0.5 font-mono text-[11px]">
+                                            @if ($sewa->tgl_diambil)
+                                                <span title="Waktu Serah Terima Real"><strong class="text-emerald-600 text-[10px]">AMBIL REAL:</strong> {{ $sewa->tgl_diambil->format('d M Y') }} ({{ $sewa->jam_diambil ?: '12:00' }})</span>
+                                                <span title="Tenggat Pengembalian ({{ $sewa->durasi_sewa }}x24 Jam dari waktu ambil real)"><strong class="text-rose-600 text-[10px]">BATAS KEMBALI:</strong> {{ $sewa->getEffectiveReturnDatetime()?->format('d M Y (H:i)') }}</span>
+                                            @else
+                                                <span><strong class="text-neutral-400 text-[10px]">RENCANA AMBIL:</strong> {{ $sewa->tgl_sewa->format('d M Y') }} ({{ $sewa->jam_sewa ?: '12:00' }})</span>
+                                                <span><strong class="text-neutral-400 text-[10px]">RENCANA KEMBALI:</strong> {{ $sewa->tgl_kembali->format('d M Y') }} ({{ $sewa->jam_kembali ?: '12:00' }})</span>
+                                            @endif
                                         </div>
                                     </td>
                                     <td class="px-6 py-3">
@@ -230,15 +361,28 @@
                                         {{ number_format($sewa->total_harga, 0, ',', '.') }}</td>
                                     <td class="px-6 py-3 text-xs text-neutral-500">{{ $sewa->jaminan }}</td>
                                     <td class="px-6 py-3 text-center">
-                                        @if ($sewa->status === 'booking')
+                                        @php $lateInfo = $sewa->getLatenessInfo(); @endphp
+                                        @if ($lateInfo['is_late'])
+                                            <span
+                                                class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse" title="{{ $lateInfo['text'] }}">
+                                                ⚠️ {{ $lateInfo['text'] }}
+                                            </span>
+                                        @elseif ($sewa->status === 'booking')
                                             <span
                                                 class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Booking</span>
                                         @elseif($sewa->status === 'active')
                                             <span
                                                 class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">Active</span>
                                         @elseif($sewa->status === 'completed')
-                                            <span
-                                                class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Completed</span>
+                                            @if ($sewa->status_cuci === 'proses_cuci' && \Carbon\Carbon::now()->lt($sewa->tgl_selesai_cuci))
+                                                <span
+                                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300" title="Otomatis Ready tgl {{ $sewa->tgl_selesai_cuci?->format('d M Y') }}">
+                                                    🧺 Proses Cuci
+                                                </span>
+                                            @else
+                                                <span
+                                                    class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Completed</span>
+                                            @endif
                                         @else
                                             <span
                                                 class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-100">Cancelled</span>
@@ -256,12 +400,15 @@
                                                     'instagram' => $sewa->instagram ?? '-',
                                                     'jaminan' => $sewa->jaminan,
                                                     'tgl_sewa' => $sewa->tgl_sewa->format('d M Y'),
+                                                    'jam_sewa' => $sewa->jam_sewa ?: '12:00',
                                                     'tgl_kembali' => $sewa->tgl_kembali->format('d M Y'),
+                                                    'jam_kembali' => $sewa->jam_kembali ?: '12:00',
                                                     'tgl_sewa_raw' => $sewa->tgl_sewa->format('Y-m-d'),
                                                     'tgl_kembali_raw' => $sewa->tgl_kembali->format('Y-m-d'),
                                                     'tgl_diambil' => $sewa->tgl_diambil
                                                         ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('d M Y')
                                                         : '-',
+                                                    'jam_diambil' => $sewa->jam_diambil ?: '-',
                                                     'tgl_diambil_raw' => $sewa->tgl_diambil
                                                         ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('Y-m-d')
                                                         : '',
@@ -270,16 +417,17 @@
                                                     'cabang' => $sewa->cabang,
                                                     'total_harga' => number_format($sewa->total_harga, 0, ',', '.'),
                                                     'status' => $sewa->status,
+                                                    'status_cuci' => $sewa->status_cuci ?? '-',
+                                                    'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci ? $sewa->tgl_selesai_cuci->format('d M Y') : '-',
                                                     'tgl_dikembalikan' => $sewa->tgl_dikembalikan
-                                                        ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format(
-                                                            'd M Y',
-                                                        )
+                                                        ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('d M Y')
                                                         : '-',
+                                                    'jam_dikembalikan' => $sewa->jam_dikembalikan ?: '-',
                                                     'tgl_dikembalikan_raw' => $sewa->tgl_dikembalikan
-                                                        ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format(
-                                                            'Y-m-d',
-                                                        )
+                                                        ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('Y-m-d')
                                                         : '',
+                                                    'tenggat_kembali' => $sewa->getEffectiveReturnDatetime()?->format('d M Y (H:i)') ?? '-',
+                                                    'lateness_info' => $sewa->getLatenessInfo(),
                                                     'products' => $sewa->products->map(
                                                         fn($p) => [
                                                             'id' => $p->id,
@@ -301,6 +449,17 @@
                                                     ),
                                                 ]);
                                             @endphp
+                                            @if ($sewa->status === 'completed' && ($sewa->status_cuci ?? '') === 'proses_cuci')
+                                                <form action="{{ route('admin.penyewa.finishWashing', $sewa->id) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    <button type="submit" onclick="return confirm('Apakah Anda yakin ingin menyelesaikan proses pencucian barang ini lebih awal?');"
+                                                        class="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded shadow-sm flex items-center justify-center gap-1 transition-all"
+                                                        title="Selesaikan Pencucian Alat">
+                                                        <span class="material-symbols-outlined text-lg text-amber-600">soap</span>
+                                                        <span class="text-xs font-semibold pr-1">Selesai Cuci</span>
+                                                    </button>
+                                                </form>
+                                            @endif
                                             <button data-sewa="{{ $sewaData }}"
                                                 @click="showDetails(JSON.parse($el.getAttribute('data-sewa')))"
                                                 class="p-1.5 text-neutral-500 hover:text-neutral-900 rounded border border-neutral-200 hover:border-neutral-400 bg-white hover:bg-neutral-50 shadow-sm flex items-center justify-center gap-1 transition-all"
@@ -322,8 +481,8 @@
                 </div>
 
                 <div
-                    class="px-6 py-2.5 bg-neutral-50/50 flex items-center justify-between border-t border-neutral-100 shrink-0">
-                    <p class="text-xs text-neutral-400">Menampilkan {{ $sewas->count() }} penyewaan</p>
+                    class="px-4 md:px-6 py-2 md:py-2.5 bg-neutral-50/50 flex items-center justify-between border-t border-neutral-100 shrink-0 text-xs text-neutral-400">
+                    <p>Menampilkan {{ $sewas->count() }} penyewaan</p>
                 </div>
 
             </div>
@@ -369,10 +528,26 @@
                                 class="font-mono text-neutral-700 font-medium" x-text="rentalId"></span></p>
                     </div>
 
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Kembali Aktual</label>
+                            <input type="date" name="tgl_dikembalikan" :value="returnDate" required
+                                class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Jam Kembali Aktual</label>
+                            <input type="time" name="jam_dikembalikan" value="{{ date('H:i') }}" required
+                                class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
+                        </div>
+                    </div>
+
                     <div>
-                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Kembali Aktual</label>
-                        <input type="date" name="tgl_dikembalikan" required
-                            class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
+                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Status Pencucian Alat</label>
+                        <select name="mode_cuci" required
+                            class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all">
+                            <option value="auto">🧺 Masuk Proses Cuci (Otomatis Ready H+1)</option>
+                            <option value="direct_ready">✨ Langsung Ready Stock (Sudah Bersih)</option>
+                        </select>
                     </div>
 
                     <div class="flex gap-2 justify-end pt-2">
@@ -437,10 +612,17 @@
                                 class="font-mono text-neutral-700 font-medium" x-text="rentalId"></span></p>
                     </div>
 
-                    <div>
-                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Ambil Aktual</label>
-                        <input type="date" name="tgl_diambil" required
-                            class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Ambil Aktual</label>
+                            <input type="date" name="tgl_diambil" :value="pickupDate" required
+                                class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Jam Ambil Aktual</label>
+                            <input type="time" name="jam_diambil" value="{{ date('H:i') }}" required
+                                class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
+                        </div>
                     </div>
 
                     <div>
@@ -635,6 +817,20 @@
                                 <span class="material-symbols-outlined text-sm">assignment_return</span>
                                 Kembalikan Alat
                             </button>
+                        </template>
+
+                        <!-- Finish Washing Button (If completed status & status_cuci === 'proses_cuci') -->
+                        <template x-if="detailSewa.status === 'completed' && detailSewa.status_cuci === 'proses_cuci'">
+                            <form :action="'{{ url('admin/penyewa') }}/' + detailSewa.id + '/finish-washing'" method="POST"
+                                class="inline">
+                                @csrf
+                                <button type="submit"
+                                    onclick="return confirm('Apakah Anda yakin ingin menyelesaikan proses pencucian barang ini lebih awal?');"
+                                    class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all shadow-sm">
+                                    <span class="material-symbols-outlined text-sm">soap</span>
+                                    Selesai Cuci (Masuk Stok Ready)
+                                </button>
+                            </form>
                         </template>
 
                         <!-- Cancel Button (If active or booking status) -->

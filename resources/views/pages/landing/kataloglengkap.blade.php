@@ -1,4 +1,4 @@
-<main class= "md:pt-12 pt-20">
+<main class="pt-28 md:pt-36">
     <section class="px-4 md:px-margin-desktop max-w-container-max mx-auto pt-6 pb-4 md:py-stack-lg">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-stack-md">
             <div class="space-y-1">

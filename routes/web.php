@@ -14,6 +14,7 @@ Route::get('/check-product-stock', [LandingController::class, 'checkStock'])->na
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+    Route::post('admin/dashboard/holiday', [App\Http\Controllers\DashboardController::class, 'updateHoliday'])->name('admin.dashboard.holiday');
 
     // Catalog CRUD
     Route::get('admin/katalog', [App\Http\Controllers\KatalogController::class, 'index'])->name('admin.katalog');
@@ -34,8 +35,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/penyewa', [App\Http\Controllers\PenyewaController::class, 'index'])->name('admin.penyewa');
     Route::post('admin/penyewa/{sewa}/activate', [App\Http\Controllers\PenyewaController::class, 'activateRental'])->name('admin.penyewa.activate');
     Route::post('admin/penyewa/{sewa}/return', [App\Http\Controllers\PenyewaController::class, 'returnRental'])->name('admin.penyewa.return');
+    Route::post('admin/penyewa/{sewa}/finish-washing', [App\Http\Controllers\PenyewaController::class, 'finishWashing'])->name('admin.penyewa.finishWashing');
     Route::post('admin/penyewa/{sewa}/cancel', [App\Http\Controllers\PenyewaController::class, 'cancel'])->name('admin.penyewa.cancel');
     Route::put('admin/penyewa/{sewa}', [App\Http\Controllers\PenyewaController::class, 'update'])->name('admin.penyewa.update');
+
+    // Keuangan (Pengeluaran & Pemasukan)
+    Route::get('admin/keuangan', [App\Http\Controllers\KeuanganController::class, 'index'])->name('admin.keuangan');
+    Route::post('admin/keuangan', [App\Http\Controllers\KeuanganController::class, 'store'])->name('admin.keuangan.store');
+    Route::delete('admin/keuangan/{keuangan}', [App\Http\Controllers\KeuanganController::class, 'destroy'])->name('admin.keuangan.destroy');
 
     Route::redirect('dashboard', 'admin/dashboard');
 });

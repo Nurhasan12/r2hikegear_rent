@@ -97,7 +97,7 @@
         <!-- Bottom Copyright Area (Lebih tipis dan proporsional) -->
         <div
             class="pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left text-xs text-white/40">
-            <p class="tracking-wide">© 2026 R2HikeGear. All Rights Reserved.</p>
+            <p class="tracking-wide">© 2026 R2HikeGear v2.0. All Rights Reserved.</p>
             <div class="flex gap-6 tracking-wide">
                 <a class="hover:text-white transition-colors" href="#">Privacy Policy</a>
                 <a class="hover:text-white transition-colors" href="#">Terms of Service</a>

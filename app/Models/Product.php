@@ -17,6 +17,8 @@ class Product extends Model
         'katalog_id',
         'stock',
         'stock_tersedia',
+        'stock_cuci',
+        'stock_perbaikan',
         'harga_sewa',
         'status',
         'image',
@@ -39,6 +41,35 @@ class Product extends Model
     }
 
     /**
+     * Calculate available stock for a product across a specific date range.
+     */
+    public static function calculateStockTersediaForRange(Product $product, string $startDate, string $endDate): int
+    {
+        $stockCuci = max(0, intval($product->stock_cuci ?? 0));
+        $stockPerbaikan = max(0, intval($product->stock_perbaikan ?? 0));
+
+        // Rented quantity overlapping date range
+        $rentedQty = SewaItem::where('product_id', $product->id)
+            ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
+                $q->whereIn('status', ['pending', 'booking', 'active'])
+                  ->where('tgl_sewa', '<=', $endDate)
+                  ->where('tgl_kembali', '>=', $startDate);
+            })
+            ->sum('qty');
+
+        // Returned items currently in washing buffer for startDate
+        $washingBufferQty = SewaItem::where('product_id', $product->id)
+            ->whereHas('sewa', function ($q) use ($startDate) {
+                $q->where('status', 'completed')
+                  ->where('status_cuci', 'proses_cuci')
+                  ->where('tgl_selesai_cuci', '>', $startDate);
+            })
+            ->sum('qty');
+
+        return max(0, $product->stock - $rentedQty - $washingBufferQty - $stockCuci - $stockPerbaikan);
+    }
+
+    /**
      * Synchronize availability stock for today.
      */
     public static function syncStockTersediaForToday(): void
@@ -46,26 +77,19 @@ class Product extends Model
         $today = date('Y-m-d');
         $products = self::all();
         foreach ($products as $product) {
-            if ($product->status === 'Perbaikan') {
-                $product->stock_tersedia = 0;
-                $product->save();
-                continue;
-            }
+            $product->stock_tersedia = self::calculateStockTersediaForRange($product, $today, $today);
 
-            $rentedQty = SewaItem::where('product_id', $product->id)
-                ->whereHas('sewa', function ($q) use ($today) {
-                    $q->whereIn('status', ['pending', 'booking', 'active'])
-                      ->where('tgl_sewa', '<=', $today)
-                      ->where('tgl_kembali', '>=', $today);
-                })
-                ->sum('qty');
+            $stockCuci = max(0, intval($product->stock_cuci ?? 0));
+            $stockPerbaikan = max(0, intval($product->stock_perbaikan ?? 0));
 
-            $product->stock_tersedia = max(0, $product->stock - $rentedQty);
-
-            // Auto-adjust status based on availability
-            if ($product->stock_tersedia == 0 && $product->status === 'Tersedia') {
+            // Auto-adjust main status flag for display
+            if ($stockPerbaikan >= $product->stock && $product->stock > 0) {
+                $product->status = 'Perbaikan';
+            } elseif ($stockCuci >= $product->stock && $product->stock > 0) {
+                $product->status = 'Cuci';
+            } elseif ($product->stock_tersedia == 0) {
                 $product->status = 'Habis';
-            } elseif ($product->stock_tersedia > 0 && $product->status === 'Habis') {
+            } else {
                 $product->status = 'Tersedia';
             }
 

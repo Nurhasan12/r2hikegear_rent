@@ -6,7 +6,7 @@
         value="{{ json_encode(collect($selectedProducts)->map(fn($item) => ['product_id' => $item['product']->id, 'qty' => $item['qty']])) }}">
 
     <!-- pt-20 di mobile agar tidak terlalu turun dari navbar, md:pt-32 di desktop -->
-    <main class="pt-20 md:pt-32 pb-12 px-4 md:px-margin-desktop max-w-container-max mx-auto">
+    <main class="pt-28 md:pt-36 pb-12 px-4 md:px-margin-desktop max-w-container-max mx-auto">
 
         <!-- Page Title -->
         <div class="mb-6 md:mb-stack-lg border-l-4 border-primary pl-4 md:pl-6">
@@ -134,28 +134,38 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
                         <div>
                             <label
-                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Tanggal
-                                Sewa</label>
-                            <div class="relative">
-                                <input id="input-tgl-sewa" name="tgl_sewa"
-                                    value="{{ old('tgl_sewa', request('start_date')) }}"
-                                    class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
-                                    type="date" required />
-                                <span
-                                    class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant pointer-events-none">calendar_today</span>
+                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Tanggal &amp; Jam Pengambilan</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="col-span-2 relative">
+                                    <input id="input-tgl-sewa" name="tgl_sewa"
+                                        value="{{ old('tgl_sewa', request('start_date')) }}"
+                                        class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
+                                        type="date" required />
+                                </div>
+                                <div>
+                                    <input id="input-jam-sewa" name="jam_sewa"
+                                        value="{{ old('jam_sewa', '12:00') }}"
+                                        class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
+                                        type="time" required />
+                                </div>
                             </div>
                         </div>
                         <div>
                             <label
-                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Tanggal
-                                Kembali</label>
-                            <div class="relative">
-                                <input id="input-tgl-kembali" name="tgl_kembali"
-                                    value="{{ old('tgl_kembali', request('end_date')) }}"
-                                    class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
-                                    type="date" required />
-                                <span
-                                    class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant pointer-events-none">event_available</span>
+                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Tanggal &amp; Jam Pengembalian</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="col-span-2 relative">
+                                    <input id="input-tgl-kembali" name="tgl_kembali"
+                                        value="{{ old('tgl_kembali', request('end_date')) }}"
+                                        class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
+                                        type="date" required />
+                                </div>
+                                <div>
+                                    <input id="input-jam-kembali" name="jam_kembali"
+                                        value="{{ old('jam_kembali', '12:00') }}"
+                                        class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
+                                        type="time" required />
+                                </div>
                             </div>
                         </div>
                     </div>

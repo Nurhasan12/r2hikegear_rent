@@ -23,25 +23,47 @@ class KatalogController extends Controller
         $products = Product::with('katalog')->orderBy('id', 'desc')->get();
 
         foreach ($products as $product) {
-            if ($product->status === 'Perbaikan') {
-                $product->stock_tersedia = 0;
-                continue;
-            }
-
-            $rentedQty = \App\Models\SewaItem::where('product_id', $product->id)
-                ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
-                    $q->whereIn('status', ['pending', 'booking', 'active'])
-                      ->where('tgl_sewa', '<=', $endDate)
-                      ->where('tgl_kembali', '>=', $startDate);
+            $washingBufferQty = \App\Models\SewaItem::where('product_id', $product->id)
+                ->whereHas('sewa', function ($q) use ($startDate) {
+                    $q->where('status', 'completed')
+                      ->where('status_cuci', 'proses_cuci')
+                      ->where('tgl_selesai_cuci', '>', $startDate);
                 })
                 ->sum('qty');
 
-            $product->stock_tersedia = max(0, $product->stock - $rentedQty);
+            $product->washing_buffer_qty = $washingBufferQty;
+            $product->manual_cuci_qty = max(0, intval($product->stock_cuci ?? 0));
+            $product->total_cuci_qty = $product->washing_buffer_qty + $product->manual_cuci_qty;
+
+            $product->stock_tersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
         }
+
+        // Calculate KPI metrics for the selected date range
+        $kpiTotalStok = $products->sum('stock');
+        $kpiReady = $products->sum('stock_tersedia');
+
+        $kpiDisewa = \App\Models\SewaItem::whereHas('sewa', function ($q) use ($startDate, $endDate) {
+            $q->whereIn('status', ['pending', 'booking', 'active'])
+              ->where('tgl_sewa', '<=', $endDate)
+              ->where('tgl_kembali', '>=', $startDate);
+        })->sum('qty');
+
+        $washingBufferQty = \App\Models\SewaItem::whereHas('sewa', function ($q) use ($startDate) {
+            $q->where('status', 'completed')
+              ->where('status_cuci', 'proses_cuci')
+              ->where('tgl_selesai_cuci', '>', $startDate);
+        })->sum('qty');
+        $manualCuciQty = $products->sum('stock_cuci');
+        $kpiCuci = $washingBufferQty + $manualCuciQty;
+
+        $kpiPerbaikan = $products->sum('stock_perbaikan');
 
         $katalogs = Katalog::orderBy('nama', 'asc')->get();
 
-        return view('pages.admin.katalog.index', compact('products', 'katalogs', 'startDate', 'endDate'));
+        return view('pages.admin.katalog.index', compact(
+            'products', 'katalogs', 'startDate', 'endDate',
+            'kpiTotalStok', 'kpiReady', 'kpiDisewa', 'kpiCuci', 'kpiPerbaikan'
+        ));
     }
 
     /**

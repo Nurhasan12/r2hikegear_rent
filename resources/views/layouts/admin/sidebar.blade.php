@@ -36,6 +36,11 @@
             <span class="material-symbols-outlined group-hover:text-primary">person</span>
             <span class="text-sm">Penyewa</span>
         </a>
+        <a class="flex items-center gap-3 rounded px-4 py-3 group transition-all {{ request()->routeIs('admin.keuangan') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"
+            href="{{ route('admin.keuangan') }}">
+            <span class="material-symbols-outlined group-hover:text-primary">account_balance_wallet</span>
+            <span class="text-sm">Keuangan &amp; Kas</span>
+        </a>
         {{-- <a class="flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-low px-4 py-3 rounded transition-all group"
             href="#">
             <span class="material-symbols-outlined group-hover:text-primary">account_balance_wallet</span>

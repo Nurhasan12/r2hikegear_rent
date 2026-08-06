@@ -13,6 +13,9 @@
         deskripsi: '',
         katalog_id: '',
         stock: 0,
+        stock_cuci: 0,
+        stock_perbaikan: 0,
+        washing_buffer_qty: 0,
         harga_sewa: 0,
         status: 'Tersedia',
         image_url: ''
@@ -33,6 +36,9 @@
         this.productForm.deskripsi = prod.deskripsi || '';
         this.productForm.katalog_id = prod.katalog_id;
         this.productForm.stock = prod.stock;
+        this.productForm.stock_cuci = prod.stock_cuci || 0;
+        this.productForm.stock_perbaikan = prod.stock_perbaikan || 0;
+        this.productForm.washing_buffer_qty = prod.washing_buffer_qty || 0;
         this.productForm.harga_sewa = prod.harga_sewa;
         this.productForm.status = prod.status;
         this.productForm.image_url = prod.image || '';
@@ -45,6 +51,9 @@
         this.productForm.deskripsi = '';
         this.productForm.katalog_id = '';
         this.productForm.stock = 0;
+        this.productForm.stock_cuci = 0;
+        this.productForm.stock_perbaikan = 0;
+        this.productForm.washing_buffer_qty = 0;
         this.productForm.harga_sewa = 0;
         this.productForm.status = 'Tersedia';
         this.productForm.image_url = '';
@@ -107,47 +116,66 @@
 
     <div class="flex-1 flex flex-col overflow-hidden px-4 md:px-8 pb-4 pt-3 min-h-0 gap-3">
 
-        <!-- Stats Section -->
-        <div class="grid grid-cols-3 gap-2 md:gap-4 shrink-0">
+        <!-- Stats KPI Section Pertanggal -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 md:gap-3 shrink-0">
             <div
-                class="bg-white p-3 md:p-4 rounded-xl flex items-center justify-between border border-neutral-200/60 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+                class="bg-white p-3 rounded-xl flex items-center justify-between border border-neutral-200/60 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
                 <div>
-                    <p class="text-[10px] md:text-[11px] font-medium text-neutral-400 uppercase tracking-wider">Total
-                        Item</p>
-                    <h3 class="text-lg md:text-xl font-bold text-neutral-900 mt-0.5">
-                        {{ $products->sum('stock') }}
-                        <span class="text-[10px] md:text-[11px] font-normal text-neutral-400 ml-0.5 md:ml-1">Unit</span>
+                    <p class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Total Item</p>
+                    <h3 class="text-base md:text-lg font-bold text-neutral-900 mt-0.5">
+                        {{ $kpiTotalStok }}
+                        <span class="text-[10px] font-normal text-neutral-400 ml-0.5">Unit</span>
                     </h3>
                 </div>
-                <span
-                    class="material-symbols-outlined text-neutral-400 text-lg md:text-xl hidden sm:inline">inventory_2</span>
+                <span class="material-symbols-outlined text-neutral-400 text-lg hidden sm:inline">inventory_2</span>
             </div>
 
             <div
-                class="bg-white p-3 md:p-4 rounded-xl flex items-center justify-between border border-neutral-200/60 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+                class="bg-emerald-50/40 p-3 rounded-xl flex items-center justify-between border border-emerald-100/80 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
                 <div>
-                    <p class="text-[10px] md:text-[11px] font-medium text-neutral-400 uppercase tracking-wider">Disewa
-                    </p>
-                    <h3 class="text-lg md:text-xl font-bold text-neutral-900 mt-0.5">
-                        {{ $products->sum('stock') - $products->sum('stock_tersedia') }}
-                        <span class="text-[10px] md:text-[11px] font-normal text-neutral-400 ml-0.5 md:ml-1">Unit</span>
+                    <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Ready (Tersedia)</p>
+                    <h3 class="text-base md:text-lg font-bold text-emerald-800 mt-0.5">
+                        {{ $kpiReady }}
+                        <span class="text-[10px] font-normal text-emerald-600 ml-0.5">Unit</span>
                     </h3>
                 </div>
-                <span
-                    class="material-symbols-outlined text-neutral-400 text-lg md:text-xl hidden sm:inline">handyman</span>
+                <span class="material-symbols-outlined text-emerald-500 text-lg hidden sm:inline">check_circle</span>
             </div>
 
             <div
-                class="bg-red-50/20 p-3 md:p-4 rounded-xl flex items-center justify-between border border-red-100 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+                class="bg-blue-50/40 p-3 rounded-xl flex items-center justify-between border border-blue-100/80 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
                 <div>
-                    <p class="text-[10px] md:text-[11px] font-medium text-red-500 uppercase tracking-wider">Kritis</p>
-                    <h3 class="text-lg md:text-xl font-bold text-red-600 mt-0.5">
-                        {{ $products->where('stock_tersedia', '<=', 2)->where('status', '!=', 'Perbaikan')->count() }}
-                        <span
-                            class="text-[10px] md:text-[11px] font-normal text-red-400 ml-0.5 md:ml-1 hidden sm:inline">Dipantau</span>
+                    <p class="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Disewa</p>
+                    <h3 class="text-base md:text-lg font-bold text-blue-800 mt-0.5">
+                        {{ $kpiDisewa }}
+                        <span class="text-[10px] font-normal text-blue-600 ml-0.5">Unit</span>
                     </h3>
                 </div>
-                <span class="material-symbols-outlined text-red-400 text-lg md:text-xl hidden sm:inline">warning</span>
+                <span class="material-symbols-outlined text-blue-500 text-lg hidden sm:inline">handyman</span>
+            </div>
+
+            <div
+                class="bg-amber-50/40 p-3 rounded-xl flex items-center justify-between border border-amber-100/80 shadow-[0_1px_2px_rgba(0,0,0,0.01)]">
+                <div>
+                    <p class="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Proses Cuci</p>
+                    <h3 class="text-base md:text-lg font-bold text-amber-800 mt-0.5">
+                        {{ $kpiCuci }}
+                        <span class="text-[10px] font-normal text-amber-600 ml-0.5">Unit</span>
+                    </h3>
+                </div>
+                <span class="material-symbols-outlined text-amber-500 text-lg hidden sm:inline">soap</span>
+            </div>
+
+            <div
+                class="bg-rose-50/40 p-3 rounded-xl flex items-center justify-between border border-rose-100/80 shadow-[0_1px_2px_rgba(0,0,0,0.01)] col-span-2 sm:col-span-1">
+                <div>
+                    <p class="text-[10px] font-bold text-rose-600 uppercase tracking-wider">Perbaikan</p>
+                    <h3 class="text-base md:text-lg font-bold text-rose-800 mt-0.5">
+                        {{ $kpiPerbaikan }}
+                        <span class="text-[10px] font-normal text-rose-600 ml-0.5">Unit</span>
+                    </h3>
+                </div>
+                <span class="material-symbols-outlined text-rose-500 text-lg hidden sm:inline">build</span>
             </div>
         </div>
 
@@ -199,11 +227,88 @@
             </div>
         </section>
 
-        <!-- Product Table Container -->
+        <!-- Product Container -->
         <div
             class="flex-1 flex flex-col bg-white border border-neutral-200/60 rounded-xl overflow-hidden min-h-0 shadow-[0_1px_3px_rgba(0,0,0,0.01)]">
 
-            <div class="flex-1 overflow-auto custom-scrollbar min-h-0">
+            <!-- MOBILE CARD LIST VIEW (Visible on mobile < md) -->
+            <div class="block md:hidden overflow-y-auto divide-y divide-neutral-100 min-h-0 flex-1">
+                @forelse($products as $product)
+                    <div x-show="(filterKatalog === 'All' || '{{ $product->katalog_id }}' === filterKatalog) && ('{{ strtolower($product->nama) }}'.includes(searchQuery.toLowerCase()) || '{{ strtolower($product->status) }}'.includes(searchQuery.toLowerCase()))"
+                        class="p-3.5 bg-white flex flex-col gap-2 transition-colors hover:bg-neutral-50/60">
+                        <!-- Top Row: Image + Name + Category -->
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-lg bg-neutral-50 flex items-center justify-center overflow-hidden border border-neutral-150 shrink-0">
+                                <img class="w-full h-full object-cover" src="{{ $product->image }}" alt="{{ $product->nama }}">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-1">
+                                    <h4 class="text-xs font-bold text-neutral-900 truncate">{{ $product->nama }}</h4>
+                                    <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-semibold bg-neutral-100 text-neutral-600 border border-neutral-200 uppercase shrink-0">{{ $product->katalog->nama }}</span>
+                                </div>
+                                <p class="text-[10px] font-mono text-neutral-400 mt-0.5">R2H-PROD-{{ $product->id }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Status Badges Row -->
+                        <div class="flex flex-wrap items-center gap-1 bg-neutral-50 p-2 rounded-lg border border-neutral-100">
+                            <span class="text-[10px] font-medium text-neutral-500 mr-1">Stok Total: <strong>{{ $product->stock }}</strong></span>
+                            @if ($product->stock_tersedia > 0)
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                                    Ready: {{ $product->stock_tersedia }}
+                                </span>
+                            @endif
+                            @if (($product->total_cuci_qty ?? 0) > 0)
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200" title="{{ $product->washing_buffer_qty ?? 0 }} dari sewa + {{ $product->manual_cuci_qty ?? 0 }} manual">
+                                    🧺 Cuci: {{ $product->total_cuci_qty }}
+                                </span>
+                            @endif
+                            @if (($product->stock_perbaikan ?? 0) > 0)
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                                    🔧 Perbaikan: {{ $product->stock_perbaikan }}
+                                </span>
+                            @endif
+                        </div>
+
+                        <!-- Price & Action Buttons -->
+                        <div class="flex items-center justify-between pt-1 border-t border-neutral-100/80">
+                            <span class="text-xs font-bold text-neutral-900 font-mono">Rp {{ number_format($product->harga_sewa, 0, ',', '.') }} <span class="text-[10px] font-normal text-neutral-400">/ hari</span></span>
+
+                            <div class="flex items-center gap-1.5">
+                                <button
+                                    @click="editProduct({
+                                id: {{ $product->id }},
+                                nama: '{{ addslashes($product->nama) }}',
+                                deskripsi: '{{ addslashes($product->deskripsi) }}',
+                                katalog_id: '{{ $product->katalog_id }}',
+                                stock: {{ $product->stock }},
+                                stock_cuci: {{ $product->stock_cuci ?? 0 }},
+                                stock_perbaikan: {{ $product->stock_perbaikan ?? 0 }},
+                                washing_buffer_qty: {{ $product->washing_buffer_qty ?? 0 }},
+                                harga_sewa: {{ $product->harga_sewa }},
+                                status: '{{ $product->status }}',
+                                image: '{{ $product->image }}'
+                            })"
+                                    class="px-2.5 py-1 text-[11px] font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 border border-neutral-200/60 rounded flex items-center gap-1 transition-colors">
+                                    <span class="material-symbols-outlined text-xs">edit</span>
+                                    Edit
+                                </button>
+                                <form action="{{ route('admin.product.destroy', $product->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus produk ini?');" class="inline">
+                                    @csrf
+                                    <button type="submit" class="p-1 text-red-500 hover:text-red-700 rounded transition-colors" title="Hapus">
+                                        <span class="material-symbols-outlined text-base">delete</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="p-8 text-center text-xs text-neutral-400">Belum ada produk perlengkapan.</div>
+                @endforelse
+            </div>
+
+            <!-- DESKTOP TABLE VIEW (Visible on desktop >= md) -->
+            <div class="hidden md:block flex-1 overflow-auto custom-scrollbar min-h-0">
                 <table class="w-full text-left border-collapse table-fixed min-w-[850px]">
                     <thead>
                         <tr class="bg-neutral-50/75 backdrop-blur border-b border-neutral-100 sticky top-0 z-10">
@@ -247,24 +352,28 @@
                                 <td class="px-6 py-2 text-right text-xs font-semibold text-neutral-900 font-mono">Rp
                                     {{ number_format($product->harga_sewa, 0, ',', '.') }}</td>
                                 <td class="px-6 py-2 text-center">
-                                    @if ($product->stock_tersedia >= 3)
-                                        <span
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Tersedia
-                                            ({{ $product->stock_tersedia }})
-                                        </span>
-                                    @elseif ($product->stock_tersedia > 0 && $product->stock_tersedia <= 2)
-                                        <span
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Menipis
-                                            ({{ $product->stock_tersedia }})
-                                        </span>
-                                    @else
-                                        <span
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-100">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Habis
-                                        </span>
-                                    @endif
+                                    <div class="flex flex-wrap items-center justify-center gap-1">
+                                        @if ($product->stock_tersedia > 0)
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100" title="Ready / Tersedia">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Ready: {{ $product->stock_tersedia }}
+                                            </span>
+                                        @endif
+                                        @if (($product->total_cuci_qty ?? 0) > 0)
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200" title="{{ $product->washing_buffer_qty ?? 0 }} unit dari sewa + {{ $product->manual_cuci_qty ?? 0 }} unit manual">
+                                                🧺 Cuci: {{ $product->total_cuci_qty }}
+                                            </span>
+                                        @endif
+                                        @if (($product->stock_perbaikan ?? 0) > 0)
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-200" title="Manual Perbaikan / Rusak">
+                                                🔧 Perbaikan: {{ $product->stock_perbaikan }}
+                                            </span>
+                                        @endif
+                                        @if ($product->stock_tersedia <= 0 && ($product->total_cuci_qty ?? 0) <= 0 && ($product->stock_perbaikan ?? 0) <= 0)
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200">
+                                                Habis
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-6 py-2">
                                     <div class="flex items-center justify-center gap-1">
@@ -275,6 +384,9 @@
                                         deskripsi: '{{ addslashes($product->deskripsi) }}',
                                         katalog_id: '{{ $product->katalog_id }}',
                                         stock: {{ $product->stock }},
+                                        stock_cuci: {{ $product->stock_cuci ?? 0 }},
+                                        stock_perbaikan: {{ $product->stock_perbaikan ?? 0 }},
+                                        washing_buffer_qty: {{ $product->washing_buffer_qty ?? 0 }},
                                         harga_sewa: {{ $product->harga_sewa }},
                                         status: '{{ $product->status }}',
                                         image: '{{ $product->image }}'
@@ -439,21 +551,27 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Total Stok</label>
+                        <label class="block text-[11px] font-medium text-neutral-600 mb-1.5">Total Stok</label>
                         <input type="number" name="stock" x-model="productForm.stock" required min="0"
                             placeholder="10"
                             class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
                     </div>
                     <div>
-                        <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Status Alat</label>
-                        <select name="status" x-model="productForm.status" required
-                            class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all">
-                            <option value="Tersedia">Tersedia</option>
-                            <option value="Perbaikan">Perbaikan</option>
-                            <option value="Habis">Habis (Kosong)</option>
-                        </select>
+                        <label class="block text-[11px] font-semibold text-amber-700 mb-1.5">Stok Cuci (Manual)</label>
+                        <input type="number" name="stock_cuci" x-model="productForm.stock_cuci" min="0"
+                            placeholder="0"
+                            class="w-full px-3 py-1.5 bg-amber-50/30 border border-amber-200 rounded-lg text-xs text-amber-900 focus:outline-none focus:border-amber-400 focus:ring-0 transition-all" />
+                        <p x-show="productForm.washing_buffer_qty > 0" class="text-[10px] font-medium text-amber-700 mt-1 leading-tight">
+                            ℹ️ +<span x-text="productForm.washing_buffer_qty"></span> dicuci dari pengembalian sewa
+                        </p>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-rose-700 mb-1.5">Stok Perbaikan</label>
+                        <input type="number" name="stock_perbaikan" x-model="productForm.stock_perbaikan" min="0"
+                            placeholder="0"
+                            class="w-full px-3 py-1.5 bg-rose-50/30 border border-rose-200 rounded-lg text-xs text-rose-900 focus:outline-none focus:border-rose-400 focus:ring-0 transition-all" />
                     </div>
                 </div>
 

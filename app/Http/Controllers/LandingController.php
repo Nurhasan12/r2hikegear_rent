@@ -6,6 +6,7 @@ use App\Models\Katalog;
 use App\Models\Product;
 use App\Models\Sewa;
 use App\Models\SewaItem;
+use App\Models\StoreHoliday;
 use Illuminate\Http\Request;
 
 class LandingController extends Controller
@@ -26,18 +27,12 @@ class LandingController extends Controller
             ->get();
 
         foreach ($products as $product) {
-            $rentedQty = SewaItem::where('product_id', $product->id)
-                ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
-                    $q->whereIn('status', ['pending', 'booking', 'active'])
-                        ->where('tgl_sewa', '<=', $endDate)
-                        ->where('tgl_kembali', '>=', $startDate);
-                })
-                ->sum('qty');
-
-            $product->stock_tersedia = max(0, $product->stock - $rentedQty);
+            $product->stock_tersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
         }
 
-        return view('pages.landing.index', compact('products'));
+        $activeHoliday = StoreHoliday::getActiveHoliday();
+
+        return view('pages.landing.index', compact('products', 'activeHoliday'));
     }
 
     /**
@@ -57,28 +52,17 @@ class LandingController extends Controller
         $products = Product::with('katalog')->orderBy('nama', 'asc')->get();
 
         foreach ($products as $product) {
-            if ($product->status === 'Perbaikan') {
-                $product->stock_tersedia = 0;
-                continue;
-            }
+            $product->stock_tersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
 
-            $rentedQty = SewaItem::where('product_id', $product->id)
-                ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
-                    $q->whereIn('status', ['pending', 'booking', 'active'])
-                        ->where('tgl_sewa', '<=', $endDate)
-                        ->where('tgl_kembali', '>=', $startDate);
-                })
-                ->sum('qty');
-
-            $product->stock_tersedia = max(0, $product->stock - $rentedQty);
-
-            // Auto status Habis for this specific date range
+            // Auto status Habis for this specific date range if stock is 0
             if ($product->stock_tersedia <= 0) {
                 $product->status = 'Habis';
             }
         }
 
-        return view('pages.landing.katalog-page', compact('products', 'katalogs', 'startDate', 'endDate'));
+        $activeHoliday = StoreHoliday::getActiveHoliday();
+
+        return view('pages.landing.katalog-page', compact('products', 'katalogs', 'startDate', 'endDate', 'activeHoliday'));
     }
 
     /**
@@ -123,20 +107,7 @@ class LandingController extends Controller
             }
 
             if ($product) {
-                if ($product->status === 'Perbaikan') {
-                    $product->stock_tersedia = 0;
-                } else {
-                    $rentedQty = SewaItem::where('product_id', $product->id)
-                        ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
-                            $q->whereIn('status', ['pending', 'booking', 'active'])
-                                ->where('tgl_sewa', '<=', $endDate)
-                                ->where('tgl_kembali', '>=', $startDate);
-                        })
-                        ->sum('qty');
-
-                    $product->stock_tersedia = max(0, $product->stock - $rentedQty);
-                }
-
+                $product->stock_tersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
                 $qty = isset($item['qty']) ? intval($item['qty']) : 1;
                 if ($qty > $product->stock_tersedia) {
                     $qty = max(1, $product->stock_tersedia);
@@ -151,7 +122,9 @@ class LandingController extends Controller
             }
         }
 
-        return view('pages.landing.formpesan-page', compact('selectedProducts', 'totalHargaSewaPerHari', 'startDate', 'endDate'));
+        $activeHoliday = StoreHoliday::getActiveHoliday();
+
+        return view('pages.landing.formpesan-page', compact('selectedProducts', 'totalHargaSewaPerHari', 'startDate', 'endDate', 'activeHoliday'));
     }
 
     /**
@@ -166,10 +139,21 @@ class LandingController extends Controller
             'instagram' => 'nullable|string|max:255',
             'jaminan' => 'required|string|in:KTP,SIM,Kartu Mahasiswa,Kartu Pelajar',
             'tgl_sewa' => 'required|date|after_or_equal:today',
+            'jam_sewa' => 'nullable|string|max:10',
             'tgl_kembali' => 'required|date|after_or_equal:tgl_sewa',
+            'jam_kembali' => 'nullable|string|max:10',
             'cabang' => 'required|string|in:Situbondo,Bondowoso',
             'items' => 'required|json', // JSON array of items: [{"product_id":X, "qty":Y}]
         ]);
+
+        // Validate Store Holiday Overlap
+        $holidayCheck = StoreHoliday::isDateRangeOverlapping($request->tgl_sewa, $request->tgl_kembali);
+        if ($holidayCheck['is_blocked']) {
+            return redirect()->back()->withErrors(['tgl_sewa' => $holidayCheck['message']])->withInput();
+        }
+
+        $jamSewa = $request->jam_sewa ?: '12:00';
+        $jamKembali = $request->jam_kembali ?: '12:00';
 
         $items = json_decode($request->items, true);
         if (empty($items) || !is_array($items)) {
@@ -200,20 +184,7 @@ class LandingController extends Controller
                 $qty = 1;
             }
 
-            // Calculate rented qty for the requested range dynamically
-            $rentedQty = SewaItem::where('product_id', $product->id)
-                ->whereHas('sewa', function ($q) use ($request) {
-                    $q->whereIn('status', ['pending', 'booking', 'active'])
-                        ->where('tgl_sewa', '<=', $request->tgl_kembali)
-                        ->where('tgl_kembali', '>=', $request->tgl_sewa);
-                })
-                ->sum('qty');
-
-            $availableForRange = max(0, $product->stock - $rentedQty);
-
-            if ($product->status === 'Perbaikan') {
-                $availableForRange = 0;
-            }
+            $availableForRange = Product::calculateStockTersediaForRange($product, $request->tgl_sewa, $request->tgl_kembali);
 
             if ($availableForRange < $qty) {
                 return redirect()->back()->withErrors(['items' => "Stok untuk {$product->nama} tidak mencukupi untuk rentang tanggal tersebut! Hanya tersedia {$availableForRange} unit."])->withInput();
@@ -243,7 +214,9 @@ class LandingController extends Controller
             'instagram' => $request->instagram,
             'jaminan' => $request->jaminan,
             'tgl_sewa' => $request->tgl_sewa,
+            'jam_sewa' => $jamSewa,
             'tgl_kembali' => $request->tgl_kembali,
+            'jam_kembali' => $jamKembali,
             'durasi_sewa' => $durasiSewa,
             'cabang' => $request->cabang,
             'total_harga' => $totalHarga,
@@ -267,11 +240,10 @@ class LandingController extends Controller
         $adminBondowoso = "6285232452682"; // Nomor Admin Malam
         $adminPanji = "6289682736504";     // Nomor Admin Pagi / Utama
 
-        // Cek input cabang (gunakan strtolower / Str::lower untuk amannya agar tidak sensitif huruf kapital)
         if (strtolower($sewa->cabang) === 'bondowoso') {
             $noAdmin = $adminBondowoso;
         } else {
-            $noAdmin = $adminPanji; // Default jika cabangnya Panji atau yang lainnya
+            $noAdmin = $adminPanji;
         }
 
         // Construct WhatsApp message URL
@@ -288,19 +260,13 @@ class LandingController extends Controller
             . "• Instagram: @" . ($sewa->instagram ?? '-') . "\n"
             . "• Alamat: {$sewa->alamat}\n"
             . "• Jaminan: {$sewa->jaminan}\n\n"
-            . "*DURASI SEWA:*\n"
-            . "• Tgl Sewa: " . $sewa->tgl_sewa->format('d M Y') . "\n"
-            . "• Tgl Kembali: " . $sewa->tgl_kembali->format('d M Y') . "\n"
+            . "*DURASI & WAKTU SEWA:*\n"
+            . "• Tgl & Jam Pengambilan: " . $sewa->tgl_sewa->format('d M Y') . " Jam {$sewa->jam_sewa}\n"
+            . "• Tgl & Jam Pengembalian: " . $sewa->tgl_kembali->format('d M Y') . " Jam {$sewa->jam_kembali}\n"
             . "• Total Durasi: {$sewa->durasi_sewa} Hari\n\n"
             . "*DAFTAR BARANG:*\n{$textProduk}\n"
             . "*TOTAL HARGA SEWA:*\n *Rp " . number_format($sewa->total_harga, 0, ',', '.') . "*\n\n"
-            . "Terima kasih. Admin Ganteng! . \n\n"
-            . "Admin Pagi (Cabang Panji)\n"
-            . "Jam 07:00 - 00:00 \n"
-            . "6289682736504\n\n"
-            . "Admin Malam (Cabang Bondowoso)\n"
-            . "Jam 00:00 - 07:00 \n"
-            . "6285232452682\n\n";
+            . "Terima kasih.\n\n";
 
         $waUrl = "https://wa.me/{$noAdmin}?text=" . rawurlencode($teksPesan);
 
@@ -323,25 +289,17 @@ class LandingController extends Controller
             return response()->json(['error' => 'Produk tidak ditemukan'], 404);
         }
 
-        // Jika status produk sedang dalam perbaikan, langsung kunci stok ke 0
-        if ($product->status === 'Perbaikan') {
+        $holidayCheck = StoreHoliday::isDateRangeOverlapping($startDate, $endDate);
+        if ($holidayCheck['is_blocked']) {
             return response()->json([
                 'product_id' => $product->id,
-                'stock_tersedia' => 0
+                'stock_tersedia' => 0,
+                'is_holiday' => true,
+                'message' => $holidayCheck['message']
             ]);
         }
 
-        // Hitung jumlah item yang sudah disewa pada rentang tanggal tersebut
-        $rentedQty = SewaItem::where('product_id', $product->id)
-            ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
-                $q->whereIn('status', ['pending', 'booking', 'active'])
-                    ->where('tgl_sewa', '<=', $endDate)
-                    ->where('tgl_kembali', '>=', $startDate);
-            })
-            ->sum('qty');
-
-        // Sisa stok tersedia untuk tanggal tersebut
-        $stockTersedia = max(0, $product->stock - $rentedQty);
+        $stockTersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
 
         return response()->json([
             'product_id' => $product->id,
