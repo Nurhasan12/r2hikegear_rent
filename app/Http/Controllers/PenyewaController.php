@@ -256,10 +256,10 @@ class PenyewaController extends Controller
             'total_harga' => $totalHarga,
             'status' => $request->status,
             'tgl_diambil' => in_array($request->status, ['active', 'completed']) ? $request->tgl_diambil : null,
-            'jam_diambil' => in_array($request->status, ['active', 'completed']) ? ($request->jam_diambil ?: date('H:i')) : null,
+            'jam_diambil' => in_array($request->status, ['active', 'completed']) ? ($request->jam_diambil ?: ($sewa->jam_diambil ?: date('H:i'))) : null,
             'nama_pengambil' => in_array($request->status, ['active', 'completed']) ? $request->nama_pengambil : null,
             'tgl_dikembalikan' => $request->status === 'completed' ? $request->tgl_dikembalikan : null,
-            'jam_dikembalikan' => $request->status === 'completed' ? ($request->jam_dikembalikan ?: date('H:i')) : null,
+            'jam_dikembalikan' => $request->status === 'completed' ? ($request->jam_dikembalikan ?: ($sewa->jam_dikembalikan ?: date('H:i'))) : null,
         ]);
 
         // Sync pivot items
