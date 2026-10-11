@@ -1,0 +1,228 @@
+<?php
+
+use App\Models\User;
+use App\Models\Katalog;
+use App\Models\Product;
+use App\Models\Sewa;
+use Carbon\Carbon;
+
+test('case 1: normal return on due date enters washing buffer and becomes ready H+1', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $katalog = Katalog::create(['nama' => 'Camping Gear 1']);
+    $product = Product::create([
+        'nama' => 'Tenda Dome 4P',
+        'katalog_id' => $katalog->id,
+        'stock' => 1,
+        'stock_tersedia' => 0,
+        'stock_cuci' => 0,
+        'stock_perbaikan' => 0,
+        'harga_sewa' => 50000,
+        'status' => 'Habis'
+    ]);
+
+    $today = Carbon::today()->toDateString();
+    $yesterday = Carbon::yesterday()->toDateString();
+
+    $sewa = Sewa::create([
+        'kode_sewa' => 'REN-NORM01',
+        'nama_penyewa' => 'Budi Santoso',
+        'alamat' => 'Jl. Mawar No 1',
+        'no_wa' => '081234567890',
+        'jaminan' => 'KTP',
+        'cabang' => 'Situbondo',
+        'tgl_sewa' => $yesterday,
+        'tgl_kembali' => $today,
+        'durasi_sewa' => 1,
+        'total_harga' => 50000,
+        'status' => 'active',
+    ]);
+    $sewa->products()->attach($product->id, ['qty' => 1, 'harga_unit' => 50000]);
+
+    // Admin returns today
+    $this->post(route('admin.penyewa.return', $sewa->id), [
+        'tgl_dikembalikan' => $today,
+        'mode_cuci' => 'auto',
+    ]);
+
+    $sewa->refresh();
+    $product->refresh();
+
+    expect($sewa->status)->toBe('completed');
+    expect($sewa->status_cuci)->toBe('proses_cuci');
+    expect($sewa->isInWashingBuffer())->toBeTrue();
+    expect($sewa->tgl_selesai_cuci->toDateString())->toBe(Carbon::today()->addDay()->toDateString());
+
+    // Today it must be in washing buffer, not ready!
+    expect($product->stock_tersedia)->toBe(0);
+    expect($product->status)->toBe('Cuci');
+
+    $response = $this->get(route('admin.katalog'));
+    expect($response->viewData('kpiReady'))->toBe(0);
+    expect($response->viewData('kpiCuci'))->toBe(1);
+});
+
+test('case 2: overdue return still buffers for washing H+1 from today instead of skipping cuci', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $katalog = Katalog::create(['nama' => 'Camping Gear 2']);
+    $product = Product::create([
+        'nama' => 'Carrier 60L',
+        'katalog_id' => $katalog->id,
+        'stock' => 1,
+        'stock_tersedia' => 0,
+        'stock_cuci' => 0,
+        'stock_perbaikan' => 0,
+        'harga_sewa' => 30000,
+        'status' => 'Habis'
+    ]);
+
+    $today = Carbon::today()->toDateString();
+    $twoDaysAgo = Carbon::today()->subDays(2)->toDateString();
+    $yesterday = Carbon::yesterday()->toDateString();
+
+    // Rental was supposed to be returned yesterday, but user is overdue!
+    $sewa = Sewa::create([
+        'kode_sewa' => 'REN-LATE01',
+        'nama_penyewa' => 'Andi Late',
+        'alamat' => 'Jl. Mawar No 2',
+        'no_wa' => '081234567891',
+        'jaminan' => 'KTP',
+        'cabang' => 'Situbondo',
+        'tgl_sewa' => $twoDaysAgo,
+        'tgl_kembali' => $yesterday, // Due yesterday!
+        'durasi_sewa' => 1,
+        'total_harga' => 30000,
+        'status' => 'active', // Still active today!
+    ]);
+    $sewa->products()->attach($product->id, ['qty' => 1, 'harga_unit' => 30000]);
+
+    // Before returning: Even though tgl_kembali was yesterday, as long as it's active,
+    // it MUST NOT appear as ready today!
+    Product::syncStockTersediaForToday();
+    $product->refresh();
+    expect($product->stock_tersedia)->toBe(0);
+
+    // Now admin processes return today, but tgl_dikembalikan was set to yesterday or today:
+    $this->post(route('admin.penyewa.return', $sewa->id), [
+        'tgl_dikembalikan' => $yesterday, // Backdated / overdue input
+        'mode_cuci' => 'auto',
+    ]);
+
+    $sewa->refresh();
+    $product->refresh();
+
+    // Selesai cuci must be H+1 from today (tomorrow), NOT today!
+    expect($sewa->tgl_selesai_cuci->toDateString())->toBe(Carbon::today()->addDay()->toDateString());
+    expect($sewa->isInWashingBuffer())->toBeTrue();
+
+    // Today it is in cuci, not ready!
+    expect($product->stock_tersedia)->toBe(0);
+    expect($product->status)->toBe('Cuci');
+
+    $response = $this->get(route('admin.katalog'));
+    expect($response->viewData('kpiReady'))->toBe(0);
+    expect($response->viewData('kpiCuci'))->toBe(1);
+});
+
+test('case 3: direct ready option skips washing and makes stock ready immediately', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $katalog = Katalog::create(['nama' => 'Camping Gear 3']);
+    $product = Product::create([
+        'nama' => 'Matras Foil',
+        'katalog_id' => $katalog->id,
+        'stock' => 1,
+        'stock_tersedia' => 0,
+        'stock_cuci' => 0,
+        'stock_perbaikan' => 0,
+        'harga_sewa' => 10000,
+        'status' => 'Habis'
+    ]);
+
+    $today = Carbon::today()->toDateString();
+
+    $sewa = Sewa::create([
+        'kode_sewa' => 'REN-DIR01',
+        'nama_penyewa' => 'Caca Clean',
+        'alamat' => 'Jl. Mawar No 3',
+        'no_wa' => '081234567892',
+        'jaminan' => 'SIM',
+        'cabang' => 'Situbondo',
+        'tgl_sewa' => $today,
+        'tgl_kembali' => $today,
+        'durasi_sewa' => 1,
+        'total_harga' => 10000,
+        'status' => 'active',
+    ]);
+    $sewa->products()->attach($product->id, ['qty' => 1, 'harga_unit' => 10000]);
+
+    // Admin chooses direct_ready
+    $this->post(route('admin.penyewa.return', $sewa->id), [
+        'tgl_dikembalikan' => $today,
+        'mode_cuci' => 'direct_ready',
+    ]);
+
+    $sewa->refresh();
+    $product->refresh();
+
+    expect($sewa->status)->toBe('completed');
+    expect($sewa->status_cuci)->toBe('selesai_cuci');
+    expect($sewa->isInWashingBuffer())->toBeFalse();
+    expect($product->stock_tersedia)->toBe(1);
+    expect($product->status)->toBe('Tersedia');
+});
+
+test('case 4: finish washing early manually releases item from washing to ready stock', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $katalog = Katalog::create(['nama' => 'Camping Gear 4']);
+    $product = Product::create([
+        'nama' => 'Kompor Portable',
+        'katalog_id' => $katalog->id,
+        'stock' => 1,
+        'stock_tersedia' => 0,
+        'stock_cuci' => 0,
+        'stock_perbaikan' => 0,
+        'harga_sewa' => 20000,
+        'status' => 'Habis'
+    ]);
+
+    $today = Carbon::today()->toDateString();
+
+    $sewa = Sewa::create([
+        'kode_sewa' => 'REN-WASH01',
+        'nama_penyewa' => 'Doni Fast',
+        'alamat' => 'Jl. Mawar No 4',
+        'no_wa' => '081234567893',
+        'jaminan' => 'KTP',
+        'cabang' => 'Situbondo',
+        'tgl_sewa' => $today,
+        'tgl_kembali' => $today,
+        'durasi_sewa' => 1,
+        'total_harga' => 20000,
+        'status' => 'completed',
+        'status_cuci' => 'proses_cuci',
+        'tgl_dikembalikan' => $today,
+        'tgl_selesai_cuci' => Carbon::today()->addDay()->toDateString(),
+    ]);
+    $sewa->products()->attach($product->id, ['qty' => 1, 'harga_unit' => 20000]);
+
+    Product::syncStockTersediaForToday();
+    $product->refresh();
+    expect($product->stock_tersedia)->toBe(0);
+
+    // Admin clicks finish washing early
+    $this->post(route('admin.penyewa.finishWashing', $sewa->id));
+
+    $sewa->refresh();
+    $product->refresh();
+
+    expect($sewa->status_cuci)->toBe('selesai_cuci');
+    expect($product->stock_tersedia)->toBe(1);
+    expect($product->status)->toBe('Tersedia');
+});

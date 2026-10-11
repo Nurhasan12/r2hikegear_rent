@@ -45,7 +45,13 @@ class KatalogController extends Controller
         $kpiDisewa = \App\Models\SewaItem::whereHas('sewa', function ($q) use ($startDate, $endDate) {
             $q->whereIn('status', ['pending', 'booking', 'active'])
               ->where('tgl_sewa', '<=', $endDate)
-              ->where('tgl_kembali', '>=', $startDate);
+              ->where(function ($subQ) use ($startDate) {
+                  $subQ->where('tgl_kembali', '>=', $startDate)
+                       ->orWhere(function ($overdueQ) use ($startDate) {
+                           $overdueQ->where('status', 'active')
+                                    ->where('tgl_kembali', '<', $startDate);
+                       });
+              });
         })->sum('qty');
 
         $washingBufferQty = \App\Models\SewaItem::whereHas('sewa', function ($q) use ($startDate) {

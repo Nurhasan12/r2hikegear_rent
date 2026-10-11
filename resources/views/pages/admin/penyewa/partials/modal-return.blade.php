@@ -42,7 +42,7 @@
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Kembali Aktual</label>
-                    <input type="date" name="tgl_dikembalikan" :value="returnDate" required
+                    <input type="date" name="tgl_dikembalikan" x-model="returnDate" required
                         class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
                 </div>
                 <div>

@@ -48,12 +48,18 @@ class Product extends Model
         $stockCuci = max(0, intval($product->stock_cuci ?? 0));
         $stockPerbaikan = max(0, intval($product->stock_perbaikan ?? 0));
 
-        // Rented quantity overlapping date range
+        // Rented quantity overlapping date range (or still active overdue)
         $rentedQty = SewaItem::where('product_id', $product->id)
             ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
                 $q->whereIn('status', ['pending', 'booking', 'active'])
                   ->where('tgl_sewa', '<=', $endDate)
-                  ->where('tgl_kembali', '>=', $startDate);
+                  ->where(function ($subQ) use ($startDate) {
+                      $subQ->where('tgl_kembali', '>=', $startDate)
+                           ->orWhere(function ($overdueQ) use ($startDate) {
+                               $overdueQ->where('status', 'active')
+                                        ->where('tgl_kembali', '<', $startDate);
+                           });
+                  });
             })
             ->sum('qty');
 
@@ -82,10 +88,20 @@ class Product extends Model
             $stockCuci = max(0, intval($product->stock_cuci ?? 0));
             $stockPerbaikan = max(0, intval($product->stock_perbaikan ?? 0));
 
+            $washingBufferQty = SewaItem::where('product_id', $product->id)
+                ->whereHas('sewa', function ($q) use ($today) {
+                    $q->where('status', 'completed')
+                      ->where('status_cuci', 'proses_cuci')
+                      ->where('tgl_selesai_cuci', '>', $today);
+                })
+                ->sum('qty');
+
+            $totalCuci = $stockCuci + $washingBufferQty;
+
             // Auto-adjust main status flag for display
             if ($stockPerbaikan >= $product->stock && $product->stock > 0) {
                 $product->status = 'Perbaikan';
-            } elseif ($stockCuci >= $product->stock && $product->stock > 0) {
+            } elseif ($totalCuci >= $product->stock && $product->stock > 0) {
                 $product->status = 'Cuci';
             } elseif ($product->stock_tersedia == 0) {
                 $product->status = 'Habis';

@@ -113,14 +113,7 @@ class DashboardController extends Controller
         foreach ($allProducts as $p) {
             if ($p->status === 'Perbaikan') continue;
 
-            $rented = \App\Models\SewaItem::where('product_id', $p->id)
-                ->whereHas('sewa', function ($q) use ($targetDate) {
-                    $q->whereIn('status', ['pending', 'booking', 'active'])
-                      ->where('tgl_sewa', '<=', $targetDate)
-                      ->where('tgl_kembali', '>=', $targetDate);
-                })
-                ->sum('qty');
-            $avail = max(0, $p->stock - $rented);
+            $avail = Product::calculateStockTersediaForRange($p, $targetDate, $targetDate);
             if ($avail <= 2) {
                 $criticalCount++;
             }
@@ -132,21 +125,12 @@ class DashboardController extends Controller
             $availableStock = 0;
 
             foreach ($cat->products as $product) {
+                $totalStock += $product->stock;
                 if ($product->status === 'Perbaikan') {
-                    $totalStock += $product->stock;
                     continue;
                 }
 
-                $rentedQty = \App\Models\SewaItem::where('product_id', $product->id)
-                    ->whereHas('sewa', function ($q) use ($targetDate) {
-                        $q->whereIn('status', ['pending', 'booking', 'active'])
-                          ->where('tgl_sewa', '<=', $targetDate)
-                          ->where('tgl_kembali', '>=', $targetDate);
-                    })
-                    ->sum('qty');
-
-                $totalStock += $product->stock;
-                $availableStock += max(0, $product->stock - $rentedQty);
+                $availableStock += Product::calculateStockTersediaForRange($product, $targetDate, $targetDate);
             }
 
             $rentedStock = max(0, $totalStock - $availableStock);

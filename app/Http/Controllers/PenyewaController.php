@@ -105,7 +105,11 @@ class PenyewaController extends Controller
             $msg = 'Barang sewaan telah berhasil dikembalikan &amp; langsung masuk ke stok Ready (Siap Disewa)!';
         } else {
             $statusCuci = 'proses_cuci';
-            $tglSelesaiCuci = \Carbon\Carbon::parse($tglReturn)->addDay()->toDateString();
+            // Pastikan tanggal selesai cuci dihitung minimal H+1 dari hari ini jika tgl_dikembalikan berada di masa lampau (terlambat / backdated)
+            $returnDateCarbon = \Carbon\Carbon::parse($tglReturn)->startOfDay();
+            $today = \Carbon\Carbon::today();
+            $baseDate = $returnDateCarbon->lt($today) ? $today : $returnDateCarbon;
+            $tglSelesaiCuci = $baseDate->copy()->addDay()->toDateString();
             $msg = 'Barang sewaan berhasil dikembalikan &amp; masuk proses cuci! Otomatis ready kembali pada tanggal ' . \Carbon\Carbon::parse($tglSelesaiCuci)->format('d M Y') . '.';
         }
 
@@ -240,6 +244,19 @@ class PenyewaController extends Controller
 
         $totalHarga = $sumHargaPerHari * $durasiSewa;
 
+        $statusCuci = $sewa->status_cuci;
+        $tglSelesaiCuci = $sewa->tgl_selesai_cuci;
+
+        if ($request->status === 'completed') {
+            if (!$statusCuci) {
+                $statusCuci = 'proses_cuci';
+                $tglSelesaiCuci = \Carbon\Carbon::today()->addDay()->toDateString();
+            }
+        } else {
+            $statusCuci = null;
+            $tglSelesaiCuci = null;
+        }
+
         // Update data
         $sewa->update([
             'nama_penyewa' => $request->nama_penyewa,
@@ -255,10 +272,12 @@ class PenyewaController extends Controller
             'durasi_sewa' => $durasiSewa,
             'total_harga' => $totalHarga,
             'status' => $request->status,
+            'status_cuci' => $statusCuci,
+            'tgl_selesai_cuci' => $tglSelesaiCuci,
             'tgl_diambil' => in_array($request->status, ['active', 'completed']) ? $request->tgl_diambil : null,
             'jam_diambil' => in_array($request->status, ['active', 'completed']) ? ($request->jam_diambil ?: ($sewa->jam_diambil ?: date('H:i'))) : null,
             'nama_pengambil' => in_array($request->status, ['active', 'completed']) ? $request->nama_pengambil : null,
-            'tgl_dikembalikan' => $request->status === 'completed' ? $request->tgl_dikembalikan : null,
+            'tgl_dikembalikan' => $request->status === 'completed' ? ($request->tgl_dikembalikan ?: date('Y-m-d')) : null,
             'jam_dikembalikan' => $request->status === 'completed' ? ($request->jam_dikembalikan ?: ($sewa->jam_dikembalikan ?: date('H:i'))) : null,
         ]);
 

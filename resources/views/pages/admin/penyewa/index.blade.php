@@ -9,8 +9,8 @@
         openActivateModal: false,
         openEditModal: false,
         rentalId: null,
-        returnDate: new Date().toISOString().split('T')[0],
-        pickupDate: new Date().toISOString().split('T')[0],
+        returnDate: '{{ date('Y-m-d') }}',
+        pickupDate: '{{ date('Y-m-d') }}',
         returnActionUrl: '',
         activateActionUrl: '',
         editActionUrl: '',
@@ -214,6 +214,7 @@
                                 'total_harga' => number_format($sewa->total_harga, 0, ',', '.'),
                                 'status' => $sewa->status,
                                 'status_cuci' => $sewa->status_cuci ?? '-',
+                                'is_washing' => $sewa->isInWashingBuffer(),
                                 'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci ? $sewa->tgl_selesai_cuci->format('d M Y') : '-',
                                 'tgl_dikembalikan' => $sewa->tgl_dikembalikan ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('d M Y') : '-',
                                 'jam_dikembalikan' => $sewa->jam_dikembalikan ?: '-',
@@ -250,7 +251,7 @@
                                     @elseif($sewa->status === 'active')
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100">Active</span>
                                     @elseif($sewa->status === 'completed')
-                                        @if ($sewa->status_cuci === 'proses_cuci' && \Carbon\Carbon::now()->lt($sewa->tgl_selesai_cuci))
+                                        @if ($sewa->isInWashingBuffer())
                                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300">🧺 Cuci</span>
                                         @else
                                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Completed</span>
@@ -281,7 +282,7 @@
                                 <span class="text-xs font-bold text-neutral-900 font-mono">Rp {{ number_format($sewa->total_harga, 0, ',', '.') }}</span>
 
                                 <div class="flex items-center gap-1.5">
-                                    @if ($sewa->status === 'completed' && ($sewa->status_cuci ?? '') === 'proses_cuci')
+                                    @if ($sewa->isInWashingBuffer())
                                         <form action="{{ route('admin.penyewa.finishWashing', $sewa->id) }}" method="POST" class="inline">
                                             @csrf
                                             <button type="submit" onclick="return confirm('Selesaikan proses cuci barang ini?');"
@@ -386,7 +387,7 @@
                                             <span
                                                 class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">Active</span>
                                         @elseif($sewa->status === 'completed')
-                                            @if ($sewa->status_cuci === 'proses_cuci' && \Carbon\Carbon::now()->lt($sewa->tgl_selesai_cuci))
+                                            @if ($sewa->isInWashingBuffer())
                                                 <span
                                                     class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300" title="Otomatis Ready tgl {{ $sewa->tgl_selesai_cuci?->format('d M Y') }}">
                                                     🧺 Proses Cuci
@@ -430,6 +431,7 @@
                                                     'total_harga' => number_format($sewa->total_harga, 0, ',', '.'),
                                                     'status' => $sewa->status,
                                                     'status_cuci' => $sewa->status_cuci ?? '-',
+                                                    'is_washing' => $sewa->isInWashingBuffer(),
                                                     'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci ? $sewa->tgl_selesai_cuci->format('d M Y') : '-',
                                                     'tgl_dikembalikan' => $sewa->tgl_dikembalikan
                                                         ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('d M Y')
@@ -461,7 +463,7 @@
                                                     ),
                                                 ]);
                                             @endphp
-                                            @if ($sewa->status === 'completed' && ($sewa->status_cuci ?? '') === 'proses_cuci')
+                                            @if ($sewa->isInWashingBuffer())
                                                 <form action="{{ route('admin.penyewa.finishWashing', $sewa->id) }}" method="POST" class="inline">
                                                     @csrf
                                                     <button type="submit" onclick="return confirm('Apakah Anda yakin ingin menyelesaikan proses pencucian barang ini lebih awal?');"

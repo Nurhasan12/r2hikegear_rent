@@ -167,8 +167,8 @@
                     </button>
                 </template>
 
-                <!-- Finish Washing Button (If completed status & status_cuci === 'proses_cuci') -->
-                <template x-if="detailSewa.status === 'completed' && detailSewa.status_cuci === 'proses_cuci'">
+                <!-- Finish Washing Button (If completed status & still in washing buffer) -->
+                <template x-if="detailSewa.status === 'completed' && detailSewa.is_washing">
                     <form :action="'{{ url('admin/penyewa') }}/' + detailSewa.id + '/finish-washing'" method="POST"
                         class="inline">
                         @csrf

@@ -53,8 +53,8 @@ class Sewa extends Model
             return false;
         }
 
-        $target = $targetDate ? Carbon::parse($targetDate) : Carbon::now();
-        return $target->lt($this->tgl_selesai_cuci);
+        $target = $targetDate ? Carbon::parse($targetDate)->startOfDay() : Carbon::today();
+        return $this->tgl_selesai_cuci->gt($target);
     }
 
     /**
