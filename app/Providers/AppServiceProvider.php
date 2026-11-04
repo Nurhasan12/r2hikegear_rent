@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
 
     //     // Jalankan force URL jika di production/staging ATAU jika sedang pakai VS Code Dev Tunnels
     //     if (
-    //         app()->environment('production', 'staging') || 
+    //         app()->environment('production', 'staging') ||
     //         (is_string($appUrl) && str_contains($appUrl, 'devtunnels.ms'))
     //     ) {
     //         if (is_string($appUrl) && $appUrl !== '') {
@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
 
             // Paksa root URL mengikuti domain ngrok yang sedang aktif secara dinamis
             if (isset($_SERVER['HTTP_X_FORWARDED_HOST'])) {
-                URL::forceRootUrl('https://' . $_SERVER['HTTP_X_FORWARDED_HOST']);
+                URL::forceRootUrl('https://'.$_SERVER['HTTP_X_FORWARDED_HOST']);
             }
         }
     }
@@ -64,13 +64,13 @@ class AppServiceProvider extends ServiceProvider
 
     //     // 1. Cek dari Request Header (VS Code Tunnels & Ngrok ngirim ini secara otomatis)
     //     $isForwardedHttps = isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https';
-        
+
     //     // 2. Cek apakah Host yang ngakses mengandung domain tunnel microsoft
     //     $isDevTunnel = isset($_SERVER['HTTP_X_FORWARDED_HOST']) && str_contains($_SERVER['HTTP_X_FORWARDED_HOST'], 'devtunnels.ms');
 
     //     // Jika di prod/staging, ATAU diakses lewat HTTPS proxy, ATAU terdeteksi domain devtunnels
     //     if (app()->environment('production', 'staging') || $isForwardedHttps || $isDevTunnel) {
-            
+
     //         // Paksa skema URL ke HTTPS agar asset() generate link https://
     //         URL::forceScheme('https');
 
@@ -93,13 +93,13 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Password::defaults(
-            fn(): ?Password => app()->isProduction()
+            fn (): ?Password => app()->isProduction()
                 ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
+                    ->mixedCase()
+                    ->letters()
+                    ->numbers()
+                    ->symbols()
+                    ->uncompromised()
                 : null,
         );
     }

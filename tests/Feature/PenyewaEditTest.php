@@ -1,9 +1,9 @@
 <?php
 
-use App\Models\User;
 use App\Models\Katalog;
 use App\Models\Product;
 use App\Models\Sewa;
+use App\Models\User;
 
 test('authenticated admin can update rental date and time', function () {
     $user = User::factory()->create();
@@ -16,7 +16,7 @@ test('authenticated admin can update rental date and time', function () {
         'stock' => 5,
         'stock_tersedia' => 5,
         'harga_sewa' => 50000,
-        'status' => 'Tersedia'
+        'status' => 'Tersedia',
     ]);
 
     $sewa = Sewa::create([
@@ -53,8 +53,8 @@ test('authenticated admin can update rental date and time', function () {
         'jam_diambil' => '09:00',
         'nama_pengambil' => 'Budi Sendiri',
         'items' => [
-            ['product_id' => $product->id, 'qty' => 1]
-        ]
+            ['product_id' => $product->id, 'qty' => 1],
+        ],
     ]);
 
     $response->assertSessionHas('success');

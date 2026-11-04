@@ -22,22 +22,24 @@ class StoreHoliday extends Model
     /**
      * Get the current active holiday configuration.
      */
-    public static function getActiveHoliday()
+    public static function getActiveHoliday(): ?self
     {
         $holiday = self::first();
         if ($holiday && $holiday->is_active && $holiday->tgl_mulai && $holiday->tgl_selesai) {
             return $holiday;
         }
+
         return null;
     }
 
     /**
      * Check if a specific date range overlaps with the active holiday.
      */
+    /** @return array{is_blocked: false}|array{is_blocked: true, holiday: self, message: string} */
     public static function isDateRangeOverlapping(string $startDate, string $endDate): array
     {
         $activeHoliday = self::getActiveHoliday();
-        if (!$activeHoliday) {
+        if (! $activeHoliday) {
             return ['is_blocked' => false];
         }
 
@@ -49,7 +51,7 @@ class StoreHoliday extends Model
             return [
                 'is_blocked' => true,
                 'holiday' => $activeHoliday,
-                'message' => "Toko TUTUP/LIBUR dari tanggal " . $activeHoliday->tgl_mulai->format('d M Y') . " s/d " . $activeHoliday->tgl_selesai->format('d M Y') . ($activeHoliday->keterangan ? " ({$activeHoliday->keterangan})" : '') . ". Pengambilan maupun pengembalian sewa tidak dapat diproses pada periode libur tersebut."
+                'message' => 'Toko TUTUP/LIBUR dari tanggal '.$activeHoliday->tgl_mulai->format('d M Y').' s/d '.$activeHoliday->tgl_selesai->format('d M Y').($activeHoliday->keterangan ? " ({$activeHoliday->keterangan})" : '').'. Pengambilan maupun pengembalian sewa tidak dapat diproses pada periode libur tersebut.',
             ];
         }
 

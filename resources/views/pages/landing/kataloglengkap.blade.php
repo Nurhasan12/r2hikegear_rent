@@ -97,7 +97,7 @@
                         <div class="flex flex-col gap-0.5 {{ $product->stock_tersedia > 0 ? '' : 'opacity-70' }}">
                             <h3 class="font-bold text-xs md:text-base text-on-surface leading-tight line-clamp-2 min-h-[2rem] md:min-h-none"
                                 title="{{ $product->nama }}">
-                                {{ $product->nama }}
+                                <a href="{{ route('product.detail', ['product'=>$product, 'start_date'=>$startDate, 'end_date'=>$endDate]) }}">{{ $product->nama }}</a>
                             </h3>
                             <p
                                 class="text-on-surface-variant text-[11px] md:text-sm font-light truncate hidden md:block">
@@ -110,10 +110,7 @@
                         <div class="min-w-0">
                             <span
                                 class="font-bold text-[8px] md:text-[10px] text-secondary uppercase block tracking-wider leading-none mb-0.5">Harga</span>
-                            <p class="font-bold text-xs md:text-base text-primary truncate">
-                                {{ number_format($product->harga_sewa / 1000, 0, ',', '.') }}k<span
-                                    class="text-[10px] md:text-xs font-light text-on-surface-variant">/hr</span>
-                            </p>
+                            <x-rental-price :product="$product" />
                         </div>
 
                         @if ($product->stock_tersedia > 0)
@@ -226,8 +223,8 @@
                 'id' => $product->id,
                 'title' => $product->nama,
                 'subtitle' => $product->deskripsi,
-                'price' => 'Rp ' . number_format($product->harga_sewa, 0, ',', '.'),
-                'raw_price' => $product->harga_sewa,
+                'price' => 'Rp ' . number_format($product->rental_price, 0, ',', '.'),
+                'raw_price' => $product->rental_price,
                 'category' => optional($product->katalog)->nama ?? 'Lainnya',
                 'image' => $product->image,
                 'stock_tersedia' => (int) $product->stock_tersedia,

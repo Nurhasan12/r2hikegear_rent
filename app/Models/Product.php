@@ -2,16 +2,25 @@
 
 namespace App\Models;
 
+use App\Services\InventoryService;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $washing_buffer_qty
+ * @property int $manual_cuci_qty
+ * @property int $total_cuci_qty
+ */
 class Product extends Model
 {
+    /** @use HasFactory<Factory<static>> */
     use HasFactory;
 
     protected $fillable = [
+        'discount_bps', 'discount_active', 'discount_starts_on', 'discount_ends_on', 'stock_inspection',
         'nama',
         'deskripsi',
         'katalog_id',
@@ -24,9 +33,19 @@ class Product extends Model
         'image',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'discount_active' => 'boolean',
+            'discount_starts_on' => 'date:Y-m-d',
+            'discount_ends_on' => 'date:Y-m-d',
+        ];
+    }
+
     /**
      * Get the catalog category that owns the product.
      */
+    /** @return BelongsTo<Katalog, $this> */
     public function katalog(): BelongsTo
     {
         return $this->belongsTo(Katalog::class);
@@ -35,6 +54,7 @@ class Product extends Model
     /**
      * Get the rental items containing this product.
      */
+    /** @return HasMany<SewaItem, $this> */
     public function sewaItems(): HasMany
     {
         return $this->hasMany(SewaItem::class);
@@ -45,34 +65,46 @@ class Product extends Model
      */
     public static function calculateStockTersediaForRange(Product $product, string $startDate, string $endDate): int
     {
-        $stockCuci = max(0, intval($product->stock_cuci ?? 0));
-        $stockPerbaikan = max(0, intval($product->stock_perbaikan ?? 0));
+        return app(InventoryService::class)->available($product, $startDate, $endDate);
+    }
 
-        // Rented quantity overlapping date range (or still active overdue)
-        $rentedQty = SewaItem::where('product_id', $product->id)
-            ->whereHas('sewa', function ($q) use ($startDate, $endDate) {
-                $q->whereIn('status', ['pending', 'booking', 'active'])
-                  ->where('tgl_sewa', '<=', $endDate)
-                  ->where(function ($subQ) use ($startDate) {
-                      $subQ->where('tgl_kembali', '>=', $startDate)
-                           ->orWhere(function ($overdueQ) use ($startDate) {
-                               $overdueQ->where('status', 'active')
-                                        ->where('tgl_kembali', '<', $startDate);
-                           });
-                  });
-            })
-            ->sum('qty');
+    public function getRentalPriceAttribute(): int
+    {
+        return $this->effective_discount_bps > 0 ? $this->discounted_price : (int) $this->harga_sewa;
+    }
 
-        // Returned items currently in washing buffer for startDate
-        $washingBufferQty = SewaItem::where('product_id', $product->id)
-            ->whereHas('sewa', function ($q) use ($startDate) {
-                $q->where('status', 'completed')
-                  ->where('status_cuci', 'proses_cuci')
-                  ->where('tgl_selesai_cuci', '>', $startDate);
-            })
-            ->sum('qty');
+    public function getDiscountedPriceAttribute(): int
+    {
+        $bps = (int) $this->discount_bps;
 
-        return max(0, $product->stock - $rentedQty - $washingBufferQty - $stockCuci - $stockPerbaikan);
+        return intdiv((int) $this->harga_sewa * (10000 - $bps) + 5000, 10000);
+    }
+
+    public function getEffectiveDiscountBpsAttribute(): int
+    {
+        return $this->discount_status === 'active' ? (int) $this->discount_bps : 0;
+    }
+
+    public function getDiscountStatusAttribute(): string
+    {
+        if (! $this->discount_active || (int) $this->discount_bps <= 0) {
+            return 'inactive';
+        }
+
+        $today = today('Asia/Jakarta')->toDateString();
+        if ($this->discount_starts_on && $this->discount_starts_on->toDateString() > $today) {
+            return 'scheduled';
+        }
+        if ($this->discount_ends_on && $this->discount_ends_on->toDateString() < $today) {
+            return 'expired';
+        }
+
+        return 'active';
+    }
+
+    public function getDiscountPercentAttribute(): string
+    {
+        return rtrim(rtrim(number_format((int) $this->discount_bps / 100, 2, '.', ''), '0'), '.');
     }
 
     /**
@@ -90,11 +122,11 @@ class Product extends Model
 
             $washingBufferQty = SewaItem::where('product_id', $product->id)
                 ->whereHas('sewa', function ($q) use ($today) {
-                    $q->where('status', 'completed')
-                      ->where('status_cuci', 'proses_cuci')
-                      ->where('tgl_selesai_cuci', '>', $today);
+                    $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')
+                        ->where('status_cuci', 'proses_cuci')
+                        ->where('tgl_selesai_cuci', '>', $today);
                 })
-                ->sum('qty');
+                ->get()->sum(fn ($item) => max(0, $item->qty - $item->damaged_qty - $item->inspection_qty));
 
             $totalCuci = $stockCuci + $washingBufferQty;
 

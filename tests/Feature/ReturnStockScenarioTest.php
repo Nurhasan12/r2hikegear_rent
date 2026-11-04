@@ -1,9 +1,9 @@
 <?php
 
-use App\Models\User;
 use App\Models\Katalog;
 use App\Models\Product;
 use App\Models\Sewa;
+use App\Models\User;
 use Carbon\Carbon;
 
 test('case 1: normal return on due date enters washing buffer and becomes ready H+1', function () {
@@ -19,7 +19,7 @@ test('case 1: normal return on due date enters washing buffer and becomes ready 
         'stock_cuci' => 0,
         'stock_perbaikan' => 0,
         'harga_sewa' => 50000,
-        'status' => 'Habis'
+        'status' => 'Habis',
     ]);
 
     $today = Carbon::today()->toDateString();
@@ -76,7 +76,7 @@ test('case 2: overdue return still buffers for washing H+1 from today instead of
         'stock_cuci' => 0,
         'stock_perbaikan' => 0,
         'harga_sewa' => 30000,
-        'status' => 'Habis'
+        'status' => 'Habis',
     ]);
 
     $today = Carbon::today()->toDateString();
@@ -140,7 +140,7 @@ test('case 3: direct ready option skips washing and makes stock ready immediatel
         'stock_cuci' => 0,
         'stock_perbaikan' => 0,
         'harga_sewa' => 10000,
-        'status' => 'Habis'
+        'status' => 'Habis',
     ]);
 
     $today = Carbon::today()->toDateString();
@@ -189,7 +189,7 @@ test('case 4: finish washing early manually releases item from washing to ready 
         'stock_cuci' => 0,
         'stock_perbaikan' => 0,
         'harga_sewa' => 20000,
-        'status' => 'Habis'
+        'status' => 'Habis',
     ]);
 
     $today = Carbon::today()->toDateString();

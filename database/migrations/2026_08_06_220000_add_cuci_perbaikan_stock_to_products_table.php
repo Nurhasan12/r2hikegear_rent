@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->integer('stock_cuci')->default(0)->after('stock_tersedia');
-            $table->integer('stock_perbaikan')->default(0)->after('stock_cuci');
+            if (! Schema::hasColumn('products', 'stock_cuci')) {
+                $table->integer('stock_cuci')->default(0)->after('stock_tersedia');
+            }
+            if (! Schema::hasColumn('products', 'stock_perbaikan')) {
+                $table->integer('stock_perbaikan')->default(0)->after('stock_cuci');
+            }
         });
     }
 

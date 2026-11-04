@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('sewas', function (Blueprint $table) {
-            $table->string('status_cuci', 20)->nullable()->after('status'); // proses_cuci, selesai_cuci
-            $table->date('tgl_selesai_cuci')->nullable()->after('status_cuci');
+            if (! Schema::hasColumn('sewas', 'status_cuci')) {
+                $table->string('status_cuci', 20)->nullable()->after('status'); // proses_cuci, selesai_cuci
+            }
+            if (! Schema::hasColumn('sewas', 'tgl_selesai_cuci')) {
+                $table->date('tgl_selesai_cuci')->nullable()->after('status_cuci');
+            }
         });
     }
 

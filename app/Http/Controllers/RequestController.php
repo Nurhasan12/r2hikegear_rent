@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Product;
 use App\Models\Sewa;
+use App\Services\RentalService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class RequestController extends Controller
@@ -10,13 +14,13 @@ class RequestController extends Controller
     /**
      * Display pending rental requests in admin.
      */
-    public function index()
+    public function index(): View
     {
         $sewas = Sewa::with('products')
             ->where('status', 'pending')
             ->orderBy('id', 'desc')
             ->get();
-        $allProducts = \App\Models\Product::orderBy('nama', 'asc')->get();
+        $allProducts = Product::orderBy('nama', 'asc')->get();
 
         return view('pages.admin.request.index', compact('sewas', 'allProducts'));
     }
@@ -24,36 +28,19 @@ class RequestController extends Controller
     /**
      * Confirm a pending rental request to activate it.
      */
-    public function confirm(Sewa $sewa)
+    public function confirm(Sewa $sewa): RedirectResponse
     {
-        if ($sewa->status === 'pending') {
-            $sewa->update([
-                'status' => 'booking'
-            ]);
+        app(RentalService::class)->confirm($sewa);
+        Product::syncStockTersediaForToday();
 
-            \App\Models\Product::syncStockTersediaForToday();
-
-            return redirect()->back()->with('success', 'Penyewaan berhasil dikonfirmasi dan berstatus Booking!');
-        }
-
-        return redirect()->back()->with('error', 'Status penyewaan tidak valid untuk dikonfirmasi.');
+        return redirect()->back()->with('success', 'Penyewaan dikonfirmasi; harga dan aturan poin tersimpan.');
     }
 
-    /**
-     * Reject/Cancel a pending rental request.
-     */
-    public function reject(Sewa $sewa)
+    public function reject(Sewa $sewa): RedirectResponse
     {
-        if ($sewa->status === 'pending') {
-            $sewa->update([
-                'status' => 'cancelled'
-            ]);
+        app(RentalService::class)->cancel($sewa, request()->user());
+        Product::syncStockTersediaForToday();
 
-            \App\Models\Product::syncStockTersediaForToday();
-
-            return redirect()->back()->with('success', 'Pengajuan sewa berhasil ditolak/dibatalkan!');
-        }
-
-        return redirect()->back()->with('error', 'Status penyewaan tidak valid untuk ditolak.');
+        return redirect()->back()->with('success', 'Permintaan dibatalkan.');
     }
 }

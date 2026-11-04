@@ -29,6 +29,12 @@
             </div>
         @endif
 
+        @if(auth()->user()?->role === 'member')
+        <div class="program mb-6"><div class="program-card"><p>Pesanan terhubung ke akun member <strong>{{ auth()->user()->name }}</strong>.</p><label class="mt-3">Kode voucher (opsional)<input name="voucher_code" maxlength="50" value="{{ old('voucher_code') }}" placeholder="Masukkan kode voucher"></label><p class="muted">Voucher diperiksa saat konfirmasi. Poin dapat diajukan dari dashboard member setelah pengajuan tersimpan. Voucher dan poin tidak digunakan bersamaan.</p></div></div>
+        @else
+        <p class="mb-6 text-sm"><a class="underline" href="{{ route('member.login') }}">Masuk member sebelum memesan</a> untuk menghubungkan transaksi dan mengumpulkan poin.</p>
+        @endif
+        <p class="text-xs mb-4">Harga pengajuan diperiksa kembali saat konfirmasi admin. Harga transaksi terkonfirmasi tetap tersimpan.</p>
         <!-- Susunan Kolom -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-stack-lg items-start">
 
@@ -45,7 +51,7 @@
                             <label
                                 class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Nama
                                 Lengkap</label>
-                            <input id="input-nama" name="nama_penyewa" value="{{ old('nama_penyewa') }}"
+                            <input id="input-nama" name="nama_penyewa" value="{{ old('nama_penyewa', auth()->user()?->name) }}"
                                 class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
                                 placeholder="Masukkan nama sesuai identitas" type="text" required />
                         </div>
@@ -65,7 +71,7 @@
                                 <div class="flex">
                                     <span
                                         class="bg-surface-variant px-3 py-2.5 md:py-3 text-sm text-on-surface-variant border-b border-outline-variant">+62</span>
-                                    <input id="input-wa" name="no_wa" value="{{ old('no_wa') }}"
+                                    <input id="input-wa" name="no_wa" value="{{ old('no_wa', auth()->user()?->phone ? substr(auth()->user()->phone, 2) : '') }}"
                                         class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
                                         placeholder="8123456789" type="tel" required />
                                 </div>
@@ -231,7 +237,7 @@
                                 <div class="text-right flex-shrink-0">
                                     <p class="font-label-caps text-xs md:text-label-caps text-primary font-bold"
                                         id="price-display-{{ $item['product']->id }}">Rp
-                                        {{ number_format($item['product']->harga_sewa * $item['qty'], 0, ',', '.') }}
+                                        {{ number_format($item['product']->rental_price * $item['qty'], 0, ',', '.') }}
                                     </p>
                                     <p class="text-[9px] uppercase text-on-surface-variant">
                                         {{ $item['product']->katalog->nama }}</p>
@@ -298,7 +304,7 @@
             {
                 product_id: {{ $item['product']->id }},
                 nama: '{{ addslashes($item['product']->nama) }}',
-                harga_sewa: {{ $item['product']->harga_sewa }},
+                harga_sewa: {{ $item['product']->rental_price }},
                 qty: {{ $item['qty'] }},
                 stock_tersedia: {{ $item['product']->stock_tersedia }}
             },

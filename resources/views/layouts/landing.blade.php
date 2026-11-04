@@ -293,6 +293,7 @@
             transition-delay: 400ms;
         }
     </style>
+    @include('partials.program-style')
 </head>
 
 <body class="bg-background text-on-surface font-body-md overflow-x-hidden selection:bg-accent-tan/30">

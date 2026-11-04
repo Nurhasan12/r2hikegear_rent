@@ -3,23 +3,28 @@
 namespace App\Http\Controllers;
 
 use App\Models\Katalog;
+use App\Models\PointRedemption;
 use App\Models\Product;
 use App\Models\Sewa;
+use App\Models\SewaItem;
 use App\Models\StoreHoliday;
 use App\Models\TransaksiKeuangan;
-use Illuminate\Http\Request;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     /**
      * Display the admin overview dashboard with live metrics.
      */
-    public function index(Request $request)
+    public function index(Request $request): View
     {
+        $request->validate(['date' => 'nullable|date_format:Y-m-d']);
         Product::syncStockTersediaForToday();
-
-        $targetDate = $request->query('date', date('Y-m-d'));
+        $targetDate = $request->query('date') ?: date('Y-m-d');
         $currentYear = Carbon::now()->year;
         $currentMonth = Carbon::now()->month;
 
@@ -49,14 +54,18 @@ class DashboardController extends Controller
         // 4. Saldo Sisa Bulan Ini (Net Cashflow Bulan Ini)
         $monthlyNetBalance = $monthlyRevenue - $monthlyExpenses;
 
+        $memberCount = User::where('role', 'member')->count();
+        $pendingRedemptionCount = PointRedemption::where('status', 'pending')->count();
+        $unreturnedCount = Sewa::where('status', 'active')->where('tgl_kembali', '<', today())->count();
+
         // Count active rental bookings
         $activeCount = Sewa::where('status', 'active')->count();
 
         // Calculate how many units are rented on targetDate
-        $rentedOnDate = \App\Models\SewaItem::whereHas('sewa', function ($q) use ($targetDate) {
+        $rentedOnDate = SewaItem::whereHas('sewa', function ($q) use ($targetDate) {
             $q->whereIn('status', ['pending', 'booking', 'active'])
-              ->where('tgl_sewa', '<=', $targetDate)
-              ->where('tgl_kembali', '>=', $targetDate);
+                ->where('tgl_sewa', '<=', $targetDate)
+                ->where('tgl_kembali', '>=', $targetDate);
         })->sum('qty');
 
         // Count new pending requests
@@ -69,15 +78,19 @@ class DashboardController extends Controller
         $recentOrders = Sewa::with('products')->orderBy('id', 'desc')->take(5)->get();
 
         // 5. Ringkasan Pemakaian Alat / Jumlah Sewa per Alat (Bulan Ini & Hanya yang Pernah Disewa)
-        $equipmentUsageSummary = Product::with(['katalog', 'sewaItems.sewa'])
+        $equipmentUsageSummary = Product::with(['katalog', 'sewaItems' => function ($query) use ($currentYear, $currentMonth) {
+            $query->whereHas('sewa', fn ($rental) => $rental->whereIn('status', ['active', 'completed'])
+                ->whereYear('tgl_sewa', $currentYear)->whereMonth('tgl_sewa', $currentMonth))->with('sewa');
+        }])
             ->get()
             ->map(function ($product) use ($currentYear, $currentMonth) {
                 $validItems = $product->sewaItems->filter(function ($item) use ($currentYear, $currentMonth) {
-                    if (!$item->sewa || !in_array($item->sewa->status, ['active', 'completed'])) {
+                    if (! $item->sewa || ! in_array($item->sewa->status, ['active', 'completed'])) {
                         return false;
                     }
                     $tglSewa = $item->sewa->tgl_sewa;
-                    return $tglSewa && $tglSewa->year == $currentYear && $tglSewa->month == $currentMonth;
+
+                    return $tglSewa->year == $currentYear && $tglSewa->month == $currentMonth;
                 });
 
                 $totalKaliDisewa = $validItems->pluck('sewa_id')->unique()->count();
@@ -85,6 +98,7 @@ class DashboardController extends Controller
 
                 $totalPendapatanAlat = $validItems->sum(function ($item) {
                     $durasi = $item->sewa->durasi_sewa ?? 1;
+
                     return $item->qty * $item->harga_unit * $durasi;
                 });
 
@@ -104,16 +118,20 @@ class DashboardController extends Controller
             ->filter(function ($item) {
                 return $item['total_unit_disewa'] > 0;
             })
-            ->sortByDesc('total_unit_disewa')
+            ->sortByDesc('total_kali_disewa')
             ->values();
 
         // Calculate critical items count on targetDate (stock <= 2)
         $criticalCount = 0;
+        $availableStock = 0;
         $allProducts = Product::all();
         foreach ($allProducts as $p) {
-            if ($p->status === 'Perbaikan') continue;
+            if ($p->status === 'Perbaikan') {
+                continue;
+            }
 
             $avail = Product::calculateStockTersediaForRange($p, $targetDate, $targetDate);
+            $availableStock += $avail;
             if ($avail <= 2) {
                 $criticalCount++;
             }
@@ -144,7 +162,46 @@ class DashboardController extends Controller
             ];
         });
 
+        // Use the same revenue basis as the overview totals: active/completed rentals + manual income.
+        $chartStart = now()->startOfMonth()->subMonths(5);
+        $chartEnd = now()->endOfMonth();
+        $rentalDaily = Sewa::whereIn('status', ['active', 'completed'])
+            ->whereBetween('tgl_sewa', [$chartStart->toDateString(), $chartEnd->toDateString()])
+            ->selectRaw('tgl_sewa, SUM(total_harga) as amount')->groupBy('tgl_sewa')->get()
+            ->groupBy(fn ($row) => $row->tgl_sewa->format('Y-m'));
+        $cashDaily = TransaksiKeuangan::whereBetween('tanggal', [$chartStart->toDateString(), $chartEnd->toDateString()])
+            ->selectRaw('tanggal, jenis, SUM(nominal) as amount')->groupBy('tanggal', 'jenis')->get()
+            ->groupBy(fn ($row) => $row->tanggal->format('Y-m'));
+        $financialHistory = collect(range(0, 5))->map(function ($offset) use ($chartStart, $rentalDaily, $cashDaily) {
+            $month = $chartStart->copy()->addMonths($offset);
+            $cash = $cashDaily->get($month->format('Y-m'), collect());
+
+            return [
+                'label' => $month->translatedFormat('M'),
+                'period' => $month->translatedFormat('F Y'),
+                'income' => $rentalDaily->get($month->format('Y-m'), collect())->sum('amount') + $cash->where('jenis', 'pemasukan')->sum('amount'),
+                'expenses' => $cash->where('jenis', 'pengeluaran')->sum('amount'),
+            ];
+        });
+        $previousRevenue = $financialHistory[4]['income'];
+        $revenueGrowth = $previousRevenue > 0 ? round(($monthlyRevenue - $previousRevenue) / $previousRevenue * 100, 1) : null;
+        $expenseBreakdown = TransaksiKeuangan::pengeluaran()->bulanIni($currentYear, $currentMonth)
+            ->selectRaw('kategori, SUM(nominal) as total')->groupBy('kategori')->orderByDesc('total')->get();
+        $rentalStatusCounts = Sewa::whereYear('tgl_sewa', $currentYear)->whereMonth('tgl_sewa', $currentMonth)
+            ->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+        $monthlyRentalCount = $rentalStatusCounts->sum();
+        $topEquipment = $equipmentUsageSummary->take(5);
+        $dueTodayCount = Sewa::where('status', 'active')->whereDate('tgl_kembali', today())->count();
+        $discountProducts = Product::with('katalog')->where('discount_active', true)->where('discount_bps', '>', 0)
+            ->orderBy('nama')->get()->sortBy(fn ($product) => ['active' => 0, 'scheduled' => 1, 'expired' => 2][$product->discount_status] ?? 3)->values();
+        $activeDiscountCount = $discountProducts->where('discount_status', 'active')->count();
+        $scheduledDiscountCount = $discountProducts->where('discount_status', 'scheduled')->count();
+
         return view('pages.admin.index', compact(
+            'discountProducts', 'activeDiscountCount', 'scheduledDiscountCount',
+            'financialHistory', 'revenueGrowth', 'expenseBreakdown', 'rentalStatusCounts',
+            'monthlyRentalCount', 'topEquipment', 'availableStock', 'dueTodayCount',
+            'memberCount', 'pendingRedemptionCount', 'unreturnedCount',
             'totalRevenue',
             'monthlyRevenue',
             'monthlyExpenses',
@@ -165,7 +222,7 @@ class DashboardController extends Controller
     /**
      * Update store holiday configurations.
      */
-    public function updateHoliday(Request $request)
+    public function updateHoliday(Request $request): RedirectResponse
     {
         $request->validate([
             'is_active' => 'nullable',

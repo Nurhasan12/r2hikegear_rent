@@ -1,9 +1,9 @@
 <?php
 
-use App\Models\User;
 use App\Models\Katalog;
 use App\Models\Product;
 use App\Models\Sewa;
+use App\Models\User;
 
 test('authenticated users can search rentals, defaulting to all statuses if status parameter is missing', function () {
     $user = User::factory()->create();
@@ -16,7 +16,7 @@ test('authenticated users can search rentals, defaulting to all statuses if stat
         'stock' => 5,
         'stock_tersedia' => 5,
         'harga_sewa' => 50000,
-        'status' => 'Tersedia'
+        'status' => 'Tersedia',
     ]);
 
     $sewa1 = Sewa::create([

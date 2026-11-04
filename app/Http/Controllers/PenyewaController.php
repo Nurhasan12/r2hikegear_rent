@@ -2,16 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Sewa;
 use App\Models\Product;
+use App\Models\Sewa;
+use App\Services\BusinessTransaction;
+use App\Services\RentalService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class PenyewaController extends Controller
 {
     /**
      * Display a listing of active and logged rentals.
      */
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $statusFilter = $request->query('status', $request->has('search') ? 'all' : 'active');
         $branchFilter = $request->query('branch', 'All');
@@ -40,106 +45,75 @@ class PenyewaController extends Controller
         // Apply search query
         if ($searchQuery) {
             $query->where(function ($q) use ($searchQuery) {
-                $q->where('nama_penyewa', 'like', '%' . $searchQuery . '%')
-                  ->orWhere('kode_sewa', 'like', '%' . $searchQuery . '%')
-                  ->orWhereHas('products', function ($pq) use ($searchQuery) {
-                      $pq->where('nama', 'like', '%' . $searchQuery . '%');
-                  });
+                $q->where('nama_penyewa', 'like', '%'.$searchQuery.'%')
+                    ->orWhere('kode_sewa', 'like', '%'.$searchQuery.'%')
+                    ->orWhereHas('products', function ($pq) use ($searchQuery) {
+                        $pq->where('nama', 'like', '%'.$searchQuery.'%');
+                    });
             });
         }
 
         $sewas = $query->orderBy('id', 'desc')->get();
         $allProducts = Product::orderBy('nama', 'asc')->get();
+        $rentalStatusCounts = Sewa::whereIn('status', ['booking', 'active', 'completed', 'cancelled'])
+            ->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
-        return view('pages.admin.penyewa.index', compact('sewas', 'statusFilter', 'branchFilter', 'searchQuery', 'allProducts'));
+        return view('pages.admin.penyewa.index', compact('sewas', 'statusFilter', 'branchFilter', 'searchQuery', 'allProducts', 'rentalStatusCounts'));
     }
 
     /**
      * Activate a booking request when items are physically picked up.
      */
-    public function activateRental(Request $request, Sewa $sewa)
+    public function activateRental(Request $request, Sewa $sewa): RedirectResponse
     {
         $request->validate([
-            'tgl_diambil' => 'required|date',
-            'jam_diambil' => 'nullable|string|max:10',
+            'tgl_diambil' => 'required|date|before_or_equal:today',
+            'jam_diambil' => 'nullable|date_format:H:i',
             'nama_pengambil' => 'required|string|max:255',
         ]);
 
-        if ($sewa->status !== 'booking') {
-            return redirect()->back()->with('error', 'Penyewaan ini tidak berstatus booking.');
-        }
-
-        $sewa->update([
-            'status' => 'active',
-            'tgl_diambil' => $request->tgl_diambil,
-            'jam_diambil' => $request->jam_diambil ?: date('H:i'),
-            'nama_pengambil' => $request->nama_pengambil,
-        ]);
-
-        // Sync available stock in DB for today
+        app(RentalService::class)->activate($sewa, $request->all(), $request->user());
         Product::syncStockTersediaForToday();
 
-        return redirect()->back()->with('success', 'Barang sewaan telah berhasil diserahterimakan, status diubah menjadi Aktif!');
+        return redirect()->back()->with('success', 'Serah terima tercatat.');
     }
 
-    /**
-     * Process return of rental gear, putting items in washing buffer (H+1 auto ready).
-     */
-    public function returnRental(Request $request, Sewa $sewa)
+    public function returnRental(Request $request, Sewa $sewa): RedirectResponse
     {
         $request->validate([
-            'tgl_dikembalikan' => 'required|date',
-            'jam_dikembalikan' => 'nullable|string|max:10',
+            'tgl_dikembalikan' => 'required|date|before_or_equal:today',
+            'jam_dikembalikan' => 'nullable|date_format:H:i',
+            'mode_cuci' => 'nullable|in:auto,direct_ready',
+            'conditions' => 'nullable|array',
+            'conditions.*.damaged_qty' => 'nullable|integer|min:0',
+            'conditions.*.inspection_qty' => 'nullable|integer|min:0',
+            'conditions.*.notes' => 'nullable|string|max:1000',
         ]);
-
-        if ($sewa->status !== 'active') {
-            return redirect()->back()->with('error', 'Penyewaan ini tidak aktif.');
-        }
-
-        $tglReturn = $request->tgl_dikembalikan;
-        $modeCuci = $request->input('mode_cuci', 'auto'); // 'auto' (buffer 1 hari) or 'direct_ready' (langsung ready)
-
-        if ($modeCuci === 'direct_ready') {
-            $statusCuci = 'selesai_cuci';
-            $tglSelesaiCuci = $tglReturn;
-            $msg = 'Barang sewaan telah berhasil dikembalikan &amp; langsung masuk ke stok Ready (Siap Disewa)!';
-        } else {
-            $statusCuci = 'proses_cuci';
-            // Pastikan tanggal selesai cuci dihitung minimal H+1 dari hari ini jika tgl_dikembalikan berada di masa lampau (terlambat / backdated)
-            $returnDateCarbon = \Carbon\Carbon::parse($tglReturn)->startOfDay();
-            $today = \Carbon\Carbon::today();
-            $baseDate = $returnDateCarbon->lt($today) ? $today : $returnDateCarbon;
-            $tglSelesaiCuci = $baseDate->copy()->addDay()->toDateString();
-            $msg = 'Barang sewaan berhasil dikembalikan &amp; masuk proses cuci! Otomatis ready kembali pada tanggal ' . \Carbon\Carbon::parse($tglSelesaiCuci)->format('d M Y') . '.';
-        }
-
-        $sewa->update([
-            'status' => 'completed',
-            'tgl_dikembalikan' => $tglReturn,
-            'jam_dikembalikan' => $request->jam_dikembalikan ?: date('H:i'),
-            'status_cuci' => $statusCuci,
-            'tgl_selesai_cuci' => $tglSelesaiCuci,
-        ]);
-
-        // Sync available stock in DB for today
+        app(RentalService::class)->returnRental($sewa, $request->all(), $request->user());
         Product::syncStockTersediaForToday();
 
-        return redirect()->back()->with('success', $msg);
+        return redirect()->back()->with('success', 'Pengembalian dan kondisi barang tercatat.');
     }
 
     /**
      * Manually mark rental washing process as completed before scheduled H+1.
      */
-    public function finishWashing(Sewa $sewa)
+    public function finishWashing(Sewa $sewa): RedirectResponse
     {
-        if ($sewa->status !== 'completed' || $sewa->status_cuci !== 'proses_cuci') {
-            return redirect()->back()->with('error', 'Penyewaan ini tidak dalam proses pencucian.');
-        }
+        BusinessTransaction::run(function () use ($sewa) {
+            $sewa->refresh();
+            if (! in_array($sewa->status, ['completed', 'cancelled']) || ! $sewa->tgl_dikembalikan) {
+                throw ValidationException::withMessages(['status' => 'Barang belum tercatat kembali.']);
+            }
+            if ($sewa->status_cuci === 'selesai_cuci') {
+                return;
+            }
 
-        $sewa->update([
-            'status_cuci' => 'selesai_cuci',
-            'tgl_selesai_cuci' => date('Y-m-d'),
-        ]);
+            $sewa->update([
+                'status_cuci' => 'selesai_cuci',
+                'tgl_selesai_cuci' => date('Y-m-d'),
+            ]);
+        });
 
         // Sync available stock in DB for today
         Product::syncStockTersediaForToday();
@@ -150,26 +124,18 @@ class PenyewaController extends Controller
     /**
      * Cancel an active or pending rental, updating stock.
      */
-    public function cancel(Sewa $sewa)
+    public function cancel(Sewa $sewa): RedirectResponse
     {
-        if (!in_array($sewa->status, ['pending', 'booking', 'active'])) {
-            return redirect()->back()->with('error', 'Status tidak valid untuk dibatalkan.');
-        }
-
-        $sewa->update([
-            'status' => 'cancelled'
-        ]);
-
-        // Sync available stock in DB for today
+        app(RentalService::class)->cancel($sewa, request()->user());
         Product::syncStockTersediaForToday();
 
-        return redirect()->back()->with('success', 'Penyewaan berhasil dibatalkan dan stok dikembalikan.');
+        return redirect()->back()->with('success', 'Sewa dibatalkan. Barang yang masih keluar tetap menahan stok sampai kembali.');
     }
 
     /**
      * Update the specified rental booking details.
      */
-    public function update(Request $request, Sewa $sewa)
+    public function update(Request $request, Sewa $sewa): RedirectResponse
     {
         $request->validate([
             'nama_penyewa' => 'required|string|max:255',
@@ -184,107 +150,16 @@ class PenyewaController extends Controller
             'jam_kembali' => 'nullable|string|max:10',
             'status' => 'required|string|in:pending,booking,active,completed,cancelled',
             'tgl_diambil' => 'nullable|required_if:status,active,completed|date',
-            'jam_diambil' => 'nullable|string|max:10',
+            'jam_diambil' => 'nullable|date_format:H:i',
             'nama_pengambil' => 'nullable|required_if:status,active,completed|string|max:255',
             'tgl_dikembalikan' => 'nullable|required_if:status,completed|date',
             'jam_dikembalikan' => 'nullable|string|max:10',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
-            'items.*.qty' => 'required|integer|min:1',
+            'items.*.product_id' => 'required|distinct|exists:products,id',
+            'items.*.qty' => 'required|integer|min:1|max:10000',
         ]);
 
-        $tglSewaNew = $request->tgl_sewa;
-        $tglKembaliNew = $request->tgl_kembali;
-
-        // Cek ketersediaan stok produk untuk rentang tanggal baru
-        foreach ($request->items as $item) {
-            $product = Product::find($item['product_id']);
-            $rentedQty = \App\Models\SewaItem::where('product_id', $product->id)
-                ->where('sewa_id', '!=', $sewa->id)
-                ->whereHas('sewa', function ($q) use ($tglSewaNew, $tglKembaliNew) {
-                    $q->whereIn('status', ['pending', 'booking', 'active'])
-                      ->where('tgl_sewa', '<=', $tglKembaliNew)
-                      ->where('tgl_kembali', '>=', $tglSewaNew);
-                })
-                ->sum('qty');
-
-            $availableForRange = max(0, $product->stock - $rentedQty);
-
-            if ($product->status === 'Perbaikan') {
-                $availableForRange = 0;
-            }
-
-            $requestedQty = intval($item['qty']);
-            if ($availableForRange < $requestedQty) {
-                return redirect()->back()->with('error', "Stok untuk {$product->nama} tidak mencukupi untuk rentang tanggal baru tersebut! Hanya tersedia {$availableForRange} unit.");
-            }
-        }
-
-        // Recalculate duration & price
-        $tglSewaDt = new \DateTime($tglSewaNew);
-        $tglKembaliDt = new \DateTime($tglKembaliNew);
-        $durasiSewa = $tglSewaDt->diff($tglKembaliDt)->days ?: 1;
-
-        // Sync items and calculate price
-        $syncData = [];
-        $sumHargaPerHari = 0;
-        
-        foreach ($request->items as $item) {
-            $product = Product::find($item['product_id']);
-            $existingItem = $sewa->products->where('id', $product->id)->first();
-            $hargaUnit = $existingItem ? $existingItem->pivot->harga_unit : $product->harga_sewa;
-            
-            $syncData[$product->id] = [
-                'qty' => $item['qty'],
-                'harga_unit' => $hargaUnit,
-            ];
-            
-            $sumHargaPerHari += ($hargaUnit * intval($item['qty']));
-        }
-
-        $totalHarga = $sumHargaPerHari * $durasiSewa;
-
-        $statusCuci = $sewa->status_cuci;
-        $tglSelesaiCuci = $sewa->tgl_selesai_cuci;
-
-        if ($request->status === 'completed') {
-            if (!$statusCuci) {
-                $statusCuci = 'proses_cuci';
-                $tglSelesaiCuci = \Carbon\Carbon::today()->addDay()->toDateString();
-            }
-        } else {
-            $statusCuci = null;
-            $tglSelesaiCuci = null;
-        }
-
-        // Update data
-        $sewa->update([
-            'nama_penyewa' => $request->nama_penyewa,
-            'alamat' => $request->alamat,
-            'no_wa' => $request->no_wa,
-            'instagram' => $request->instagram,
-            'jaminan' => $request->jaminan,
-            'cabang' => $request->cabang,
-            'tgl_sewa' => $tglSewaNew,
-            'jam_sewa' => $request->jam_sewa ?: ($sewa->jam_sewa ?: '12:00'),
-            'tgl_kembali' => $tglKembaliNew,
-            'jam_kembali' => $request->jam_kembali ?: ($sewa->jam_kembali ?: '12:00'),
-            'durasi_sewa' => $durasiSewa,
-            'total_harga' => $totalHarga,
-            'status' => $request->status,
-            'status_cuci' => $statusCuci,
-            'tgl_selesai_cuci' => $tglSelesaiCuci,
-            'tgl_diambil' => in_array($request->status, ['active', 'completed']) ? $request->tgl_diambil : null,
-            'jam_diambil' => in_array($request->status, ['active', 'completed']) ? ($request->jam_diambil ?: ($sewa->jam_diambil ?: date('H:i'))) : null,
-            'nama_pengambil' => in_array($request->status, ['active', 'completed']) ? $request->nama_pengambil : null,
-            'tgl_dikembalikan' => $request->status === 'completed' ? ($request->tgl_dikembalikan ?: date('Y-m-d')) : null,
-            'jam_dikembalikan' => $request->status === 'completed' ? ($request->jam_dikembalikan ?: ($sewa->jam_dikembalikan ?: date('H:i'))) : null,
-        ]);
-
-        // Sync pivot items
-        $sewa->products()->sync($syncData);
-
-        // Sync stock
+        app(RentalService::class)->edit($sewa, $request->all(), $request->user());
         Product::syncStockTersediaForToday();
 
         return redirect()->back()->with('success', 'Data penyewa berhasil diperbarui!');

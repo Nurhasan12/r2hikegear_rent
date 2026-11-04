@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Katalog;
 use App\Models\Product;
-use App\Models\Sewa;
-use App\Models\SewaItem;
 use App\Models\StoreHoliday;
+use App\Services\RentalService;
+use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class LandingController extends Controller
@@ -14,7 +17,7 @@ class LandingController extends Controller
     /**
      * Display the landing page with featured products.
      */
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $startDate = date('Y-m-d');
         $endDate = date('Y-m-d', strtotime('+1 day'));
@@ -38,14 +41,15 @@ class LandingController extends Controller
     /**
      * Display the full catalog page with date filters.
      */
-    public function katalogLengkap(Request $request)
+    public function katalogLengkap(Request $request): View
     {
+        $request->validate(['start_date' => 'nullable|date_format:Y-m-d', 'end_date' => 'nullable|date_format:Y-m-d']);
         $startDate = $request->query('start_date', date('Y-m-d'));
         $endDate = $request->query('end_date', date('Y-m-d', strtotime('+1 day')));
 
         // Ensure dates are valid
         if ($endDate < $startDate) {
-            $endDate = date('Y-m-d', strtotime($startDate . ' +1 day'));
+            $endDate = Carbon::parse($startDate)->addDay()->toDateString();
         }
 
         $katalogs = Katalog::orderBy('nama', 'asc')->get();
@@ -68,11 +72,12 @@ class LandingController extends Controller
     /**
      * Show the booking form with selected products.
      */
-    public function formPesan(Request $request)
+    public function formPesan(Request $request): View
     {
+        $request->validate(['start_date' => 'nullable|date_format:Y-m-d', 'end_date' => 'nullable|date_format:Y-m-d', 'items' => 'nullable|json']);
         $itemsJson = $request->query('items', '[]');
         $items = json_decode($itemsJson, true);
-        if (!is_array($items)) {
+        if (! is_array($items)) {
             $items = [];
         }
 
@@ -80,7 +85,7 @@ class LandingController extends Controller
         $endDate = $request->query('end_date', date('Y-m-d', strtotime('+1 day')));
 
         if ($endDate < $startDate) {
-            $endDate = date('Y-m-d', strtotime($startDate . ' +1 day'));
+            $endDate = Carbon::parse($startDate)->addDay()->toDateString();
         }
 
         // If we have single product parameter fallback
@@ -90,7 +95,7 @@ class LandingController extends Controller
             if ($product) {
                 $items = [[
                     'id' => $product->id,
-                    'qty' => $request->query('qty', 1)
+                    'qty' => $request->query('qty', 1),
                 ]];
             }
         }
@@ -101,7 +106,7 @@ class LandingController extends Controller
         foreach ($items as $item) {
             $product = null;
             if (isset($item['id'])) {
-                $product = Product::with('katalog')->find($item['id']);
+                $product = Product::with('katalog')->whereKey($item['id'])->first();
             } elseif (isset($item['title'])) {
                 $product = Product::with('katalog')->where('nama', $item['title'])->first();
             }
@@ -116,9 +121,9 @@ class LandingController extends Controller
                 $selectedProducts[] = [
                     'product' => $product,
                     'qty' => $qty,
-                    'harga_sewa' => $product->harga_sewa,
+                    'harga_sewa' => $product->rental_price,
                 ];
-                $totalHargaSewaPerHari += ($product->harga_sewa * $qty);
+                $totalHargaSewaPerHari += ($product->rental_price * $qty);
             }
         }
 
@@ -130,7 +135,7 @@ class LandingController extends Controller
     /**
      * Save the rental request and redirect to WhatsApp.
      */
-    public function storeSewa(Request $request)
+    public function storeSewa(Request $request): RedirectResponse
     {
         $request->validate([
             'nama_penyewa' => 'required|string|max:255',
@@ -143,6 +148,7 @@ class LandingController extends Controller
             'tgl_kembali' => 'required|date|after_or_equal:tgl_sewa',
             'jam_kembali' => 'nullable|string|max:10',
             'cabang' => 'required|string|in:Situbondo,Bondowoso',
+            'voucher_code' => 'nullable|string|max:50',
             'items' => 'required|json', // JSON array of items: [{"product_id":X, "qty":Y}]
         ]);
 
@@ -156,89 +162,19 @@ class LandingController extends Controller
         $jamKembali = $request->jam_kembali ?: '12:00';
 
         $items = json_decode($request->items, true);
-        if (empty($items) || !is_array($items)) {
+        if (empty($items) || ! is_array($items)) {
             return redirect()->back()->withErrors(['items' => 'Anda harus memilih minimal 1 produk dari katalog!'])->withInput();
         }
 
-        // Calculate duration in days
-        $tglSewa = new \DateTime($request->tgl_sewa);
-        $tglKembali = new \DateTime($request->tgl_kembali);
-        $diff = $tglSewa->diff($tglKembali);
-        $durasiSewa = $diff->days;
-        if ($durasiSewa == 0) {
-            $durasiSewa = 1; // Minimum 1 day
-        }
-
-        // Verify stock for the specific date range requested
-        $totalHarga = 0;
-        $validatedItems = [];
-        foreach ($items as $item) {
-            $productId = $item['product_id'] ?? null;
-            $product = Product::find($productId);
-            if (!$product) {
-                return redirect()->back()->withErrors(['items' => 'Ada produk terpilih yang tidak valid dalam sistem!'])->withInput();
-            }
-
-            $qty = intval($item['qty'] ?? 1);
-            if ($qty <= 0) {
-                $qty = 1;
-            }
-
-            $availableForRange = Product::calculateStockTersediaForRange($product, $request->tgl_sewa, $request->tgl_kembali);
-
-            if ($availableForRange < $qty) {
-                return redirect()->back()->withErrors(['items' => "Stok untuk {$product->nama} tidak mencukupi untuk rentang tanggal tersebut! Hanya tersedia {$availableForRange} unit."])->withInput();
-            }
-
-            $validatedItems[] = [
-                'product' => $product,
-                'qty' => $qty,
-                'harga_unit' => $product->harga_sewa,
-            ];
-
-            $totalHarga += ($product->harga_sewa * $qty);
-        }
-
-        // Multiply total cost by rental duration
-        $totalHarga = $totalHarga * $durasiSewa;
-
-        // Generate unique booking code
-        $kodeSewa = 'REN-' . rand(10000, 99999);
-
-        // Save sewa record
-        $sewa = Sewa::create([
-            'kode_sewa' => $kodeSewa,
-            'nama_penyewa' => $request->nama_penyewa,
-            'alamat' => $request->alamat,
-            'no_wa' => $request->no_wa,
-            'instagram' => $request->instagram,
-            'jaminan' => $request->jaminan,
-            'tgl_sewa' => $request->tgl_sewa,
-            'jam_sewa' => $jamSewa,
-            'tgl_kembali' => $request->tgl_kembali,
-            'jam_kembali' => $jamKembali,
-            'durasi_sewa' => $durasiSewa,
-            'cabang' => $request->cabang,
-            'total_harga' => $totalHarga,
-            'status' => 'pending',
-        ]);
-
-        // Save sewa items
-        foreach ($validatedItems as $valItem) {
-            SewaItem::create([
-                'sewa_id' => $sewa->id,
-                'product_id' => $valItem['product']->id,
-                'qty' => $valItem['qty'],
-                'harga_unit' => $valItem['harga_unit'],
-            ]);
-        }
-
-        // Synchronize available stock in DB for today
+        $member = $request->user()?->role === 'member' ? $request->user() : null;
+        [$sewa, $validatedItems] = app(RentalService::class)->create(
+            [...$request->all(), 'jam_sewa' => $jamSewa, 'jam_kembali' => $jamKembali], $items, $member
+        );
         Product::syncStockTersediaForToday();
 
         // Tentukan nomor admin berdasarkan cabang
-        $adminBondowoso = "6285232452682"; // Nomor Admin Malam
-        $adminPanji = "6289682736504";     // Nomor Admin Pagi / Utama
+        $adminBondowoso = '6285232452682'; // Nomor Admin Malam
+        $adminPanji = '6289682736504';     // Nomor Admin Pagi / Utama
 
         if (strtolower($sewa->cabang) === 'bondowoso') {
             $noAdmin = $adminBondowoso;
@@ -249,43 +185,56 @@ class LandingController extends Controller
         // Construct WhatsApp message URL
         $textProduk = '';
         foreach ($validatedItems as $index => $valItem) {
-            $textProduk .= ($index + 1) . ". " . $valItem['product']->nama . " (Rp " . number_format($valItem['harga_unit'], 0, ',', '.') . " x " . $valItem['qty'] . ")\n";
+            $textProduk .= ($index + 1).'. '.$valItem['product']->nama.' (Rp '.number_format($valItem['harga_unit'], 0, ',', '.').' x '.$valItem['qty'].")\n";
         }
 
         $teksPesan = "Halo Admin R2HikeGear, saya ingin mengajukan sewa perlengkapan dengan detail berikut:\n\n"
-            . "*LOKASI PENGAMBILAN:*\n Cabang: *{$sewa->cabang}*\n\n"
-            . "*IDENTITAS PENYEWA:*\n"
-            . "• Nama: {$sewa->nama_penyewa}\n"
-            . "• No. WA: +62{$sewa->no_wa}\n"
-            . "• Instagram: @" . ($sewa->instagram ?? '-') . "\n"
-            . "• Alamat: {$sewa->alamat}\n"
-            . "• Jaminan: {$sewa->jaminan}\n\n"
-            . "*DURASI & WAKTU SEWA:*\n"
-            . "• Tgl & Jam Pengambilan: " . $sewa->tgl_sewa->format('d M Y') . " Jam {$sewa->jam_sewa}\n"
-            . "• Tgl & Jam Pengembalian: " . $sewa->tgl_kembali->format('d M Y') . " Jam {$sewa->jam_kembali}\n"
-            . "• Total Durasi: {$sewa->durasi_sewa} Hari\n\n"
-            . "*DAFTAR BARANG:*\n{$textProduk}\n"
-            . "*TOTAL HARGA SEWA:*\n *Rp " . number_format($sewa->total_harga, 0, ',', '.') . "*\n\n"
-            . "Terima kasih.\n\n";
+            ."*LOKASI PENGAMBILAN:*\n Cabang: *{$sewa->cabang}*\n\n"
+            ."*IDENTITAS PENYEWA:*\n"
+            ."• Nama: {$sewa->nama_penyewa}\n"
+            ."• No. WA: +62{$sewa->no_wa}\n"
+            .'• Instagram: @'.($sewa->instagram ?? '-')."\n"
+            ."• Alamat: {$sewa->alamat}\n"
+            ."• Jaminan: {$sewa->jaminan}\n\n"
+            ."*DURASI & WAKTU SEWA:*\n"
+            .'• Tgl & Jam Pengambilan: '.$sewa->tgl_sewa->format('d M Y')." Jam {$sewa->jam_sewa}\n"
+            .'• Tgl & Jam Pengembalian: '.$sewa->tgl_kembali->format('d M Y')." Jam {$sewa->jam_kembali}\n"
+            ."• Total Durasi: {$sewa->durasi_sewa} Hari\n\n"
+            ."*DAFTAR BARANG:*\n{$textProduk}\n"
+            ."*TOTAL HARGA SEWA:*\n *Rp ".number_format($sewa->total_harga, 0, ',', '.')."*\n\n"
+            ."Terima kasih.\n\n";
 
-        $waUrl = "https://wa.me/{$noAdmin}?text=" . rawurlencode($teksPesan);
+        $waUrl = "https://wa.me/{$noAdmin}?text=".rawurlencode($teksPesan);
 
         return redirect()->away($waUrl);
     }
 
-    public function checkStock(Request $request)
+    public function productDetail(Request $request, Product $product): View
+    {
+        $request->validate(['start_date' => 'nullable|date_format:Y-m-d', 'end_date' => 'nullable|date_format:Y-m-d|after_or_equal:start_date']);
+        $startDate = $request->query('start_date', today()->toDateString());
+        $endDate = $request->query('end_date', today()->addDay()->toDateString());
+        $product->load('katalog');
+        $product->stock_tersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
+
+        return view('pages.landing.product-detail', compact('product', 'startDate', 'endDate'));
+    }
+
+    public function checkStock(Request $request): JsonResponse
     {
         $productId = $request->query('product_id');
         $startDate = $request->query('tgl_sewa');
         $endDate = $request->query('tgl_kembali');
 
         // Validasi dasar parameter
-        if (!$productId || !$startDate || !$endDate) {
+        if (! $productId || ! $startDate || ! $endDate) {
             return response()->json(['error' => 'Parameter tidak lengkap'], 400);
         }
 
-        $product = Product::find($productId);
-        if (!$product) {
+        $request->validate(['product_id' => 'required|integer|min:1', 'tgl_sewa' => 'required|date_format:Y-m-d', 'tgl_kembali' => 'required|date_format:Y-m-d|after_or_equal:tgl_sewa']);
+
+        $product = Product::whereKey($productId)->first();
+        if (! $product) {
             return response()->json(['error' => 'Produk tidak ditemukan'], 404);
         }
 
@@ -295,7 +244,7 @@ class LandingController extends Controller
                 'product_id' => $product->id,
                 'stock_tersedia' => 0,
                 'is_holiday' => true,
-                'message' => $holidayCheck['message']
+                'message' => $holidayCheck['message'],
             ]);
         }
 
@@ -303,7 +252,7 @@ class LandingController extends Controller
 
         return response()->json([
             'product_id' => $product->id,
-            'stock_tersedia' => $stockTersedia
+            'stock_tersedia' => $stockTersedia,
         ]);
     }
 }

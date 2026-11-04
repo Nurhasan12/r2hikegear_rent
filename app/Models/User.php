@@ -7,10 +7,13 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -28,12 +31,50 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'phone'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
+    protected $attributes = ['role' => 'member', 'member_status' => 'active', 'point_units' => 0];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user) {
+            $references = [
+                'sewas' => ['member_id'], 'point_ledgers' => ['member_id', 'admin_id'],
+                'point_redemptions' => ['member_id', 'admin_id'], 'point_rules' => ['admin_id'],
+                'vouchers' => ['member_id'], 'voucher_uses' => ['member_id'],
+                'stock_movements' => ['admin_id'], 'rental_refunds' => ['admin_id'],
+            ];
+            foreach ($references as $table => $columns) {
+                foreach ($columns as $column) {
+                    if (DB::table($table)->where($column, $user->id)->exists()) {
+                        throw ValidationException::withMessages(['password' => 'Akun memiliki riwayat bisnis yang harus disimpan. Hubungi admin untuk menonaktifkan akun.']);
+                    }
+                }
+            }
+        });
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    /** @return HasMany<Sewa, $this> */
+    public function rentals(): HasMany
+    {
+        return $this->hasMany(Sewa::class, 'member_id');
+    }
+
+    /** @return HasMany<PointLedger, $this> */
+    public function pointLedgers(): HasMany
+    {
+        return $this->hasMany(PointLedger::class, 'member_id');
+    }
 
     /**
      * Get the attributes that should be cast.

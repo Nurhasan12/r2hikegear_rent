@@ -12,10 +12,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('sewas', function (Blueprint $table) {
-            $table->string('jam_sewa', 10)->default('12:00')->after('tgl_sewa');
-            $table->string('jam_kembali', 10)->default('12:00')->after('tgl_kembali');
-            $table->string('jam_diambil', 10)->nullable()->after('tgl_diambil');
-            $table->string('jam_dikembalikan', 10)->nullable()->after('tgl_dikembalikan');
+            if (! Schema::hasColumn('sewas', 'jam_sewa')) {
+                $table->string('jam_sewa', 10)->default('12:00')->after('tgl_sewa');
+            }
+            if (! Schema::hasColumn('sewas', 'jam_kembali')) {
+                $table->string('jam_kembali', 10)->default('12:00')->after('tgl_kembali');
+            }
+            if (! Schema::hasColumn('sewas', 'jam_diambil')) {
+                $table->string('jam_diambil', 10)->nullable()->after('tgl_diambil');
+            }
+            if (! Schema::hasColumn('sewas', 'jam_dikembalikan')) {
+                $table->string('jam_dikembalikan', 10)->nullable()->after('tgl_dikembalikan');
+            }
         });
     }
 

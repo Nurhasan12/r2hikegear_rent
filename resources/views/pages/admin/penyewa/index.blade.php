@@ -1,512 +1,177 @@
 @extends('layouts.admin')
 
 @section('content')
-    <script>
-        window.availableProducts = @json($allProducts);
-    </script>
-    <div x-data="{
-        openModal: false,
-        openActivateModal: false,
-        openEditModal: false,
-        rentalId: null,
-        returnDate: '{{ date('Y-m-d') }}',
-        pickupDate: '{{ date('Y-m-d') }}',
-        returnActionUrl: '',
-        activateActionUrl: '',
-        editActionUrl: '',
-        openDetailModal: false,
-        availableProducts: window.availableProducts,
-        detailSewa: {
-            id: null,
-            kode_sewa: '',
-            nama_penyewa: '',
-            alamat: '',
-            no_wa: '',
-            instagram: '',
-            jaminan: '',
-            tgl_sewa: '',
-            jam_sewa: '',
-            tgl_kembali: '',
-            jam_kembali: '',
-            tgl_diambil: '',
-            jam_diambil: '',
-            nama_pengambil: '',
-            durasi_sewa: '',
-            cabang: '',
-            total_harga: 0,
-            status: '',
-            tgl_dikembalikan: '',
-            jam_dikembalikan: '',
-            products: []
-        },
-        editSewa: {
-            id: null,
-            kode_sewa: '',
-            nama_penyewa: '',
-            alamat: '',
-            no_wa: '',
-            instagram: '',
-            jaminan: '',
-            tgl_sewa_raw: '',
-            jam_sewa: '12:00',
-            tgl_kembali_raw: '',
-            jam_kembali: '12:00',
-            tgl_diambil_raw: '',
-            jam_diambil: '',
-            nama_pengambil: '',
-            cabang: '',
-            status: '',
-            tgl_dikembalikan_raw: '',
-            jam_dikembalikan: '',
-            products: []
-        },
-        showDetails(sewa) {
-            this.detailSewa = sewa;
-            this.openDetailModal = true;
-        },
-        showEdit(sewa) {
-            this.editSewa = {
-                id: sewa.id,
-                kode_sewa: sewa.kode_sewa,
-                nama_penyewa: sewa.nama_penyewa,
-                alamat: sewa.alamat,
-                no_wa: sewa.no_wa,
-                instagram: sewa.instagram === '-' ? '' : sewa.instagram,
-                jaminan: sewa.jaminan,
-                tgl_sewa_raw: sewa.tgl_sewa_raw,
-                jam_sewa: sewa.jam_sewa || '12:00',
-                tgl_kembali_raw: sewa.tgl_kembali_raw,
-                jam_kembali: sewa.jam_kembali || '12:00',
-                tgl_diambil_raw: sewa.tgl_diambil_raw || '',
-                jam_diambil: (sewa.jam_diambil && sewa.jam_diambil !== '-') ? sewa.jam_diambil : '12:00',
-                nama_pengambil: sewa.nama_pengambil === '-' ? '' : sewa.nama_pengambil,
-                cabang: sewa.cabang,
-                status: sewa.status,
-                tgl_dikembalikan_raw: sewa.tgl_dikembalikan_raw || '',
-                jam_dikembalikan: (sewa.jam_dikembalikan && sewa.jam_dikembalikan !== '-') ? sewa.jam_dikembalikan : '12:00',
-                products: sewa.products.map(p => ({
-                    product_id: p.id,
-                    qty: p.qty
-                }))
-            };
-            this.editActionUrl = '{{ url('admin/penyewa') }}/' + sewa.id;
-            this.openEditModal = true;
+@include('pages.admin.dashboard-style')
+@include('pages.admin.katalog.style')
+@include('pages.admin.request.style')
+@include('pages.admin.penyewa.style')
+@php
+    $today = today()->toDateString();
+    $rentalItems = $sewas->map(function ($sewa) use ($today) {
+        $digits = preg_replace('/\D/', '', $sewa->no_wa);
+        $phone = str_starts_with($digits, '62') ? $digits : '62'.ltrim($digits, '0');
+        $pickup = $sewa->getScheduledPickupDatetime();
+        $deadline = $sewa->getEffectiveReturnDatetime();
+        $lateInfo = $sewa->getLatenessInfo();
+        $canReturn = $sewa->status === 'active' || ($sewa->status === 'cancelled' && $sewa->tgl_diambil && ! $sewa->tgl_dikembalikan);
+        $isWashing = in_array($sewa->status, ['completed', 'cancelled']) && $sewa->tgl_dikembalikan
+            && $sewa->status_cuci === 'proses_cuci' && $sewa->tgl_selesai_cuci?->isAfter(today());
+
+        return [
+            'id' => $sewa->id, 'kode_sewa' => $sewa->kode_sewa,
+            'nama_penyewa' => $sewa->nama_penyewa, 'alamat' => $sewa->alamat,
+            'no_wa' => $sewa->no_wa, 'phone' => $digits ? $phone : '',
+            'instagram' => $sewa->instagram ?? '', 'jaminan' => $sewa->jaminan,
+            'cabang' => $sewa->cabang, 'status' => $sewa->status,
+            'tgl_sewa' => $sewa->tgl_sewa->translatedFormat('d M Y'),
+            'tgl_kembali' => $sewa->tgl_kembali->translatedFormat('d M Y'),
+            'tgl_sewa_raw' => $sewa->tgl_sewa->toDateString(),
+            'tgl_kembali_raw' => $sewa->tgl_kembali->toDateString(),
+            'jam_sewa' => substr($sewa->jam_sewa ?: '12:00', 0, 5),
+            'jam_kembali' => substr($sewa->jam_kembali ?: '12:00', 0, 5),
+            'tgl_diambil_raw' => $sewa->tgl_diambil?->toDateString() ?? '',
+            'jam_diambil' => $sewa->jam_diambil ?? '', 'nama_pengambil' => $sewa->nama_pengambil ?? '',
+            'tgl_dikembalikan_raw' => $sewa->tgl_dikembalikan?->toDateString() ?? '',
+            'jam_dikembalikan' => $sewa->jam_dikembalikan ?? '',
+            'durasi_sewa' => (int) $sewa->durasi_sewa, 'total_harga' => (int) $sewa->total_harga,
+            'requested_voucher' => $sewa->requested_voucher ?? '',
+            'voucher_discount' => (int) $sewa->voucher_discount, 'point_discount' => (int) $sewa->point_discount,
+            'is_member' => (bool) $sewa->member_id,
+            'is_today' => $sewa->tgl_sewa->toDateString() === $today,
+            'timing' => $pickup && $pickup->isPast() ? 'overdue' : ($sewa->tgl_sewa->toDateString() === $today ? 'today' : 'upcoming'),
+            'scheduled_at' => $pickup?->format('Y-m-d H:i') ?? '',
+            'deadline' => $deadline?->translatedFormat('d M Y · H:i') ?? '',
+            'deadline_sort' => $deadline?->format('Y-m-d H:i') ?? '',
+            'due_today' => $canReturn && $deadline?->isToday(),
+            'is_late' => $canReturn && $deadline?->isPast(),
+            'lateness_info' => $lateInfo,
+            'is_washing' => (bool) $isWashing, 'can_return' => (bool) $canReturn,
+            'can_edit' => ! $sewa->paid_at && ! in_array($sewa->status, ['completed', 'cancelled']),
+            'is_paid' => (bool) $sewa->paid_at,
+            'tgl_diambil' => $sewa->tgl_diambil?->translatedFormat('d M Y') ?? '',
+            'tgl_dikembalikan' => $sewa->tgl_dikembalikan?->translatedFormat('d M Y') ?? '',
+            'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci?->translatedFormat('d M Y') ?? '',
+            'net_rental' => $sewa->net_rental, 'refunded_rental' => (int) $sewa->refunded_rental,
+            'units' => (int) $sewa->products->sum('pivot.qty'),
+            'products' => $sewa->products->map(fn ($product) => [
+                'id' => $product->id, 'nama' => $product->nama, 'image' => $product->image ?? '',
+                'qty' => (int) $product->pivot->qty, 'harga_unit' => (int) $product->pivot->harga_unit,
+                'discount_bps' => (int) $product->pivot->discount_bps,
+                'damaged_qty' => (int) $product->pivot->damaged_qty,
+                'inspection_qty' => (int) $product->pivot->inspection_qty,
+                'return_notes' => $product->pivot->return_notes ?? '',
+            ])->values(),
+            'detail_url' => route('admin.rentals.show', $sewa),
+            'edit_url' => route('admin.penyewa.update', $sewa),
+            'activate_url' => route('admin.penyewa.activate', $sewa),
+            'return_url' => route('admin.penyewa.return', $sewa),
+            'wash_url' => route('admin.penyewa.finishWashing', $sewa),
+            'cancel_url' => route('admin.penyewa.cancel', $sewa),
+        ];
+    })->values();
+    $productOptions = $allProducts->map(fn ($product) => ['id' => $product->id, 'nama' => $product->nama, 'harga_sewa' => (int) $product->harga_sewa])->values();
+    $lateCount = $rentalItems->where('is_late', true)->count();
+    $dueTodayCount = $rentalItems->where('due_today', true)->count();
+    $washingCount = $rentalItems->where('is_washing', true)->count();
+    $statusLabels = ['all' => 'Semua sewa', 'booking' => 'Booking', 'active' => 'Sedang disewa', 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan'];
+    $filterParams = ['branch' => $branchFilter, 'search' => $searchQuery];
+    $timingFilter = in_array(request('timing'), ['all', 'late', 'today', 'washing'], true) ? request('timing') : 'all';
+    $sortFilter = in_array(request('sort'), ['newest', 'deadline', 'name', 'value'], true) ? request('sort') : 'newest';
+@endphp
+<div class="overview catalogue rental-requests rental-management" x-data="{
+    items: @js($rentalItems), availableProducts: @js($productOptions),
+    filterTiming: @js($timingFilter), sortBy: @js($sortFilter),
+    detailSewa: null, editSewa: null, operationSewa: null,
+    openDetailModal: false, openEditModal: false, openActivateModal: false, openModal: false,
+    submitting: false, notifyWhatsapp: true,
+    pickupForm: {date:'{{ $today }}', time:'{{ now()->format('H:i') }}', name:''},
+    returnForm: {date:'{{ $today }}', time:'{{ now()->format('H:i') }}', mode:'auto'}, returnItems: [],
+    get filteredRentals() {
+        return this.items.filter(item => this.filterTiming === 'all'
+            || (this.filterTiming === 'late' && item.is_late)
+            || (this.filterTiming === 'today' && item.due_today)
+            || (this.filterTiming === 'washing' && item.is_washing))
+            .sort((a,b) => {
+                if (this.sortBy === 'deadline') return a.deadline_sort.localeCompare(b.deadline_sort);
+                if (this.sortBy === 'name') return a.nama_penyewa.localeCompare(b.nama_penyewa, 'id');
+                if (this.sortBy === 'value') return b.total_harga - a.total_harga;
+                return b.id - a.id;
+            });
+    },
+    money(value) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(value || 0); },
+    initials(name) { return (name || '').trim().split(/\s+/).slice(0,2).map(word => word[0] || '').join('').toLocaleUpperCase('id-ID'); },
+    statusLabel(status) { return {booking:'Booking',active:'Sedang disewa',completed:'Selesai',cancelled:'Dibatalkan',pending:'Menunggu konfirmasi'}[status] || status; },
+    showDetails(item) { this.detailSewa = item; this.submitting = false; this.openDetailModal = true; },
+    showEdit(item) {
+        this.editSewa = {...item, no_wa: item.phone ? item.phone.replace(/^62/,'') : item.no_wa, products:item.products.map(p => ({product_id:String(p.id),qty:p.qty}))};
+        this.openDetailModal = false; this.openEditModal = true;
+    },
+    showPickup(item) {
+        this.operationSewa = item; this.submitting = false;
+        this.pickupForm = {date:'{{ $today }}',time:'{{ now()->format('H:i') }}',name:item.nama_penyewa};
+        this.openDetailModal = false; this.openActivateModal = true;
+    },
+    showReturn(item) {
+        this.operationSewa = item; this.submitting = false;
+        this.returnForm = {date:'{{ $today }}',time:'{{ now()->format('H:i') }}',mode:'auto'};
+        this.returnItems = item.products.map(p => ({...p,damaged:0,inspection:0,notes:'Sisanya diperiksa dan baik'}));
+        this.openDetailModal = false; this.openModal = true;
+    },
+    submitRental(event, action) {
+        if (this.submitting) { event.preventDefault(); return; }
+        if (action === 'cancel' && !confirm('Batalkan penyewaan ' + this.detailSewa.kode_sewa + '? Barang yang sudah keluar tetap harus dikembalikan.')) { event.preventDefault(); return; }
+        this.submitting = true;
+        const item = action === 'cancel' ? this.detailSewa : this.operationSewa;
+        if (this.notifyWhatsapp && item.phone) {
+            const intro = 'Halo Kak ' + item.nama_penyewa + ',\n\n';
+            const text = action === 'pickup'
+                ? intro + 'Sewa ' + item.kode_sewa + ' sudah aktif.\nBarang diambil oleh: ' + this.pickupForm.name + '\nTanggal: ' + this.pickupForm.date + ' (' + this.pickupForm.time + ' WIB).\n\nTerima kasih telah menggunakan layanan kami!'
+                : action === 'return'
+                    ? intro + 'Terima kasih! Pengembalian barang untuk sewa ' + item.kode_sewa + ' tercatat pada ' + this.returnForm.date + ' (' + this.returnForm.time + ' WIB).\n\nKami tunggu petualangan berikutnya!'
+                    : intro + 'Sewa ' + item.kode_sewa + ' telah dibatalkan. Silakan hubungi admin untuk informasi lebih lanjut.';
+            window.open('https://wa.me/' + item.phone + '?text=' + encodeURIComponent(text),'_blank','noopener,noreferrer');
         }
-    }" class="flex flex-col h-screen overflow-hidden bg-[#fafafa]">
+    }
+}" @keydown.escape.window="openDetailModal = false; openEditModal = false; openActivateModal = false; openModal = false">
+    <header class="ov-topbar"><nav class="ov-breadcrumb" aria-label="Breadcrumb"><button type="button" @click="sidebarOpen = true" class="md:hidden inline-flex mr-1" aria-label="Buka menu admin"><span class="material-symbols-outlined">menu</span></button><span>Admin</span><span class="material-symbols-outlined" style="font-size:14px">chevron_right</span><strong>Penyewa</strong></nav><div class="ov-topdate"><span class="material-symbols-outlined" style="font-size:16px">calendar_today</span>{{ now()->translatedFormat('l, d F Y') }}</div></header>
+    <div class="ov-content">
+        <div class="ov-heading"><div><p class="ov-eyebrow">R2HIKEGEAR • RENTAL MANAGEMENT</p><h1>Setiap perjalanan, terpantau.</h1><p class="ov-subtitle">Kelola booking, barang keluar, pengembalian, dan kesiapan alat berikutnya.</p></div><div class="ov-actions"><a href="{{ route('admin.reports.stock') }}" class="ov-button"><span class="material-symbols-outlined">inventory</span>Barang keluar</a><a href="{{ route('admin.request') }}" class="ov-button ov-button-primary"><span class="material-symbols-outlined">pending_actions</span>Permintaan baru</a></div></div>
+        @if(session('success'))<div class="ov-flash" role="status">{{ session('success') }}</div>@endif
+        @if(session('error'))<div class="ov-flash ov-flash-error" role="alert">{{ session('error') }}</div>@endif
+        @if($errors->any())<div class="ov-flash ov-flash-error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 
-        <header class="h-14 flex items-center px-4 md:px-8 bg-[#fafafa] shrink-0 border-b border-neutral-150 gap-2">
-            <button @click="sidebarOpen = true"
-                class="md:hidden p-2 -ml-2 mr-1 text-neutral-500 hover:bg-neutral-100 rounded-lg transition-colors flex items-center justify-center"
-                aria-label="Open Sidebar">
-                <span class="material-symbols-outlined text-2xl">menu</span>
-            </button>
-            <div>
-                <h2 class="text-sm font-semibold text-neutral-900 tracking-tight">Active Rentals</h2>
-                <p class="text-[10px] md:text-xs text-neutral-400 mt-0.5">Monitoring ongoing gear deployments</p>
-            </div>
-        </header>
-
-        @if (session('success'))
-            <div
-                class="bg-emerald-50 border-b border-emerald-150 px-8 py-2 text-xs font-medium text-emerald-800 flex items-center gap-2 shrink-0">
-                <span class="material-symbols-outlined text-sm">check_circle</span>
-                {{ session('success') }}
-            </div>
-        @endif
-        @if (session('error'))
-            <div
-                class="bg-red-50 border-b border-red-150 px-8 py-2 text-xs font-medium text-red-800 flex items-center gap-2 shrink-0">
-                <span class="material-symbols-outlined text-sm">error</span>
-                {{ session('error') }}
-            </div>
-        @endif
-
-        <section
-            class="px-4 md:px-8 py-2.5 md:py-3 bg-[#fafafa] flex flex-col sm:flex-row gap-2.5 md:gap-3 items-stretch sm:items-center justify-between shrink-0 border-b border-neutral-100">
-            <form action="{{ route('admin.penyewa') }}" method="GET" class="relative w-full sm:w-80">
-                <input type="hidden" name="branch" value="{{ $branchFilter }}">
-
-                <button type="submit" class="absolute inset-y-0 left-0 pl-3 flex items-center text-neutral-400 hover:text-neutral-600 transition-colors">
-                    <span class="material-symbols-outlined text-lg">
-                        search
-                    </span>
-                </button>
-
-                <input name="search" value="{{ $searchQuery }}"
-                    @input.debounce.500ms="$el.form.submit()"
-                    x-init="
-                        if ($el.value) {
-                            setTimeout(() => {
-                                $el.focus();
-                                let len = $el.value.length;
-                                $el.setSelectionRange(len, len);
-                            }, 50);
-                        }
-                    "
-                    class="w-full pl-9 pr-4 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs placeholder:text-neutral-400 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all shadow-sm"
-                    placeholder="Cari nama customer atau alat..." type="text">
-            </form>
-
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 md:gap-3 w-full sm:w-auto justify-end">
-                <div class="flex items-center justify-between sm:justify-start bg-white border border-neutral-200 rounded-lg px-2.5 py-1 shadow-sm">
-                    <span class="text-[11px] text-neutral-400 font-medium mr-1.5">Branch:</span>
-                    <select
-                        onchange="window.location.href = '{{ route('admin.penyewa') }}?status={{ $statusFilter }}&search={{ $searchQuery }}&branch=' + this.value"
-                        class="border-none bg-transparent p-0 text-xs text-neutral-700 font-medium focus:ring-0 cursor-pointer">
-                        <option value="All" {{ $branchFilter === 'All' ? 'selected' : '' }}>All Cabang</option>
-                        <option value="Situbondo" {{ $branchFilter === 'Situbondo' ? 'selected' : '' }}>Situbondo</option>
-                        <option value="Bondowoso" {{ $branchFilter === 'Bondowoso' ? 'selected' : '' }}>Bondowoso</option>
-                    </select>
-                </div>
-
-                <div
-                    class="flex bg-neutral-100/90 p-1 rounded-lg border border-neutral-200/60 overflow-x-auto scrollbar-none flex-nowrap max-w-full gap-1">
-                    <a href="{{ route('admin.penyewa') }}?status=all&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-2.5 py-1 {{ $statusFilter === 'all' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Semua</a>
-                    <a href="{{ route('admin.penyewa') }}?status=booking&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-2.5 py-1 {{ $statusFilter === 'booking' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Booking</a>
-                    <a href="{{ route('admin.penyewa') }}?status=active&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-2.5 py-1 {{ $statusFilter === 'active' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Active</a>
-                    <a href="{{ route('admin.penyewa') }}?status=completed&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-2.5 py-1 {{ $statusFilter === 'completed' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Completed</a>
-                    <a href="{{ route('admin.penyewa') }}?status=cancelled&branch={{ $branchFilter }}&search={{ $searchQuery }}"
-                        class="px-2.5 py-1 {{ $statusFilter === 'cancelled' ? 'bg-white text-neutral-900 shadow-sm font-bold' : 'text-neutral-500 hover:text-neutral-800 font-medium' }} rounded-md text-[11px] whitespace-nowrap transition-all">Cancelled</a>
-                </div>
-            </div>
+        <section class="ov-metrics" aria-label="Seluruh penyewaan, semua cabang dan periode">
+            @foreach([['booking','Menunggu pengambilan','event_available','Booking yang sudah dikonfirmasi'],['active','Sedang disewa','hiking','Barang sedang digunakan pelanggan'],['completed','Penyewaan selesai','task_alt','Riwayat sewa yang sudah kembali'],['cancelled','Dibatalkan','event_busy','Riwayat pembatalan tetap tersimpan']] as [$key,$label,$icon,$caption])
+                <a href="{{ route('admin.penyewa', ['status' => $key]) }}" class="ov-card ov-metric rn-metric-link {{ $statusFilter === $key ? 'active' : '' }}"><div class="ov-metric-top"><span>{{ $label }}</span><span class="ov-icon"><span class="material-symbols-outlined">{{ $icon }}</span></span></div><p class="ov-metric-value">{{ number_format($rentalStatusCounts[$key] ?? 0, 0, ',', '.') }}<span class="cat-metric-unit">sewa</span></p><p class="ov-metric-foot">{{ $caption }}</p></a>
+            @endforeach
         </section>
 
-        <div class="flex-1 flex flex-col overflow-hidden px-2 md:px-8 pb-3 md:pb-4 pt-2 md:pt-3 min-h-0">
-            <div
-                class="flex-1 flex flex-col bg-white border border-neutral-200/60 rounded-xl overflow-hidden min-h-0 shadow-[0_1px_3px_rgba(0,0,0,0.01)]">
-
-                <!-- MOBILE CARD LIST VIEW (Visible on mobile < md) -->
-                <div class="block md:hidden overflow-y-auto divide-y divide-neutral-100 min-h-0 flex-1">
-                    @forelse($sewas as $sewa)
-                        @php
-                            $today = new \DateTime();
-                            $start = new \DateTime($sewa->tgl_sewa->toDateString());
-                            $elapsed = 0;
-                            if ($today > $start) {
-                                $elapsed = $today->diff($start)->days;
-                            }
-                            $lateInfo = $sewa->getLatenessInfo();
-
-                            $sewaData = json_encode([
-                                'id' => $sewa->id,
-                                'kode_sewa' => $sewa->kode_sewa,
-                                'nama_penyewa' => $sewa->nama_penyewa,
-                                'alamat' => $sewa->alamat,
-                                'no_wa' => preg_replace('/[^0-9]/', '', $sewa->no_wa),
-                                'instagram' => $sewa->instagram ?? '-',
-                                'jaminan' => $sewa->jaminan,
-                                'tgl_sewa' => $sewa->tgl_sewa->format('d M Y'),
-                                'jam_sewa' => $sewa->jam_sewa ?: '12:00',
-                                'tgl_kembali' => $sewa->tgl_kembali->format('d M Y'),
-                                'jam_kembali' => $sewa->jam_kembali ?: '12:00',
-                                'tgl_sewa_raw' => $sewa->tgl_sewa->format('Y-m-d'),
-                                'tgl_kembali_raw' => $sewa->tgl_kembali->format('Y-m-d'),
-                                'tgl_diambil' => $sewa->tgl_diambil ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('d M Y') : '-',
-                                'jam_diambil' => $sewa->jam_diambil ?: '-',
-                                'tgl_diambil_raw' => $sewa->tgl_diambil ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('Y-m-d') : '',
-                                'nama_pengambil' => $sewa->nama_pengambil ?? '-',
-                                'durasi_sewa' => $sewa->durasi_sewa,
-                                'cabang' => $sewa->cabang,
-                                'total_harga' => number_format($sewa->total_harga, 0, ',', '.'),
-                                'status' => $sewa->status,
-                                'status_cuci' => $sewa->status_cuci ?? '-',
-                                'is_washing' => $sewa->isInWashingBuffer(),
-                                'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci ? $sewa->tgl_selesai_cuci->format('d M Y') : '-',
-                                'tgl_dikembalikan' => $sewa->tgl_dikembalikan ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('d M Y') : '-',
-                                'jam_dikembalikan' => $sewa->jam_dikembalikan ?: '-',
-                                'tgl_dikembalikan_raw' => $sewa->tgl_dikembalikan ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('Y-m-d') : '',
-                                'tenggat_kembali' => $sewa->getEffectiveReturnDatetime()?->format('d M Y (H:i)') ?? '-',
-                                'lateness_info' => $lateInfo,
-                                'products' => $sewa->products->map(fn($p) => [
-                                    'id' => $p->id,
-                                    'nama' => $p->nama,
-                                    'qty' => $p->pivot->qty,
-                                    'harga_unit' => number_format($p->pivot->harga_unit, 0, ',', '.'),
-                                    'subtotal' => number_format($p->pivot->harga_unit * $p->pivot->qty, 0, ',', '.'),
-                                ]),
-                            ]);
-                        @endphp
-                        <div class="p-3.5 bg-white flex flex-col gap-2 transition-colors hover:bg-neutral-50/60">
-                            <!-- Card Top Bar: Customer Name + Kode + Status -->
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <div class="flex items-center gap-1.5">
-                                        <h4 class="text-xs font-bold text-neutral-900 truncate max-w-[180px]">{{ $sewa->nama_penyewa }}</h4>
-                                        <span class="text-[9px] font-medium px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 border border-neutral-200/50 uppercase">{{ $sewa->cabang }}</span>
-                                    </div>
-                                    <p class="text-[10px] font-mono text-neutral-400 mt-0.5">#{{ $sewa->kode_sewa }} • {{ $sewa->jaminan }}</p>
-                                </div>
-
-                                <div class="shrink-0">
-                                    @if ($lateInfo['is_late'])
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse">
-                                            ⚠️ {{ $lateInfo['text'] }}
-                                        </span>
-                                    @elseif ($sewa->status === 'booking')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Booking</span>
-                                    @elseif($sewa->status === 'active')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100">Active</span>
-                                    @elseif($sewa->status === 'completed')
-                                        @if ($sewa->isInWashingBuffer())
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300">🧺 Cuci</span>
-                                        @else
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Completed</span>
-                                        @endif
-                                    @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-red-50 text-red-700 border border-red-100">Cancelled</span>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <!-- Products Badge -->
-                            <div class="bg-neutral-50 p-2 rounded-lg border border-neutral-100 text-[11px] text-neutral-700 font-medium truncate">
-                                📦 {{ $sewa->products->pluck('nama')->implode(', ') }}
-                            </div>
-
-                            <!-- Dates Info -->
-                            <div class="flex flex-col gap-0.5 text-[10px] font-mono text-neutral-500 bg-neutral-50/50 p-2 rounded border border-neutral-100">
-                                @if ($sewa->tgl_diambil)
-                                    <p><strong class="text-emerald-700">Ambil Real:</strong> {{ $sewa->tgl_diambil->format('d M Y') }} ({{ $sewa->jam_diambil ?: '12:00' }})</p>
-                                    <p><strong class="text-rose-700">Batas Kembali:</strong> {{ $sewa->getEffectiveReturnDatetime()?->format('d M Y (H:i)') }}</p>
-                                @else
-                                    <p><strong class="text-neutral-500">Rencana:</strong> {{ $sewa->tgl_sewa->format('d M Y') }} - {{ $sewa->tgl_kembali->format('d M Y') }} ({{ $sewa->durasi_sewa }} Hari)</p>
-                                @endif
-                            </div>
-
-                            <!-- Bottom Row: Price & Buttons -->
-                            <div class="flex items-center justify-between pt-1 border-t border-neutral-100/80">
-                                <span class="text-xs font-bold text-neutral-900 font-mono">Rp {{ number_format($sewa->total_harga, 0, ',', '.') }}</span>
-
-                                <div class="flex items-center gap-1.5">
-                                    @if ($sewa->isInWashingBuffer())
-                                        <form action="{{ route('admin.penyewa.finishWashing', $sewa->id) }}" method="POST" class="inline">
-                                            @csrf
-                                            <button type="submit" onclick="return confirm('Selesaikan proses cuci barang ini?');"
-                                                class="px-2 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded text-[10px] font-bold flex items-center gap-1 shadow-sm">
-                                                <span class="material-symbols-outlined text-xs text-amber-600">soap</span>
-                                                Selesai Cuci
-                                            </button>
-                                        </form>
-                                    @endif
-                                    <button data-sewa="{{ $sewaData }}"
-                                        @click="showDetails(JSON.parse($el.getAttribute('data-sewa')))"
-                                        class="px-2.5 py-1 text-[11px] font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 border border-neutral-200/60 rounded flex items-center gap-1 transition-colors">
-                                        <span class="material-symbols-outlined text-xs">visibility</span>
-                                        Detail
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="p-8 text-center text-xs text-neutral-400">Belum ada sewa dalam status ini.</div>
-                    @endforelse
-                </div>
-
-                <!-- DESKTOP TABLE VIEW (Visible on desktop >= md) -->
-                <div class="hidden md:block flex-1 overflow-auto custom-scrollbar min-h-0">
-                    <table class="w-full text-left border-collapse table-fixed min-w-[1000px]">
-                        <thead>
-                            <tr class="bg-neutral-50/75 backdrop-blur border-b border-neutral-100 sticky top-0 z-10">
-                                <th class="w-[16%] px-6 py-2.5 text-xs font-medium text-neutral-400">Penyewa</th>
-                                <th class="w-[18%] px-6 py-2.5 text-xs font-medium text-neutral-400">Barang</th>
-                                <th class="w-[18%] px-6 py-2.5 text-xs font-medium text-neutral-400">Masa Pinjam</th>
-                                <th class="w-[14%] px-6 py-2.5 text-xs font-medium text-neutral-400">Progress</th>
-                                <th class="w-[10%] px-6 py-2.5 text-xs font-medium text-neutral-400">Harga</th>
-                                <th class="w-[8%] px-6 py-2.5 text-xs font-medium text-neutral-400">Identitas</th>
-                                <th class="w-[10%] px-6 py-2.5 text-xs font-medium text-neutral-400 text-center">Status</th>
-                                <th class="w-[10%] px-6 py-2.5 text-xs font-medium text-neutral-400 text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-neutral-50">
-                            @forelse($sewas as $sewa)
-                                @php
-                                    $today = new \DateTime();
-                                    $start = new \DateTime($sewa->tgl_sewa->toDateString());
-                                    $elapsed = 0;
-                                    if ($today > $start) {
-                                        $elapsed = $today->diff($start)->days;
-                                    }
-                                    $progressPercent = min(
-                                        100,
-                                        $sewa->durasi_sewa > 0 ? ($elapsed / $sewa->durasi_sewa) * 100 : 0,
-                                    );
-                                @endphp
-                                <tr class="hover:bg-neutral-50/50 transition-colors group">
-                                    <td class="px-6 py-3">
-                                        <p class="text-[13px] font-medium text-neutral-800 truncate">
-                                            {{ $sewa->nama_penyewa }}</p>
-                                        <p class="text-[10px] font-mono text-neutral-400 mt-0.5">#{{ $sewa->kode_sewa }}
-                                        </p>
-                                    </td>
-                                    <td class="px-6 py-3 text-[13px] font-medium text-neutral-700 truncate"
-                                        title="{{ $sewa->products->pluck('nama')->implode(', ') }}">
-                                        {{ $sewa->products->pluck('nama')->implode(', ') }}
-                                    </td>
-                                    <td class="px-6 py-3 text-xs text-neutral-600">
-                                        <div class="flex flex-col gap-0.5 font-mono text-[11px]">
-                                            @if ($sewa->tgl_diambil)
-                                                <span title="Waktu Serah Terima Real"><strong class="text-emerald-600 text-[10px]">AMBIL REAL:</strong> {{ $sewa->tgl_diambil->format('d M Y') }} ({{ $sewa->jam_diambil ?: '12:00' }})</span>
-                                                <span title="Tenggat Pengembalian ({{ $sewa->durasi_sewa }}x24 Jam dari waktu ambil real)"><strong class="text-rose-600 text-[10px]">BATAS KEMBALI:</strong> {{ $sewa->getEffectiveReturnDatetime()?->format('d M Y (H:i)') }}</span>
-                                            @else
-                                                <span><strong class="text-neutral-400 text-[10px]">RENCANA AMBIL:</strong> {{ $sewa->tgl_sewa->format('d M Y') }} ({{ $sewa->jam_sewa ?: '12:00' }})</span>
-                                                <span><strong class="text-neutral-400 text-[10px]">RENCANA KEMBALI:</strong> {{ $sewa->tgl_kembali->format('d M Y') }} ({{ $sewa->jam_kembali ?: '12:00' }})</span>
-                                            @endif
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-3">
-                                        <div class="flex items-center gap-2">
-                                            <div class="w-16 h-1 bg-neutral-100 rounded-full overflow-hidden">
-                                                <div class="bg-neutral-800 h-full"
-                                                    style="width: {{ $sewa->status === 'completed' ? 100 : $progressPercent }}%">
-                                                </div>
-                                            </div>
-                                            <span class="text-[11px] text-neutral-400 font-medium whitespace-nowrap">
-                                                {{ $sewa->status === 'completed' ? $sewa->durasi_sewa : min($sewa->durasi_sewa, $elapsed) }}/{{ $sewa->durasi_sewa }}
-                                                hari
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-3 text-xs font-semibold text-neutral-800 font-mono">Rp
-                                        {{ number_format($sewa->total_harga, 0, ',', '.') }}</td>
-                                    <td class="px-6 py-3 text-xs text-neutral-500">{{ $sewa->jaminan }}</td>
-                                    <td class="px-6 py-3 text-center">
-                                        @php $lateInfo = $sewa->getLatenessInfo(); @endphp
-                                        @if ($lateInfo['is_late'])
-                                            <span
-                                                class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse" title="{{ $lateInfo['text'] }}">
-                                                ⚠️ {{ $lateInfo['text'] }}
-                                            </span>
-                                        @elseif ($sewa->status === 'booking')
-                                            <span
-                                                class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Booking</span>
-                                        @elseif($sewa->status === 'active')
-                                            <span
-                                                class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">Active</span>
-                                        @elseif($sewa->status === 'completed')
-                                            @if ($sewa->isInWashingBuffer())
-                                                <span
-                                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300" title="Otomatis Ready tgl {{ $sewa->tgl_selesai_cuci?->format('d M Y') }}">
-                                                    🧺 Proses Cuci
-                                                </span>
-                                            @else
-                                                <span
-                                                    class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Completed</span>
-                                            @endif
-                                        @else
-                                            <span
-                                                class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-100">Cancelled</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-6 py-3">
-                                        <div class="flex items-center justify-center gap-2">
-                                            @php
-                                                $sewaData = json_encode([
-                                                    'id' => $sewa->id,
-                                                    'kode_sewa' => $sewa->kode_sewa,
-                                                    'nama_penyewa' => $sewa->nama_penyewa,
-                                                    'alamat' => $sewa->alamat,
-                                                    'no_wa' => preg_replace('/[^0-9]/', '', $sewa->no_wa),
-                                                    'instagram' => $sewa->instagram ?? '-',
-                                                    'jaminan' => $sewa->jaminan,
-                                                    'tgl_sewa' => $sewa->tgl_sewa->format('d M Y'),
-                                                    'jam_sewa' => $sewa->jam_sewa ?: '12:00',
-                                                    'tgl_kembali' => $sewa->tgl_kembali->format('d M Y'),
-                                                    'jam_kembali' => $sewa->jam_kembali ?: '12:00',
-                                                    'tgl_sewa_raw' => $sewa->tgl_sewa->format('Y-m-d'),
-                                                    'tgl_kembali_raw' => $sewa->tgl_kembali->format('Y-m-d'),
-                                                    'tgl_diambil' => $sewa->tgl_diambil
-                                                        ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('d M Y')
-                                                        : '-',
-                                                    'jam_diambil' => $sewa->jam_diambil ?: '-',
-                                                    'tgl_diambil_raw' => $sewa->tgl_diambil
-                                                        ? \Carbon\Carbon::parse($sewa->tgl_diambil)->format('Y-m-d')
-                                                        : '',
-                                                    'nama_pengambil' => $sewa->nama_pengambil ?? '-',
-                                                    'durasi_sewa' => $sewa->durasi_sewa,
-                                                    'cabang' => $sewa->cabang,
-                                                    'total_harga' => number_format($sewa->total_harga, 0, ',', '.'),
-                                                    'status' => $sewa->status,
-                                                    'status_cuci' => $sewa->status_cuci ?? '-',
-                                                    'is_washing' => $sewa->isInWashingBuffer(),
-                                                    'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci ? $sewa->tgl_selesai_cuci->format('d M Y') : '-',
-                                                    'tgl_dikembalikan' => $sewa->tgl_dikembalikan
-                                                        ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('d M Y')
-                                                        : '-',
-                                                    'jam_dikembalikan' => $sewa->jam_dikembalikan ?: '-',
-                                                    'tgl_dikembalikan_raw' => $sewa->tgl_dikembalikan
-                                                        ? \Carbon\Carbon::parse($sewa->tgl_dikembalikan)->format('Y-m-d')
-                                                        : '',
-                                                    'tenggat_kembali' => $sewa->getEffectiveReturnDatetime()?->format('d M Y (H:i)') ?? '-',
-                                                    'lateness_info' => $sewa->getLatenessInfo(),
-                                                    'products' => $sewa->products->map(
-                                                        fn($p) => [
-                                                            'id' => $p->id,
-                                                            'nama' => $p->nama,
-                                                            'qty' => $p->pivot->qty,
-                                                            'harga_unit' => number_format(
-                                                                $p->pivot->harga_unit,
-                                                                0,
-                                                                ',',
-                                                                '.',
-                                                            ),
-                                                            'subtotal' => number_format(
-                                                                $p->pivot->harga_unit * $p->pivot->qty,
-                                                                0,
-                                                                ',',
-                                                                '.',
-                                                            ),
-                                                        ],
-                                                    ),
-                                                ]);
-                                            @endphp
-                                            @if ($sewa->isInWashingBuffer())
-                                                <form action="{{ route('admin.penyewa.finishWashing', $sewa->id) }}" method="POST" class="inline">
-                                                    @csrf
-                                                    <button type="submit" onclick="return confirm('Apakah Anda yakin ingin menyelesaikan proses pencucian barang ini lebih awal?');"
-                                                        class="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded shadow-sm flex items-center justify-center gap-1 transition-all"
-                                                        title="Selesaikan Pencucian Alat">
-                                                        <span class="material-symbols-outlined text-lg text-amber-600">soap</span>
-                                                        <span class="text-xs font-semibold pr-1">Selesai Cuci</span>
-                                                    </button>
-                                                </form>
-                                            @endif
-                                            <button data-sewa="{{ $sewaData }}"
-                                                @click="showDetails(JSON.parse($el.getAttribute('data-sewa')))"
-                                                class="p-1.5 text-neutral-500 hover:text-neutral-900 rounded border border-neutral-200 hover:border-neutral-400 bg-white hover:bg-neutral-50 shadow-sm flex items-center justify-center gap-1 transition-all"
-                                                title="Lihat Detail">
-                                                <span class="material-symbols-outlined text-lg">visibility</span>
-                                                <span class="text-xs font-semibold pr-1">Detail</span>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="8" class="text-center py-8 text-xs text-neutral-400">Belum ada sewa
-                                        dalam status ini.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                <div
-                    class="px-4 md:px-6 py-2 md:py-2.5 bg-neutral-50/50 flex items-center justify-between border-t border-neutral-100 shrink-0 text-xs text-neutral-400">
-                    <p>Menampilkan {{ $sewas->count() }} penyewaan</p>
-                </div>
-
-            </div>
+        <div class="rn-overview">
+            <section class="ov-card"><div class="ov-row"><div><h2>Prioritas operasional</h2><p class="ov-caption">Ringkasan dari status, cabang, dan pencarian yang sedang dipilih</p></div><span class="ov-icon"><span class="material-symbols-outlined">notifications_active</span></span></div><div class="rn-attention"><button type="button" :class="{active:filterTiming === 'late'}" @click="filterTiming = filterTiming === 'late' ? 'all' : 'late'"><strong>{{ $lateCount }}</strong><span>Lewat tenggat kembali</span></button><button type="button" :class="{active:filterTiming === 'today'}" @click="filterTiming = filterTiming === 'today' ? 'all' : 'today'"><strong>{{ $dueTodayCount }}</strong><span>Tenggat kembali hari ini</span></button><button type="button" :class="{active:filterTiming === 'washing'}" @click="filterTiming = filterTiming === 'washing' ? 'all' : 'washing'"><strong>{{ $washingCount }}</strong><span>Sewa masih proses cuci</span></button></div></section>
+            <section class="ov-card rn-reminder"><span class="rn-reminder-icon"><span class="material-symbols-outlined">handshake</span></span><div><h2>Dari serah terima hingga kembali.</h2><p class="ov-caption" style="margin-top:7px;line-height:1.9">Catat waktu pengambilan dan kondisi setiap alat saat kembali untuk menjaga stok tetap akurat.</p><a class="ov-link" href="{{ route('admin.reports.stock') }}">Lihat reservasi & konflik stok<span class="material-symbols-outlined">arrow_forward</span></a></div></section>
         </div>
 
-        <!-- Modals -->
-        @include('pages.admin.penyewa.partials.modal-return')
-        @include('pages.admin.penyewa.partials.modal-activate')
-        @include('pages.admin.penyewa.partials.modal-detail')
-        @include('pages.admin.penyewa.partials.modal-edit')
-
+        <section class="ov-card cat-products">
+            <div class="cat-products-header"><div><h2>Daftar penyewa</h2><p class="ov-caption">Pantau jadwal, status, dan peralatan dalam setiap penyewaan</p></div><span class="ov-tag">{{ $rentalItems->count() }} hasil</span></div>
+            <nav class="cat-tabs" aria-label="Filter status penyewaan">@foreach($statusLabels as $key => $label)<a class="cat-tab {{ $statusFilter === $key ? 'active' : '' }}" @if($statusFilter === $key) aria-current="page" @endif href="{{ route('admin.penyewa', array_merge($filterParams, ['status' => $key])) }}">{{ $label }}<span>{{ $key === 'all' ? $rentalStatusCounts->sum() : ($rentalStatusCounts[$key] ?? 0) }}</span></a>@endforeach</nav>
+            <form class="cat-toolbar" action="{{ route('admin.penyewa') }}" method="GET"><input type="hidden" name="status" value="{{ $statusFilter }}"><label class="cat-search rn-page-search"><button type="submit" style="display:flex" aria-label="Cari penyewa"><span class="material-symbols-outlined">search</span></button><input type="search" name="search" value="{{ $searchQuery }}" placeholder="Cari nama, kode sewa, atau peralatan…" aria-label="Cari penyewa"></label><div class="cat-toolbar-controls"><select class="cat-select" name="branch" aria-label="Filter cabang" onchange="this.form.requestSubmit()"><option value="All" @selected($branchFilter === 'All')>Semua cabang</option><option value="Situbondo" @selected($branchFilter === 'Situbondo')>Situbondo</option><option value="Bondowoso" @selected($branchFilter === 'Bondowoso')>Bondowoso</option></select><select class="cat-select rn-timing-select" name="timing" x-model="filterTiming" aria-label="Filter tindak lanjut"><option value="all">Semua jadwal</option><option value="late">Lewat tenggat</option><option value="today">Kembali hari ini</option><option value="washing">Proses cuci</option></select><select class="cat-select" name="sort" x-model="sortBy" aria-label="Urutkan penyewaan"><option value="newest">Terbaru</option><option value="deadline">Tenggat terdekat</option><option value="name">Nama A–Z</option><option value="value">Nilai tertinggi</option></select><button class="ov-button" style="padding:7px 11px">Terapkan</button></div></form>
+            <p class="rn-filter-note">Ringkasan kartu dan jumlah pada tab mencakup semua cabang/periode. Daftar di bawah mengikuti filter yang dipilih.</p>
+            <div class="cat-desktop-list cat-table-wrap"><table class="cat-table"><thead><tr><th>Pelanggan</th><th>Peralatan</th><th>Jadwal & tenggat</th><th>Status</th><th>Nilai sewa</th><th style="text-align:right">Tindakan</th></tr></thead><tbody><template x-for="item in filteredRentals" :key="item.id"><tr>
+                <td><div class="rq-person"><span class="rq-avatar" x-text="initials(item.nama_penyewa)"></span><div><p class="rq-name" x-text="item.nama_penyewa"></p><p class="rq-code" x-text="item.kode_sewa"></p><a class="rq-contact" :href="'https://wa.me/' + item.phone" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined">chat</span><span x-text="'+' + item.phone"></span></a></div></div><p class="rq-code" style="margin-top:9px" x-text="'Cabang ' + item.cabang"></p></td>
+                <td><template x-for="product in item.products.slice(0,2)" :key="product.id"><div class="rq-item"><span x-text="product.nama"></span><span class="rq-item-qty" x-text="'×' + product.qty"></span></div></template><p class="rq-items-more" x-show="item.products.length > 2" x-text="'+' + (item.products.length - 2) + ' jenis alat lainnya'"></p><p class="rq-code" x-text="item.units + ' unit · ' + item.jaminan"></p></td>
+                <td><div class="rq-schedule"><span x-text="item.tgl_sewa"></span><small x-text="'s/d ' + item.tgl_kembali"></small></div><p class="rn-schedule-foot" x-text="item.durasi_sewa + ' hari'"></p><p class="rn-deadline" x-show="item.can_return" x-text="'Tenggat: ' + item.deadline + ' WIB'"></p><p class="rn-schedule-foot" x-show="item.tgl_dikembalikan" x-text="'Kembali: ' + item.tgl_dikembalikan"></p></td>
+                <td>@include('pages.admin.penyewa.partials.status')</td><td><p class="rq-value" x-text="money(item.total_harga)"></p><p class="rq-code" x-text="item.is_paid ? 'Lunas' : 'Belum lunas'"></p><p class="rq-code" x-show="item.refunded_rental > 0" x-text="'Refund ' + money(item.refunded_rental)"></p></td><td>@include('pages.admin.penyewa.partials.actions')</td>
+            </tr></template></tbody></table></div>
+            <div class="cat-mobile-list"><template x-for="item in filteredRentals" :key="item.id"><article class="rn-mobile"><div class="rq-mobile-top"><div class="rq-person"><span class="rq-avatar" x-text="initials(item.nama_penyewa)"></span><div><h3 class="rq-name" x-text="item.nama_penyewa"></h3><p class="rq-code" x-text="item.kode_sewa + ' · ' + item.cabang"></p></div></div><span class="rn-status" :class="'rn-status-' + item.status" x-text="statusLabel(item.status)"></span></div><div class="rq-mobile-products"><template x-for="product in item.products.slice(0,2)" :key="product.id"><div class="rq-item"><span x-text="product.nama"></span><span class="rq-item-qty" x-text="'×' + product.qty"></span></div></template><p class="rq-items-more" x-show="item.products.length > 2" x-text="'+' + (item.products.length - 2) + ' jenis alat lainnya'"></p><p class="rn-schedule-foot" x-text="item.tgl_sewa + ' – ' + item.tgl_kembali + ' · ' + item.durasi_sewa + ' hari'"></p><p class="rn-deadline" x-show="item.can_return" x-text="'Tenggat: ' + item.deadline + ' WIB'"></p></div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px"><span class="rn-late" x-show="item.lateness_info.is_late" x-text="item.lateness_info.text"></span><span class="cat-badge cat-badge-care" x-show="item.is_washing">Proses cuci</span><span class="cat-badge cat-badge-empty" x-show="item.status === 'cancelled' && item.can_return">Barang belum kembali</span></div><div class="rq-mobile-bottom"><div><p class="rq-value" x-text="money(item.total_harga)"></p><p class="rq-code" x-text="item.is_paid ? 'Lunas' : 'Belum lunas'"></p></div>@include('pages.admin.penyewa.partials.actions')</div></article></template></div>
+            <div class="cat-empty" x-show="!filteredRentals.length" x-cloak><span class="material-symbols-outlined">hiking</span><h3>Belum ada penyewaan pada pilihan ini.</h3><p>Ubah status, cabang, kata kunci, atau filter jadwal untuk melihat penyewaan lain.</p><button type="button" class="ov-button" x-show="filterTiming !== 'all'" @click="filterTiming = 'all'">Reset filter jadwal</button><a class="ov-button" href="{{ route('admin.penyewa', ['status' => 'all']) }}">Lihat semua penyewaan</a></div>
+            <div class="cat-results"><span aria-live="polite">Menampilkan <strong x-text="filteredRentals.length"></strong> dari <strong>{{ $rentalItems->count() }}</strong> hasil</span><a class="cat-reset" href="{{ route('admin.penyewa', ['status' => 'all']) }}"><span class="material-symbols-outlined">restart_alt</span>Reset semua filter</a></div>
+        </section>
+        <p class="ov-footer-note"><span class="material-symbols-outlined">info</span>Tenggat kembali mengikuti waktu pengambilan aktual dan durasi sewa. Barang cuci, rusak, atau menunggu pemeriksaan belum siap disewa.</p>
+        <noscript><div class="ov-flash ov-flash-error" style="margin-top:15px">Aktifkan JavaScript untuk menampilkan dan mengelola penyewaan.</div></noscript>
     </div>
+    @include('pages.admin.penyewa.partials.modal-detail')
+    @include('pages.admin.penyewa.partials.modal-edit')
+    @include('pages.admin.penyewa.partials.modal-activate')
+    @include('pages.admin.penyewa.partials.modal-return')
+</div>
 @endsection

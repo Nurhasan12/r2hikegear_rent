@@ -4,6 +4,8 @@ Aplikasi berbasis web untuk memfasilitasi pemesanan (booking) dan pengelolaan in
 
 Aplikasi ini dikembangkan dengan berfokus pada kemudahan pelanggan dalam memeriksa ketersediaan stok secara real-time berdasarkan tanggal sewa, serta mempermudah admin dalam memantau siklus transaksi sewa, serah-terima barang, dan statistik pendapatan.
 
+> Update implementasi 3 November 2026: lihat [panduan member, poin, voucher, stok, leaderboard, dan chart](docs/UPDATE-MEMBER-2026.md) untuk migrasi, alur admin/member, asumsi, dan pengujian.
+
 ---
 
 ## 🚀 Fitur Utama

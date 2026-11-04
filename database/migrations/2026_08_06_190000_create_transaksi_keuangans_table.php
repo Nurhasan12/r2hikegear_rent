@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Some existing installations created this structure before recording migrations.
+        if (Schema::hasTable('transaksi_keuangans')) {
+            return;
+        }
+
         Schema::create('transaksi_keuangans', function (Blueprint $table) {
             $table->id();
             $table->date('tanggal');

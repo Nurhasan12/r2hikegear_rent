@@ -15,7 +15,7 @@
             <span class="material-symbols-outlined text-xl">close</span>
         </button>
     </div>
-    <nav class="flex-1 px-4 space-y-1">
+    <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
         <a class="flex items-center gap-3 rounded px-4 py-3 group transition-all {{ request()->routeIs('dashboard') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"
             href="{{ route('dashboard') }}">
             <span class="material-symbols-outlined">dashboard</span>
@@ -41,6 +41,11 @@
             <span class="material-symbols-outlined group-hover:text-primary">account_balance_wallet</span>
             <span class="text-sm">Keuangan &amp; Kas</span>
         </a>
+        <a href="{{ route('admin.members.index') }}" class="flex items-center gap-3 rounded px-4 py-2.5 {{ request()->routeIs('admin.members.*') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"><span class="material-symbols-outlined">group</span><span class="text-sm">Member</span></a>
+        <a href="{{ route('admin.leaderboard') }}" class="flex items-center gap-3 rounded px-4 py-2.5 {{ request()->routeIs('admin.leaderboard') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"><span class="material-symbols-outlined">leaderboard</span><span class="text-sm">Leaderboard Member</span></a>
+        <a href="{{ route('admin.vouchers') }}" class="flex items-center gap-3 rounded px-4 py-2.5 {{ request()->routeIs('admin.vouchers') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"><span class="material-symbols-outlined">confirmation_number</span><span class="text-sm">Voucher Member</span></a>
+        <a href="{{ route('admin.point-rules') }}" class="flex items-center gap-3 rounded px-4 py-2.5 {{ request()->routeIs('admin.point-rules') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"><span class="material-symbols-outlined">tune</span><span class="text-sm">Aturan Poin</span></a>
+        <a href="{{ route('admin.reports.stock') }}" class="flex items-center gap-3 rounded px-4 py-2.5 {{ request()->routeIs('admin.reports.stock') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"><span class="material-symbols-outlined">inventory</span><span class="text-sm">Reservasi & Barang Keluar</span></a>
         {{-- <a class="flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-low px-4 py-3 rounded transition-all group"
             href="#">
             <span class="material-symbols-outlined group-hover:text-primary">account_balance_wallet</span>
