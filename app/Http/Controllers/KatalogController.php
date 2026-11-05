@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\SewaItem;
 use App\Services\BusinessTransaction;
 use App\Services\FinanceWorkbookExporter;
+use App\Services\InventoryService;
 use App\Services\ProductRentalReportService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -58,20 +59,23 @@ class KatalogController extends Controller
 
         $products = Product::with('katalog')->orderBy('id', 'desc')->get();
 
+        $availability = app(InventoryService::class)->availableMany($products, $startDate, $endDate);
+        $washingBuffers = SewaItem::whereHas('sewa', function ($q) use ($startDate) {
+            $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')
+                ->where('status_cuci', 'proses_cuci')
+                ->where('tgl_selesai_cuci', '>', $startDate);
+        })
+            ->selectRaw('product_id, SUM(qty) as total')
+            ->groupBy('product_id')->pluck('total', 'product_id');
+
         foreach ($products as $product) {
-            $washingBufferQty = (int) SewaItem::where('product_id', $product->id)
-                ->whereHas('sewa', function ($q) use ($startDate) {
-                    $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')
-                        ->where('status_cuci', 'proses_cuci')
-                        ->where('tgl_selesai_cuci', '>', $startDate);
-                })
-                ->sum('qty');
+            $washingBufferQty = (int) $washingBuffers->get($product->id, 0);
 
             $product->washing_buffer_qty = $washingBufferQty;
             $product->manual_cuci_qty = max(0, intval($product->stock_cuci ?? 0));
             $product->total_cuci_qty = $product->washing_buffer_qty + $product->manual_cuci_qty;
 
-            $product->stock_tersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
+            $product->stock_tersedia = $availability->get($product->id, 0);
         }
 
         // Calculate KPI metrics for the selected date range
@@ -90,11 +94,7 @@ class KatalogController extends Controller
                 });
         })->sum('qty');
 
-        $washingBufferQty = (int) SewaItem::whereHas('sewa', function ($q) use ($startDate) {
-            $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')
-                ->where('status_cuci', 'proses_cuci')
-                ->where('tgl_selesai_cuci', '>', $startDate);
-        })->sum('qty');
+        $washingBufferQty = (int) $washingBuffers->sum();
         $manualCuciQty = $products->sum('stock_cuci');
         $kpiCuci = $washingBufferQty + $manualCuciQty;
 

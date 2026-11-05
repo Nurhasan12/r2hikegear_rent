@@ -112,7 +112,7 @@
     }
 }" @keydown.escape.window="openProductModal = false; openKatalogModal = false; openExportModal = false">
     <header class="ov-topbar">
-        <nav class="ov-breadcrumb" aria-label="Breadcrumb"><button type="button" @click="sidebarOpen = true" class="md:hidden inline-flex mr-1" aria-label="Buka menu admin"><span class="material-symbols-outlined">menu</span></button><span>Admin</span><span class="material-symbols-outlined" style="font-size:14px">chevron_right</span><strong>Katalog Produk</strong></nav>
+        <nav class="ov-breadcrumb" aria-label="Breadcrumb"><button type="button" @click="sidebarOpen = !sidebarOpen" class="inline-flex mr-1 p-1.5 rounded-lg hover:bg-surface-container-low" aria-label="Buka atau tutup sidebar" aria-controls="admin-sidebar" :aria-expanded="sidebarOpen"><span class="material-symbols-outlined">menu</span></button><span>Admin</span><span class="material-symbols-outlined" style="font-size:14px">chevron_right</span><strong>Katalog Produk</strong></nav>
         <div class="ov-topdate"><span class="material-symbols-outlined" style="font-size:16px">calendar_today</span>{{ now()->translatedFormat('l, d F Y') }}</div>
     </header>
     <div class="ov-content">

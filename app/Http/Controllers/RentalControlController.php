@@ -53,13 +53,12 @@ class RentalControlController extends Controller
     public function stock(Request $request, InventoryService $inventory): View
     {
         $request->validate(['date' => 'nullable|date_format:Y-m-d']);
-        $date = $request->input('date', now()->toDateString());
+        $date = $request->input('date') ?: now()->toDateString();
         $reservations = Sewa::with('items.product')->whereIn('status', ['pending', 'booking', 'active'])
             ->where('tgl_sewa', '<=', $date)->where('tgl_kembali', '>=', $date)->get();
-        $conflicts = Sewa::with('items.product')->whereIn('status', ['pending', 'booking'])
-            ->where('tgl_kembali', '>=', now()->toDateString())->get()->filter(function ($sewa) use ($inventory) {
-                return $sewa->items->contains(fn ($item) => $inventory->available($item->product, $sewa->tgl_sewa->toDateString(), $sewa->tgl_kembali->toDateString(), $sewa->id) < $item->qty);
-            });
+        $conflictCandidates = Sewa::with('items.product')->whereIn('status', ['pending', 'booking'])
+            ->where('tgl_kembali', '>=', now()->toDateString())->get();
+        $conflicts = $inventory->conflictingRentals($conflictCandidates);
         $outstanding = Sewa::with('items.product')->where(fn ($q) => $q->where('status', 'active')
             ->orWhere(fn ($q) => $q->where('status', 'cancelled')->whereNotNull('tgl_diambil')->whereNull('tgl_dikembalikan')))->get();
 

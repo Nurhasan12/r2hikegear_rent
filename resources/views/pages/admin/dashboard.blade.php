@@ -22,7 +22,7 @@
 <div class="overview" x-data="{ showAddModal: false }">
     <header class="ov-topbar">
         <div class="ov-breadcrumb">
-            <button type="button" @click="sidebarOpen = true" class="md:hidden inline-flex mr-1" aria-label="Buka menu admin"><span class="material-symbols-outlined">menu</span></button>
+            <button type="button" @click="sidebarOpen = !sidebarOpen" class="inline-flex mr-1 p-1.5 rounded-lg hover:bg-surface-container-low" aria-label="Buka atau tutup sidebar" aria-controls="admin-sidebar" :aria-expanded="sidebarOpen"><span class="material-symbols-outlined">menu</span></button>
             <span>Admin</span><span class="material-symbols-outlined" style="font-size:14px">chevron_right</span><strong>Dashboard Overview</strong>
         </div>
         <div class="ov-topdate"><span class="material-symbols-outlined" style="font-size:16px">calendar_today</span>{{ now()->translatedFormat('l, d F Y') }}</div>

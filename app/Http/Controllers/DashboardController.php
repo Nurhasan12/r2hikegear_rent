@@ -10,6 +10,7 @@ use App\Models\SewaItem;
 use App\Models\StoreHoliday;
 use App\Models\TransaksiKeuangan;
 use App\Models\User;
+use App\Services\InventoryService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $request->validate(['date' => 'nullable|date_format:Y-m-d']);
-        Product::syncStockTersediaForToday();
+        $allProducts = Product::syncStockTersediaForToday();
         $targetDate = $request->query('date') ?: date('Y-m-d');
         $currentYear = Carbon::now()->year;
         $currentMonth = Carbon::now()->month;
@@ -72,49 +73,48 @@ class DashboardController extends Controller
         $newRequestsCount = Sewa::where('status', 'pending')->count();
 
         // Menghitung jumlah total unit dari seluruh produk yang ada
-        $totalproductStock = Product::sum('stock');
+        $totalproductStock = $allProducts->sum('stock');
 
         // Fetch recent orders
         $recentOrders = Sewa::with('products')->orderBy('id', 'desc')->take(5)->get();
 
         // 5. Ringkasan Pemakaian Alat / Jumlah Sewa per Alat (Bulan Ini & Hanya yang Pernah Disewa)
-        $equipmentUsageSummary = Product::with(['katalog', 'sewaItems' => function ($query) use ($currentYear, $currentMonth) {
+        $allProducts->load(['katalog', 'sewaItems' => function ($query) use ($currentYear, $currentMonth) {
             $query->whereHas('sewa', fn ($rental) => $rental->whereIn('status', ['active', 'completed'])
                 ->whereYear('tgl_sewa', $currentYear)->whereMonth('tgl_sewa', $currentMonth))->with('sewa');
-        }])
-            ->get()
-            ->map(function ($product) use ($currentYear, $currentMonth) {
-                $validItems = $product->sewaItems->filter(function ($item) use ($currentYear, $currentMonth) {
-                    if (! $item->sewa || ! in_array($item->sewa->status, ['active', 'completed'])) {
-                        return false;
-                    }
-                    $tglSewa = $item->sewa->tgl_sewa;
+        }]);
+        $equipmentUsageSummary = $allProducts->map(function ($product) use ($currentYear, $currentMonth) {
+            $validItems = $product->sewaItems->filter(function ($item) use ($currentYear, $currentMonth) {
+                if (! $item->sewa || ! in_array($item->sewa->status, ['active', 'completed'])) {
+                    return false;
+                }
+                $tglSewa = $item->sewa->tgl_sewa;
 
-                    return $tglSewa->year == $currentYear && $tglSewa->month == $currentMonth;
-                });
+                return $tglSewa->year == $currentYear && $tglSewa->month == $currentMonth;
+            });
 
-                $totalKaliDisewa = $validItems->pluck('sewa_id')->unique()->count();
-                $totalUnitDisewa = $validItems->sum('qty');
+            $totalKaliDisewa = $validItems->pluck('sewa_id')->unique()->count();
+            $totalUnitDisewa = $validItems->sum('qty');
 
-                $totalPendapatanAlat = $validItems->sum(function ($item) {
-                    $durasi = $item->sewa->durasi_sewa ?? 1;
+            $totalPendapatanAlat = $validItems->sum(function ($item) {
+                $durasi = $item->sewa->durasi_sewa ?? 1;
 
-                    return $item->qty * $item->harga_unit * $durasi;
-                });
+                return $item->qty * $item->harga_unit * $durasi;
+            });
 
-                return [
-                    'id' => $product->id,
-                    'nama' => $product->nama,
-                    'katalog' => $product->katalog->nama ?? 'Umum',
-                    'stock' => $product->stock,
-                    'stock_tersedia' => $product->stock_tersedia,
-                    'harga_sewa' => $product->harga_sewa,
-                    'status' => $product->status,
-                    'total_kali_disewa' => $totalKaliDisewa,
-                    'total_unit_disewa' => $totalUnitDisewa,
-                    'total_pendapatan' => $totalPendapatanAlat,
-                ];
-            })
+            return [
+                'id' => $product->id,
+                'nama' => $product->nama,
+                'katalog' => $product->katalog->nama ?? 'Umum',
+                'stock' => $product->stock,
+                'stock_tersedia' => $product->stock_tersedia,
+                'harga_sewa' => $product->harga_sewa,
+                'status' => $product->status,
+                'total_kali_disewa' => $totalKaliDisewa,
+                'total_unit_disewa' => $totalUnitDisewa,
+                'total_pendapatan' => $totalPendapatanAlat,
+            ];
+        })
             ->filter(function ($item) {
                 return $item['total_unit_disewa'] > 0;
             })
@@ -124,13 +124,15 @@ class DashboardController extends Controller
         // Calculate critical items count on targetDate (stock <= 2)
         $criticalCount = 0;
         $availableStock = 0;
-        $allProducts = Product::all();
+        $availability = $targetDate === date('Y-m-d')
+            ? $allProducts->pluck('stock_tersedia', 'id')
+            : app(InventoryService::class)->availableMany($allProducts, $targetDate, $targetDate);
         foreach ($allProducts as $p) {
             if ($p->status === 'Perbaikan') {
                 continue;
             }
 
-            $avail = Product::calculateStockTersediaForRange($p, $targetDate, $targetDate);
+            $avail = $availability->get($p->id, 0);
             $availableStock += $avail;
             if ($avail <= 2) {
                 $criticalCount++;
@@ -138,17 +140,18 @@ class DashboardController extends Controller
         }
 
         // Fetch inventory status by category on targetDate
-        $inventoryStats = Katalog::with('products')->get()->map(function ($cat) use ($targetDate) {
+        $productsByCategory = $allProducts->groupBy('katalog_id');
+        $inventoryStats = Katalog::all()->map(function ($cat) use ($availability, $productsByCategory) {
             $totalStock = 0;
             $availableStock = 0;
 
-            foreach ($cat->products as $product) {
+            foreach ($productsByCategory->get($cat->id, collect()) as $product) {
                 $totalStock += $product->stock;
                 if ($product->status === 'Perbaikan') {
                     continue;
                 }
 
-                $availableStock += Product::calculateStockTersediaForRange($product, $targetDate, $targetDate);
+                $availableStock += $availability->get($product->id, 0);
             }
 
             $rentedStock = max(0, $totalStock - $availableStock);
@@ -192,8 +195,8 @@ class DashboardController extends Controller
         $monthlyRentalCount = $rentalStatusCounts->sum();
         $topEquipment = $equipmentUsageSummary->take(5);
         $dueTodayCount = Sewa::where('status', 'active')->whereDate('tgl_kembali', today())->count();
-        $discountProducts = Product::with('katalog')->where('discount_active', true)->where('discount_bps', '>', 0)
-            ->orderBy('nama')->get()->sortBy(fn ($product) => ['active' => 0, 'scheduled' => 1, 'expired' => 2][$product->discount_status] ?? 3)->values();
+        $discountProducts = $allProducts->filter(fn ($product) => $product->discount_active && $product->discount_bps > 0)
+            ->sortBy('nama')->sortBy(fn ($product) => ['active' => 0, 'scheduled' => 1, 'expired' => 2][$product->discount_status] ?? 3)->values();
         $activeDiscountCount = $discountProducts->where('discount_status', 'active')->count();
         $scheduledDiscountCount = $discountProducts->where('discount_status', 'scheduled')->count();
 

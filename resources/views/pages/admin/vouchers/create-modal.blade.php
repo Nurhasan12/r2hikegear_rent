@@ -1,0 +1,27 @@
+<div class="cat-modal" x-show="showCreate" x-cloak style="display:none" role="dialog" aria-modal="true" aria-labelledby="voucher-create-title">
+    <div class="cat-modal-backdrop" @click="showCreate = false"></div>
+    <section class="cat-modal-panel vc-modal-panel">
+        <header class="cat-modal-head"><div><p class="ov-eyebrow" style="margin:0 0 5px">PENAWARAN UNTUK MEMBER</p><h2 id="voucher-create-title">Buat voucher baru</h2><p>Atur potongan, periode, penerima, dan batas penggunaan.</p></div><button class="cat-close" type="button" @click="showCreate = false" aria-label="Tutup form voucher"><span class="material-symbols-outlined">close</span></button></header>
+        <form action="{{ route('admin.vouchers.store') }}" method="POST" style="display:flex;flex-direction:column;min-height:0;overflow:hidden">
+            @csrf
+            <div class="cat-modal-scroll">
+                @if($openCreate)<div class="ov-flash ov-flash-error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+                <div class="vc-form-preview"><div><p>PRATINJAU POTONGAN</p><strong x-text="voucherForm.value ? (voucherForm.type === 'percent' ? voucherForm.value + '%' : money(voucherForm.value)) : 'Nilai potongan'"></strong><small x-text="voucherForm.code ? voucherForm.code.toUpperCase() : 'Kode voucher belum diisi'"></small></div><span class="material-symbols-outlined">local_offer</span></div>
+                <fieldset class="cat-form-section"><legend><span class="cat-section-num">01</span>Kode & potongan</legend><div class="cat-form-grid">
+                    <label class="cat-field cat-full">Kode voucher unik<input class="cat-input vc-code-input" name="code" x-model="voucherForm.code" required maxlength="50" placeholder="Contoh: PETUALANG25"><span class="cat-field-note">Gunakan huruf, angka, tanda hubung, atau garis bawah.</span></label>
+                    <div class="cat-full"><input type="hidden" name="type" x-model="voucherForm.type"><div class="vc-type-toggle" role="group" aria-label="Jenis potongan"><button type="button" :class="{selected:voucherForm.type === 'fixed'}" :aria-pressed="voucherForm.type === 'fixed'" @click="voucherForm.type = 'fixed'"><span class="material-symbols-outlined">payments</span>Nominal rupiah</button><button type="button" :class="{selected:voucherForm.type === 'percent'}" :aria-pressed="voucherForm.type === 'percent'" @click="voucherForm.type = 'percent'"><span class="material-symbols-outlined">percent</span>Persentase</button></div></div>
+                    <label class="cat-field"><span x-text="voucherForm.type === 'percent' ? 'Potongan (%)' : 'Potongan (Rp)'"></span><input class="cat-input" type="number" name="value" x-model="voucherForm.value" min="1" :max="voucherForm.type === 'percent' ? 100 : 100000000" step="1" required placeholder="0"></label>
+                    <label class="cat-field">Minimum nilai sewa (Rp)<input class="cat-input" type="number" name="min_rental" x-model="voucherForm.min_rental" min="0" max="100000000" step="1" required></label>
+                    <label class="cat-field cat-full" x-show="voucherForm.type === 'percent'" x-cloak>Batas maksimal potongan (Rp, opsional)<input class="cat-input" type="number" name="max_discount" x-model="voucherForm.max_discount" min="1" max="100000000" step="1" :disabled="voucherForm.type !== 'percent'" placeholder="Kosongkan jika tidak dibatasi"></label>
+                </div></fieldset>
+                <fieldset class="cat-form-section"><legend><span class="cat-section-num">02</span>Periode & penerima</legend><div class="cat-form-grid">
+                    <label class="cat-field">Mulai berlaku<input class="cat-input" type="date" name="starts_on" x-model="voucherForm.starts_on" required></label>
+                    <label class="cat-field">Berlaku sampai<input class="cat-input" type="date" name="ends_on" x-model="voucherForm.ends_on" :min="voucherForm.starts_on" required></label>
+                    <label class="cat-field cat-full">Penerima voucher<select class="cat-input" name="member_id" x-model="voucherForm.member_id"><option value="">Semua member</option>@foreach($members as $member)<option value="{{ $member->id }}">{{ $member->name }} · {{ $member->phone }}</option>@endforeach</select><span class="cat-field-note">Voucher khusus hanya dapat dipakai member yang dipilih.</span></label>
+                </div></fieldset>
+                <fieldset class="cat-form-section"><legend><span class="cat-section-num">03</span>Kuota penggunaan</legend><div class="cat-form-grid"><label class="cat-field">Kuota total<input class="cat-input" type="number" name="quota" x-model="voucherForm.quota" min="1" max="1000000" step="1" required></label><label class="cat-field">Batas per member<input class="cat-input" type="number" name="per_member_limit" x-model="voucherForm.per_member_limit" min="1" max="1000000" step="1" required></label></div><p class="cat-field-note" style="margin-top:13px">Voucher dibuat dalam keadaan aktif dan mengikuti jadwal. Pemakaian kuota dicatat saat konfirmasi sewa; pembatalan melepaskan kuota.</p></fieldset>
+            </div>
+            <footer class="cat-modal-foot"><button type="button" class="ov-button" @click="showCreate = false">Batal</button><button class="ov-button ov-button-primary"><span class="material-symbols-outlined">check</span>Buat voucher</button></footer>
+        </form>
+    </section>
+</div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PointRedemption;
 use App\Models\PointRule;
+use App\Models\Sewa;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Services\BusinessTransaction;
@@ -11,9 +12,11 @@ use App\Services\LoyaltyService;
 use App\Services\RentalReportService;
 use App\Support\PhoneNumber;
 use App\Support\PointAmount;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
 class AdminMemberController extends Controller
@@ -92,18 +95,25 @@ class AdminMemberController extends Controller
 
     public function rules(): View
     {
-        $rules = PointRule::latest('effective_at')->get();
+        $rules = PointRule::with('admin:id,name')->latest('effective_at')->orderByDesc('id')->get();
+        $currentRule = $rules->first(fn ($rule) => $rule->effective_at->lte(now()));
+        $scheduledRules = $rules->filter(fn ($rule) => $rule->effective_at->gt(now()))->sortBy('effective_at')->values();
 
-        return view('pages.admin.members.rules', compact('rules'));
+        return view('pages.admin.members.rules', compact('rules', 'currentRule', 'scheduledRules'));
     }
 
     public function storeRule(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'earn_rupiah' => 'required|integer|min:1|max:100000000',
+            'registration_points' => 'required|string',
             'earn_points' => 'required|string', 'redeem_min' => 'required|string', 'redeem_step' => 'required|string',
             'redeem_value' => 'required|integer|min:1|max:100000000', 'effective_at' => 'required|date|after_or_equal:now',
         ]);
+        $registration = PointAmount::units($data['registration_points']);
+        if ($registration < 0 || $registration > 1000000) {
+            throw ValidationException::withMessages(['registration_points' => 'Bonus pendaftaran harus 0 hingga 100 poin.']);
+        }
         $earn = PointAmount::units($data['earn_points']);
         $min = PointAmount::units($data['redeem_min']);
         $step = PointAmount::units($data['redeem_step']);
@@ -111,6 +121,7 @@ class AdminMemberController extends Controller
             throw ValidationException::withMessages(['redeem_min' => 'Nilai harus positif, minimum kelipatan penukaran, maksimal 1.000.000 poin.']);
         }
         BusinessTransaction::run(fn () => PointRule::create([
+            'registration_units' => $registration,
             'earn_rupiah' => $data['earn_rupiah'], 'earn_units' => $earn, 'redeem_min_units' => $min,
             'redeem_step_units' => $step, 'redeem_value' => $data['redeem_value'],
             'effective_at' => $data['effective_at'], 'admin_id' => $request->user()->id,
@@ -121,13 +132,46 @@ class AdminMemberController extends Controller
 
     public function leaderboard(Request $request, RentalReportService $reports): View
     {
-        [$from, $to] = $reports->period($request);
-        $request->validate(['sort' => 'nullable|in:count,value']);
-        $rows = $reports->rentals($from, $to)->whereNotNull('member_id')->with('member')->get()->groupBy('member_id')->map(function ($rentals) {
-            return ['member' => $rentals->first()->member, 'count' => $rentals->count(), 'value' => $rentals->sum('net_rental')];
-        });
-        $rows = $rows->sortByDesc($request->input('sort') === 'value' ? 'value' : 'count')->values();
+        $request->validate([
+            'period' => 'nullable|in:month,all,7,30,custom', 'month' => 'nullable|date_format:Y-m',
+            'sort' => 'nullable|in:points,value,count', 'search' => 'nullable|string|max:100',
+            'page' => 'nullable|integer|min:1|max:1000000',
+        ]);
+        $periodMode = $request->query('period') ?: 'month';
+        $selectedMonth = $request->query('month') ?: now('Asia/Jakarta')->format('Y-m');
+        if ($periodMode === 'month') {
+            $from = CarbonImmutable::parse($selectedMonth.'-01', 'Asia/Jakarta')->startOfDay();
+            $to = $from->endOfMonth();
+        } elseif ($periodMode === 'all') {
+            $first = Sewa::where('status', 'completed')->whereNotNull('paid_at')->whereNotNull('recognized_at')
+                ->whereHas('member', fn ($query) => $query->where('role', 'member'))->min('recognized_at');
+            $from = $first ? CarbonImmutable::parse($first, config('app.timezone'))->setTimezone('Asia/Jakarta')->startOfDay() : CarbonImmutable::today('Asia/Jakarta');
+            $to = CarbonImmutable::now('Asia/Jakarta')->endOfDay();
+            if ($from->gt($to)) {
+                $from = $to->startOfDay();
+            }
+        } else {
+            [$from, $to] = $reports->period($request);
+        }
+        // Old links using count now open the default points ranking.
+        $sortBy = $request->query('sort') === 'value' ? 'value' : 'points';
+        $rows = $reports->leaderboard($from, $to, $sortBy);
+        $searchQuery = trim($request->query('search') ?? '');
+        $filtered = $rows->filter(function ($row) use ($searchQuery) {
+            if ($searchQuery === '') {
+                return true;
+            }
+            $nameMatch = mb_stripos($row['member']->name, $searchQuery) !== false;
+            $digits = preg_replace('/\D/', '', $searchQuery);
+            $phone = str_starts_with($digits, '0') ? '62'.substr($digits, 1) : (str_starts_with($digits, '8') ? '62'.$digits : $digits);
 
-        return view('pages.admin.members.leaderboard', compact('rows', 'from', 'to'));
+            return $nameMatch || ($digits !== '' && str_contains($row['member']->phone ?? '', $phone));
+        })->values();
+        $page = (int) $request->query('page', 1);
+        $ranking = new LengthAwarePaginator($filtered->forPage($page, 20)->values(), $filtered->count(), 20, $page, [
+            'path' => $request->url(), 'query' => $request->except('page'),
+        ]);
+
+        return view('pages.admin.members.leaderboard', compact('rows', 'ranking', 'from', 'to', 'periodMode', 'selectedMonth', 'sortBy', 'searchQuery'));
     }
 }

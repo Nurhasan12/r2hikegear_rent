@@ -3,13 +3,36 @@
 namespace App\Services;
 
 use App\Models\Sewa;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class RentalReportService
 {
+    /** The same ranking rules serve both the admin and member dashboards. */
+    public function leaderboard(CarbonImmutable $from, CarbonImmutable $to, string $sort = 'points'): Collection
+    {
+        $totals = $this->rentals($from, $to)
+            ->selectRaw('member_id, COUNT(*) as rental_count, SUM(CASE WHEN total_harga > COALESCE(refunded_rental, 0) THEN total_harga - COALESCE(refunded_rental, 0) ELSE 0 END) as rental_value')
+            ->groupBy('member_id');
+        $rows = User::where('users.role', 'member')
+            ->leftJoinSub($totals, 'rental_totals', fn ($join) => $join->on('users.id', '=', 'rental_totals.member_id'))
+            ->select('users.id', 'users.name', 'users.phone', 'users.member_status', 'users.point_units')
+            ->selectRaw('COALESCE(rental_totals.rental_count, 0) as rental_count, COALESCE(rental_totals.rental_value, 0) as rental_value')
+            ->get()->map(fn ($member) => [
+                'member' => $member, 'points' => (int) $member->point_units,
+                'count' => (int) $member->rental_count, 'value' => (int) $member->rental_value,
+            ]);
+        $order = $sort === 'value'
+            ? [['value', 'desc'], ['points', 'desc'], ['member.name', 'asc'], ['member.id', 'asc']]
+            : [['points', 'desc'], ['member.name', 'asc'], ['member.id', 'asc']];
+
+        return $rows->sortBy($order)->values()->map(fn ($row, $index) => [...$row, 'rank' => $index + 1]);
+    }
+
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     public function period(Request $request): array
     {

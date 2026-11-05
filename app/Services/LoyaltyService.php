@@ -32,6 +32,18 @@ class LoyaltyService
         $member->forceFill(['point_units' => $before + $delta])->save();
     }
 
+    /** Award once during the transaction that creates the member account. */
+    public function welcome(User $member): void
+    {
+        if ($member->role !== 'member') {
+            return;
+        }
+
+        $rule = PointRule::current();
+        $units = (int) $rule->registration_units;
+        $this->entry($member, $units, 'registration', "Bonus pendaftaran member · aturan #{$rule->id}", key: "registration:{$member->id}");
+    }
+
     public function recognize(Sewa $sewa, ?User $admin = null): void
     {
         if ($sewa->status !== 'completed' || ! $sewa->paid_at || ! $sewa->completed_at) {

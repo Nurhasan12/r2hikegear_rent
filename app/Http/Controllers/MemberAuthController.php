@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\BusinessTransaction;
+use App\Services\LoyaltyService;
 use App\Support\PhoneNumber;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -57,7 +58,10 @@ class MemberAuthController extends Controller
         $user = BusinessTransaction::run(function () use ($request) {
             $request->validate(['phone' => 'unique:users,phone', 'email' => 'unique:users,email']);
 
-            return User::create($request->only('name', 'phone', 'email', 'password'));
+            $member = User::create($request->only('name', 'phone', 'email', 'password'));
+            app(LoyaltyService::class)->welcome($member);
+
+            return $member;
         });
         Auth::login($user);
         $request->session()->regenerate();

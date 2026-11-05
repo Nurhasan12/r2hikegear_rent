@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\InventoryService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -110,23 +111,27 @@ class Product extends Model
     /**
      * Synchronize availability stock for today.
      */
-    public static function syncStockTersediaForToday(): void
+    public static function syncStockTersediaForToday(): Collection
     {
         $today = date('Y-m-d');
         $products = self::all();
+        $availability = app(InventoryService::class)->availableMany($products, $today, $today);
+        $washingBuffers = $products->isEmpty() ? collect() : SewaItem::whereIn('product_id', $products->modelKeys())
+            ->whereHas('sewa', function ($q) use ($today) {
+                $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')
+                    ->where('status_cuci', 'proses_cuci')
+                    ->where('tgl_selesai_cuci', '>', $today);
+            })
+            ->get()->groupBy('product_id')
+            ->map(fn ($items) => $items->sum(fn ($item) => max(0, $item->qty - $item->damaged_qty - $item->inspection_qty)));
+
         foreach ($products as $product) {
-            $product->stock_tersedia = self::calculateStockTersediaForRange($product, $today, $today);
+            $product->stock_tersedia = $availability->get($product->id, 0);
 
             $stockCuci = max(0, intval($product->stock_cuci ?? 0));
             $stockPerbaikan = max(0, intval($product->stock_perbaikan ?? 0));
 
-            $washingBufferQty = SewaItem::where('product_id', $product->id)
-                ->whereHas('sewa', function ($q) use ($today) {
-                    $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')
-                        ->where('status_cuci', 'proses_cuci')
-                        ->where('tgl_selesai_cuci', '>', $today);
-                })
-                ->get()->sum(fn ($item) => max(0, $item->qty - $item->damaged_qty - $item->inspection_qty));
+            $washingBufferQty = $washingBuffers->get($product->id, 0);
 
             $totalCuci = $stockCuci + $washingBufferQty;
 
@@ -141,7 +146,11 @@ class Product extends Model
                 $product->status = 'Tersedia';
             }
 
-            $product->save();
+            if ($product->isDirty(['stock_tersedia', 'status'])) {
+                $product->save();
+            }
         }
+
+        return $products;
     }
 }

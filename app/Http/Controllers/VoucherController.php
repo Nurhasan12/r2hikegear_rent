@@ -12,12 +12,49 @@ use Illuminate\Validation\Rule;
 
 class VoucherController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $vouchers = Voucher::withCount(['uses' => fn ($q) => $q->whereNull('released_at')])->latest()->paginate(20);
+        $request->validate([
+            'search' => 'nullable|string|max:100',
+            'status' => 'nullable|in:all,active,scheduled,expired,exhausted,inactive',
+            'type' => 'nullable|in:all,fixed,percent', 'audience' => 'nullable|in:all,general,personal',
+        ]);
+        $searchQuery = trim($request->query('search') ?? '');
+        $statusFilter = $request->query('status') ?: 'all';
+        $typeFilter = $request->query('type') ?: 'all';
+        $audienceFilter = $request->query('audience') ?: 'all';
+        $base = Voucher::withCount(['uses' => fn ($q) => $q->whereNull('released_at')]);
+        $all = (clone $base)->get(['id', 'active', 'starts_on', 'ends_on', 'quota']);
+        $statusCounts = $all->countBy('availability_status');
+        $voucherStats = ['total' => $all->count(), 'active' => $statusCounts->get('active', 0), 'scheduled' => $statusCounts->get('scheduled', 0), 'used' => $all->sum('uses_count')];
+        $query = (clone $base)->with('member:id,name,phone');
+        $usedSql = '(SELECT COUNT(*) FROM voucher_uses WHERE voucher_uses.voucher_id = vouchers.id AND voucher_uses.released_at IS NULL)';
+        if ($statusFilter === 'inactive') {
+            $query->where('active', false);
+        } elseif ($statusFilter !== 'all') {
+            $query->where('active', true);
+            if ($statusFilter === 'expired') {
+                $query->whereDate('ends_on', '<', today());
+            } else {
+                $query->whereDate('ends_on', '>=', today());
+                if ($statusFilter === 'exhausted') {
+                    $query->whereRaw($usedSql.' >= vouchers.quota');
+                } else {
+                    $query->whereRaw($usedSql.' < vouchers.quota')
+                        ->whereDate('starts_on', $statusFilter === 'scheduled' ? '>' : '<=', today());
+                }
+            }
+        }
+        $query->when($typeFilter !== 'all', fn ($q) => $q->where('type', $typeFilter));
+        if ($audienceFilter !== 'all') {
+            $audienceFilter === 'personal' ? $query->whereNotNull('member_id') : $query->whereNull('member_id');
+        }
+        $query->when($searchQuery !== '', fn ($q) => $q->where(fn ($match) => $match->where('code', 'like', '%'.$searchQuery.'%')
+            ->orWhereHas('member', fn ($member) => $member->where('name', 'like', '%'.$searchQuery.'%')->orWhere('phone', 'like', '%'.$searchQuery.'%'))));
+        $vouchers = $query->latest()->paginate(12)->withQueryString();
         $members = User::where('role', 'member')->orderBy('name')->get();
 
-        return view('pages.admin.vouchers.index', compact('vouchers', 'members'));
+        return view('pages.admin.vouchers.index', compact('vouchers', 'members', 'voucherStats', 'statusCounts', 'searchQuery', 'statusFilter', 'typeFilter', 'audienceFilter'));
     }
 
     public function store(Request $request): RedirectResponse

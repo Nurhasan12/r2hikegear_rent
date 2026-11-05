@@ -264,3 +264,23 @@ Tombol **Masuk sebagai member** tersedia pada daftar dan detail member, melalui 
 Penanda mode admin dan tombol **Kembali ke admin** tampil pada layout publik/member. Pemulihan memakai POST autentikasi, memeriksa identitas member aktif, role admin asal, batas waktu sesuai masa session, dan HMAC kredensial admin agar perubahan password mencabut hak kembali dari sesi lama. Konteks tidak valid/expired meminta login admin ulang. Masuk/keluar dicatat di log aplikasi dengan ID admin/member dan IP. Logout biasa mengakhiri sesi; mode bantuan tidak memberi hak persetujuan poin kepada member.
 
 Fitur ini memakai otorisasi admin yang sudah login. Login publik member tetap memakai nomor HP + kata sandi/2FA yang ada; rencana login HP tanpa password belum diterapkan. Tidak ada test/build dijalankan sesuai instruksi pengguna.
+
+## Leaderboard dengan podium — 5 November 2026
+
+Halaman leaderboard memakai podium tiga besar (urutan visual 2–1–3), daftar peringkat, dan panel statistik dalam palet cokelat–krem. Avatar memakai inisial member. Panel samping menampilkan nilai sewa bersih, jumlah member/transaksi, rata-rata transaksi, kontribusi tiga besar, dan lima besar komunitas; tidak membuat program hadiah fiktif.
+
+Filter khusus leaderboard mendukung bulanan (default), semua waktu, 7/30 hari, dan rentang tanggal. Definisi agregasi `RentalReportService::rentals` dipertahankan: selesai, lunas, memiliki tanggal pengakuan, dengan refund penuh/pembatalan dikecualikan. Pengurutan transaksi memakai nilai sewa sebagai pembanding kedua, dan sebaliknya; nama/ID menentukan urutan yang stabil bila keduanya sama. Pencarian nama/HP menyaring tampilan setelah peringkat ditentukan, sehingga posisi asli tidak berubah. Podium dan statistik tetap memakai keseluruhan periode, bukan hasil pencarian/paginasi. Data kosong tidak diganti data contoh. Tidak ada test/build dijalankan.
+
+## Tampilan Voucher Member — 5 November 2026
+
+Halaman voucher memakai ringkasan kuota/status, kartu tiket cokelat–krem, kode yang dapat disalin, penerima member aktual, periode dan indikator sisa kuota. Form modal pembuatan dipisah menjadi potongan, periode/penerima dan kuota, dengan pratinjau dan pemulihan input saat validasi gagal.
+
+Filter kode/nama penerima, jenis potongan, sasaran penerima dan status dilakukan sebelum paginasi. Status ketersediaan membedakan aktif, terjadwal, berakhir, kuota habis dan nonaktif; pemakaian hanya menghitung `voucher_uses` yang belum dilepas. Aturan store/toggle/konfirmasi voucher tidak diubah. Tidak ada migrasi atau test/build dijalankan.
+
+## Tampilan Aturan Poin — 5 November 2026
+
+Halaman Aturan Poin menampilkan aturan aktif, jadwal terdekat dan riwayat versi dengan nama admin. Form aturan baru diawali nilai aturan aktif, lalu dibagi menjadi pengumpulan, penukaran dan waktu berlaku. Simulasi lokal memperlihatkan poin proporsional, potongan berdasarkan saldo, poin dipakai dan sisa saldo; tidak menulis saldo atau transaksi. Perhitungan pratinjau memakai unit poin berskala empat desimal, dengan BigInt untuk nilai potongan. Validasi, penyimpanan versi dan snapshot transaksi tetap memakai backend yang sudah ada. Tidak ada migrasi atau test/build dijalankan.
+
+## Tampilan Reservasi & Barang Keluar — 5 November 2026
+
+Halaman memakai palet admin cokelat–krem dengan ringkasan alokasi/unit keluar/keterlambatan/konflik, penjelasan alur reservasi–serah terima–pengembalian, tab terpisah, pencarian dan filter cabang lokal, serta prioritas pengembalian. Filter tanggal hanya berlaku untuk alokasi reservasi; barang belum kembali dan konflik tetap berdasarkan kondisi terkini, sesuai query sebelumnya. Detail transaksi dan pengelolaan pengembalian tetap memakai halaman yang sudah ada. Tidak ada perubahan aturan stok, migrasi, atau test/build dijalankan.

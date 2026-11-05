@@ -3,12 +3,20 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PointRule extends Model
 {
     protected $guarded = ['id'];
 
+    protected $attributes = ['registration_units' => 10000];
+
     protected $casts = ['effective_at' => 'datetime'];
+
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'admin_id');
+    }
 
     public static function current(): self
     {
