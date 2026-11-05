@@ -35,6 +35,8 @@
 @endphp
 <div class="overview catalogue" x-data="{
     items: @js($catalogueItems),
+    openExportModal: false, exportPeriod: 'month', exportMonth: '{{ now()->format('Y-m') }}',
+    exportFrom: '{{ today()->startOfMonth()->toDateString() }}', exportTo: '{{ today()->toDateString() }}', exportCategory: '',
     openKatalogModal: false,
     openProductModal: false,
     isEditKatalog: false,
@@ -108,13 +110,13 @@
         this.productActionUrl = '{{ route('admin.product.store') }}';
         this.openProductModal = true;
     }
-}" @keydown.escape.window="openProductModal = false; openKatalogModal = false">
+}" @keydown.escape.window="openProductModal = false; openKatalogModal = false; openExportModal = false">
     <header class="ov-topbar">
         <nav class="ov-breadcrumb" aria-label="Breadcrumb"><button type="button" @click="sidebarOpen = true" class="md:hidden inline-flex mr-1" aria-label="Buka menu admin"><span class="material-symbols-outlined">menu</span></button><span>Admin</span><span class="material-symbols-outlined" style="font-size:14px">chevron_right</span><strong>Katalog Produk</strong></nav>
         <div class="ov-topdate"><span class="material-symbols-outlined" style="font-size:16px">calendar_today</span>{{ now()->translatedFormat('l, d F Y') }}</div>
     </header>
     <div class="ov-content">
-        <div class="ov-heading"><div><p class="ov-eyebrow">R2HIKEGEAR • INVENTORY MANAGEMENT</p><h1>Peralatan siap. Petualangan dimulai.</h1><p class="ov-subtitle">Kelola koleksi alat, ketersediaan stok, dan promo dalam satu tempat.</p></div><div class="ov-actions"><button type="button" class="ov-button" @click="resetKatalogForm(); openKatalogModal = true"><span class="material-symbols-outlined">folder_open</span>Kelola kategori</button><button type="button" class="ov-button ov-button-primary" @click="addProduct()"><span class="material-symbols-outlined">add</span>Tambah alat</button></div></div>
+        <div class="ov-heading"><div><p class="ov-eyebrow">R2HIKEGEAR • INVENTORY MANAGEMENT</p><h1>Peralatan siap. Petualangan dimulai.</h1><p class="ov-subtitle">Kelola koleksi alat, ketersediaan stok, dan promo dalam satu tempat.</p></div><div class="ov-actions"><button type="button" class="ov-button" @click="exportCategory = filterKatalog === 'All' ? '' : filterKatalog; openExportModal = true"><span class="material-symbols-outlined">download</span>Ekspor Excel</button><button type="button" class="ov-button" @click="resetKatalogForm(); openKatalogModal = true"><span class="material-symbols-outlined">folder_open</span>Kelola kategori</button><button type="button" class="ov-button ov-button-primary" @click="addProduct()"><span class="material-symbols-outlined">add</span>Tambah alat</button></div></div>
 
         @if(session('success'))<div class="ov-flash" role="status">{{ session('success') }}</div>@endif
         @if($errors->any())<div class="ov-flash ov-flash-error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
@@ -165,4 +167,5 @@
         <noscript><div class="ov-flash ov-flash-error" style="margin-top:16px">Aktifkan JavaScript untuk mencari, menampilkan, dan mengelola peralatan.</div></noscript>
     </div>
     @include('pages.admin.katalog.modals')
+    @include('pages.admin.katalog.export-modal')
 </div>

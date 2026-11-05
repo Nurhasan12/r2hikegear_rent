@@ -6,14 +6,44 @@ use App\Models\Katalog;
 use App\Models\Product;
 use App\Models\SewaItem;
 use App\Services\BusinessTransaction;
+use App\Services\FinanceWorkbookExporter;
+use App\Services\ProductRentalReportService;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class KatalogController extends Controller
 {
+    public function export(Request $request, ProductRentalReportService $reports, FinanceWorkbookExporter $excel): StreamedResponse
+    {
+        $request->validate([
+            'period' => 'required|in:month,custom',
+            'month' => 'required_if:period,month|nullable|date_format:Y-m',
+            'from' => 'required_if:period,custom|nullable|date_format:Y-m-d',
+            'to' => 'required_if:period,custom|nullable|date_format:Y-m-d|after_or_equal:from',
+            'katalog_id' => 'nullable|integer|exists:katalogs,id',
+            'rented_only' => 'nullable|boolean',
+        ]);
+        if ($request->query('period') === 'month') {
+            $from = CarbonImmutable::parse($request->query('month').'-01', 'Asia/Jakarta');
+            $to = $from->endOfMonth()->startOfDay();
+        } else {
+            $from = CarbonImmutable::parse($request->query('from'), 'Asia/Jakarta');
+            $to = CarbonImmutable::parse($request->query('to'), 'Asia/Jakarta');
+        }
+        if ($from->diffInDays($to) > 366) {
+            throw ValidationException::withMessages(['from' => 'Pilih rentang maksimal 367 hari.']);
+        }
+        $categoryId = $request->filled('katalog_id') ? (int) $request->query('katalog_id') : null;
+        $category = $categoryId ? Katalog::findOrFail($categoryId)->nama : 'Semua kategori';
+
+        return $excel->productRentals($reports->report($from, $to, $categoryId, $request->boolean('rented_only', true)), $from, $to, $category);
+    }
+
     /**
      * Display a listing of products and categories in admin.
      */

@@ -138,7 +138,7 @@
         <!-- Main Content -->
         <main class="flex-1 overflow-y-auto scrollbar-hide flex flex-col">
 
-            @if(request()->routeIs('admin.members.*','admin.leaderboard','admin.vouchers*','admin.point-rules*','admin.rentals.*','admin.reports.*'))
+            @if(request()->routeIs('admin.members.*','admin.leaderboard','admin.vouchers*','admin.point-rules*','admin.rentals.*','admin.reports.*') && !request()->routeIs('admin.members.index','admin.members.show'))
             <div class="md:hidden flex items-center gap-3 p-4 border-b border-outline-variant bg-white"><button type="button" @click="sidebarOpen = true" aria-label="Buka menu admin"><span class="material-symbols-outlined">menu</span></button><span class="text-sm font-semibold">R2HikeGear Admin</span></div>
             @endif
             {{-- content --}}

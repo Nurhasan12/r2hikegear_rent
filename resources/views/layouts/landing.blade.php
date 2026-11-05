@@ -390,6 +390,7 @@
     @endif
 
     @include('layouts.landing.navbar')
+    @include('partials.member-impersonation')
 
     <main>
         @yield('content')

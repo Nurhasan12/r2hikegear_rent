@@ -20,18 +20,38 @@ class AdminMemberController extends Controller
 {
     public function index(Request $request): View
     {
+        $request->validate([
+            'phone' => 'nullable|string|max:30', 'search' => 'nullable|string|max:100',
+            'status' => 'nullable|in:all,active,inactive',
+        ]);
+        $searchQuery = trim($request->query('search') ?? '');
+        $statusFilter = $request->query('status') ?: 'all';
         $query = User::where('role', 'member');
         if ($request->filled('phone')) {
             $query->where('phone', PhoneNumber::normalize($request->input('phone')));
         }
+        if ($searchQuery !== '') {
+            $digits = preg_replace('/\D/', '', $searchQuery);
+            $phone = str_starts_with($digits, '0') ? '62'.substr($digits, 1) : (str_starts_with($digits, '8') ? '62'.$digits : $digits);
+            $query->where(function ($match) use ($searchQuery, $digits, $phone) {
+                $match->where('name', 'like', '%'.$searchQuery.'%');
+                if ($digits !== '') {
+                    $match->orWhere('phone', 'like', '%'.$phone.'%');
+                }
+            });
+        }
+        $query->when($statusFilter !== 'all', fn ($query) => $query->where('member_status', $statusFilter));
         $members = $query->withCount('rentals')->latest()->paginate(20)->withQueryString();
+        $memberStats = User::where('role', 'member')->selectRaw("COUNT(*) as total, SUM(CASE WHEN member_status = 'active' THEN 1 ELSE 0 END) as active, SUM(CASE WHEN member_status = 'inactive' THEN 1 ELSE 0 END) as inactive, SUM(point_units) as points")->first();
+        $pendingCount = PointRedemption::where('status', 'pending')->count();
 
-        return view('pages.admin.members.index', compact('members'));
+        return view('pages.admin.members.index', compact('members', 'searchQuery', 'statusFilter', 'memberStats', 'pendingCount'));
     }
 
     public function show(User $member): View
     {
         abort_unless($member->role === 'member', 404);
+        $member->loadCount(['rentals', 'rentals as active_rentals_count' => fn ($query) => $query->where('status', 'active')]);
         $rentals = $member->rentals()->with('redemption')->latest()->paginate(15, ['*'], 'rentals_page');
         $ledgers = $member->pointLedgers()->with(['admin', 'sewa'])->latest('id')->paginate(20, ['*'], 'points_page');
         $redemptions = PointRedemption::with('sewa')->where('member_id', $member->id)->where('status', 'pending')->get();

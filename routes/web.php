@@ -7,6 +7,7 @@ use App\Http\Controllers\KeuanganController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MemberAuthController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MemberImpersonationController;
 use App\Http\Controllers\PenyewaController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RentalControlController;
@@ -32,6 +33,7 @@ Route::middleware(['auth', 'verified', RequireAdmin::class])->group(function () 
 
     // Catalog CRUD
     Route::get('admin/katalog', [KatalogController::class, 'index'])->name('admin.katalog');
+    Route::get('admin/katalog/export', [KatalogController::class, 'export'])->name('admin.katalog.export');
     Route::post('admin/katalog', [KatalogController::class, 'store'])->name('admin.katalog.store');
     Route::put('admin/katalog/{katalog}', [KatalogController::class, 'update'])->name('admin.katalog.update');
     Route::delete('admin/katalog/{katalog}', [KatalogController::class, 'destroy'])->name('admin.katalog.destroy');
@@ -74,9 +76,11 @@ Route::middleware(['auth', RequireMember::class])->prefix('member')->name('membe
     Route::post('/profile', [MemberController::class, 'profile'])->name('profile');
     Route::post('/rentals/{sewa}/redeem', [MemberController::class, 'redeem'])->name('redeem');
 });
+Route::post('/member/return-admin', [MemberImpersonationController::class, 'stop'])->middleware('auth')->name('member.impersonation.stop');
 Route::middleware(['auth', 'verified', RequireAdmin::class])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/members', [AdminMemberController::class, 'index'])->name('members.index');
     Route::get('/members/{member}', [AdminMemberController::class, 'show'])->name('members.show');
+    Route::post('/members/{member}/login', [MemberImpersonationController::class, 'start'])->middleware('throttle:20,1')->name('members.login');
     Route::post('/members/{member}/status', [AdminMemberController::class, 'status'])->name('members.status');
     Route::post('/members/{member}/points', [AdminMemberController::class, 'adjust'])->name('members.points');
     Route::post('/redemptions/{redemption}', [AdminMemberController::class, 'review'])->name('redemptions.review');

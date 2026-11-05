@@ -10,6 +10,7 @@ class RequireAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
+        abort_if($request->session()->has('member_impersonation'), 403);
         abort_unless($request->user()?->isAdmin(), 403);
 
         return $next($request);

@@ -246,3 +246,21 @@ tests/Unit/ExampleTest.php
 - Migrasi tambahan: `2026_11_04_000002_add_financial_books.php`. Semua endpoint tetap di bawah middleware admin yang sudah ada. Tidak ada test/build dijalankan sesuai instruksi pengguna.
 
 Penyempurnaan tampilan: enam kartu keuangan dipadatkan menjadi satu baris pada layar lebar. Buku bulanan memiliki laporan bulan pilihan, grafik harian, perbandingan bulan sebelumnya, alur saldo, sumber pendapatan, rincian biaya dan evaluasi admin. Nilai perbandingan berasal dari transaksi bulan sebelumnya; tidak ada data contoh. Ekspor dibuat oleh `FinanceWorkbookExporter` memakai ekstensi PHP `zip`, tanpa dependensi baru. Tidak ada test/build dijalankan.
+
+## Ekspor penyewaan produk — 5 November 2026
+
+Katalog Produk → Ekspor Excel menyediakan bulan atau rentang inklusif maksimal 367 hari, kategori, dan pilihan semua produk/hanya produk disewa. Laporan memuat transaksi unik per produk, unit disewa, total durasi transaksi, unit-hari, dan pendapatan bersih. Hanya sewa aktif/selesai yang tanggal mulainya berada dalam rentang; transaksi lintas bulan dihitung sekali pada tanggal mulai.
+
+Pendapatan memakai harga item transaksi tersimpan dan alokasi proporsional nilai bersih sewa setelah voucher/poin/refund. Pembagian dibulatkan ke rupiah dengan metode sisa terbesar sehingga jumlah alokasi sama dengan nilai bersih transaksi. Alokasi dilakukan sebelum filter kategori. Durasi dihitung sekali per produk per transaksi; dua unit selama tiga hari menghasilkan satu transaksi, tiga hari durasi, dan enam unit-hari. Ringkasan jumlah transaksi dihitung unik lintas produk dan tidak menjumlahkan kolom frekuensi produk.
+
+File `.xlsx` memakai format ekspor aplikasi yang sama, dengan ringkasan, total, header tetap, filter tabel, format uang dan tata cetak. Endpoint berada di middleware admin. Tidak ada migrasi tambahan atau test/build dijalankan.
+
+## Manajemen member & masuk sebagai member — 5 November 2026
+
+Halaman daftar/detail Member memakai gaya admin cokelat–krem, ringkasan status, pencarian nama/nomor lokal 08/+62, riwayat penyewaan/poin, voucher dan persetujuan penukaran. Fungsi status dan koreksi poin tetap menggunakan layanan program yang sama.
+
+Tombol **Masuk sebagai member** tersedia pada daftar dan detail member, melalui POST ber-CSRF di bawah middleware admin/verified. Target harus role member. Identitas admin asal disimpan dalam session server; identitas aktif kemudian menjadi member. Tidak ada perubahan password atau token remember member. Cookie remember perangkat dibersihkan dan ID session/token CSRF diregenerasi pada kedua perpindahan. Sesi konfirmasi password tidak diwariskan. Semua endpoint admin ditolak selama mode ini, termasuk percobaan masuk akun kedua.
+
+Penanda mode admin dan tombol **Kembali ke admin** tampil pada layout publik/member. Pemulihan memakai POST autentikasi, memeriksa identitas member aktif, role admin asal, batas waktu sesuai masa session, dan HMAC kredensial admin agar perubahan password mencabut hak kembali dari sesi lama. Konteks tidak valid/expired meminta login admin ulang. Masuk/keluar dicatat di log aplikasi dengan ID admin/member dan IP. Logout biasa mengakhiri sesi; mode bantuan tidak memberi hak persetujuan poin kepada member.
+
+Fitur ini memakai otorisasi admin yang sudah login. Login publik member tetap memakai nomor HP + kata sandi/2FA yang ada; rencana login HP tanpa password belum diterapkan. Tidak ada test/build dijalankan sesuai instruksi pengguna.

@@ -1,0 +1,7 @@
+@if(session()->has('member_impersonation') && auth()->check())
+<style>
+    body{padding-bottom:90px}
+    .member-assistance{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:90;display:flex;align-items:center;justify-content:space-between;gap:18px;width:max-content;max-width:calc(100% - 28px);padding:12px 15px;background:#563e1d;color:#fff4e3;border:1px solid #ad8a58;border-radius:12px;box-shadow:0 8px 32px #30210f35;font-family:Inter,sans-serif}.member-assistance p{font-size:11px;line-height:1.6;margin:0}.member-assistance strong{font-weight:600}.member-assistance small{display:block;font-size:9px;color:#ddc5a2}.member-assistance button{border:1px solid #c4a374;background:#fff7e9;color:#70512a;border-radius:7px;padding:8px 11px;font-size:10px;font-weight:600;white-space:nowrap;cursor:pointer}.member-assistance button:hover{background:#efe0c6}@media(max-width:500px){.member-assistance{gap:12px;padding:11px 12px;width:calc(100% - 28px)}.member-assistance p{font-size:10px}.member-assistance button{padding:8px;font-size:9px}}
+</style>
+<aside class="member-assistance" aria-label="Sesi admin sebagai member"><div><p>Mode admin · <strong>{{ auth()->user()->name }}</strong></p><small>Anda sedang menggunakan akun member ini.</small></div><form action="{{ route('member.impersonation.stop') }}" method="POST">@csrf<button type="submit">← Kembali ke admin</button></form></aside>
+@endif
