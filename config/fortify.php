@@ -161,7 +161,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Public registration uses the phone-based member registration route.
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

@@ -38,9 +38,8 @@
                         <h3
                             class="font-headline-md text-sm md:text-lg text-primary mb-1 md:mb-2 line-clamp-2 md:line-clamp-none">
                             {{ $product->nama }}</h3>
-                        <p class="text-primary text-sm md:text-base font-bold mt-auto">Rp
-                            {{ number_format($product->harga_sewa, 0, ',', '.') }}<span
-                                class="text-on-surface-variant font-normal text-xs md:text-sm">/hari</span></p>
+                        <p class="text-primary text-sm md:text-base font-bold mt-auto">
+                            <x-rental-price :product="$product" /></p>
                     </div>
                 </div>
             @empty

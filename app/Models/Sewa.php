@@ -2,23 +2,36 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Sewa extends Model
 {
+    /** @use HasFactory<Factory<static>> */
     use HasFactory;
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(RentalPayment::class)->latest('id');
+    }
+
     protected $fillable = [
+        'points_processed_at', 'member_id', 'confirmed_at', 'completed_at', 'paid_at', 'recognized_at',
+        'point_rule_snapshot', 'rental_subtotal', 'voucher_discount', 'point_discount',
+        'refunded_rental', 'requested_voucher', 'loyalty_eligible', 'paid_amount',
         'kode_sewa',
         'nama_penyewa',
         'alamat',
         'no_wa',
         'instagram',
         'jaminan',
+        'payment_method',
         'tgl_sewa',
         'jam_sewa',
         'tgl_kembali',
@@ -26,6 +39,8 @@ class Sewa extends Model
         'durasi_sewa',
         'cabang',
         'total_harga',
+        'late_fee',
+        'late_fee_hours',
         'status',
         'tgl_diambil',
         'jam_diambil',
@@ -37,6 +52,9 @@ class Sewa extends Model
     ];
 
     protected $casts = [
+        'late_fee' => 'integer', 'late_fee_hours' => 'integer',
+        'points_processed_at' => 'datetime', 'confirmed_at' => 'datetime', 'completed_at' => 'datetime', 'paid_at' => 'datetime',
+        'recognized_at' => 'datetime', 'point_rule_snapshot' => 'array', 'loyalty_eligible' => 'boolean',
         'tgl_sewa' => 'date',
         'tgl_kembali' => 'date',
         'tgl_diambil' => 'date',
@@ -44,22 +62,71 @@ class Sewa extends Model
         'tgl_selesai_cuci' => 'date',
     ];
 
+    /** @return BelongsTo<User, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'member_id');
+    }
+
+    /** @return HasOne<PointRedemption, $this> */
+    public function redemption(): HasOne
+    {
+        return $this->hasOne(PointRedemption::class);
+    }
+
+    public function getNetRentalAttribute(): int
+    {
+        return max(0, (int) $this->total_harga - (int) $this->refunded_rental);
+    }
+
+    /** @return array{hours: int, amount: int, hourly_rate: float} */
+    public function calculateLateFee(\DateTimeInterface|string $returnedAt): array
+    {
+        $deadline = $this->getScheduledReturnDatetime();
+        $returned = Carbon::parse($returnedAt);
+        // Only complete hours count; 59m59s is still within the grace period.
+        $hours = $deadline ? (int) floor(max(0, $returned->getTimestamp() - $deadline->getTimestamp()) / 3600) : 0;
+        $base = max(0, (int) $this->total_harga - (int) $this->late_fee);
+
+        return [
+            'hours' => $hours,
+            // Round once after multiplication so fractional rupiah do not accumulate.
+            'amount' => (int) round($base * $hours / 24),
+            'hourly_rate' => $base / 24,
+        ];
+    }
+
+    /** @return array{hours: int, amount: int, hourly_rate: float} */
+    public function getLateFeeInfo(): array
+    {
+        $rate = max(0, (int) $this->total_harga - (int) $this->late_fee) / 24;
+        if ($this->tgl_dikembalikan) {
+            return ['hours' => (int) $this->late_fee_hours, 'amount' => (int) $this->late_fee, 'hourly_rate' => $rate];
+        }
+
+        return $this->status === 'active'
+            ? $this->calculateLateFee(now())
+            : ['hours' => 0, 'amount' => 0, 'hourly_rate' => $rate];
+    }
+
     /**
      * Check if this completed rental is still in washing buffer for a specific target date.
      */
-    public function isInWashingBuffer($targetDate = null): bool
+    public function isInWashingBuffer(\DateTimeInterface|string|null $targetDate = null): bool
     {
-        if ($this->status !== 'completed' || $this->status_cuci !== 'proses_cuci' || !$this->tgl_selesai_cuci) {
+        if ($this->status !== 'completed' || $this->status_cuci !== 'proses_cuci' || ! $this->tgl_selesai_cuci) {
             return false;
         }
 
         $target = $targetDate ? Carbon::parse($targetDate)->startOfDay() : Carbon::today();
+
         return $this->tgl_selesai_cuci->gt($target);
     }
 
     /**
      * Get the items for the rental booking.
      */
+    /** @return HasMany<SewaItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(SewaItem::class);
@@ -68,11 +135,12 @@ class Sewa extends Model
     /**
      * Get the products rented in this booking.
      */
+    /** @return BelongsToMany<Product, $this> */
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'sewa_items')
-                    ->withPivot('qty', 'harga_unit')
-                    ->withTimestamps();
+            ->withPivot('qty', 'harga_unit', 'normal_price', 'discount_bps', 'damaged_qty', 'inspection_qty', 'return_notes')
+            ->withTimestamps();
     }
 
     /**
@@ -80,9 +148,9 @@ class Sewa extends Model
      */
     public function getScheduledPickupDatetime(): ?Carbon
     {
-        if (!$this->tgl_sewa) return null;
         $jam = $this->jam_sewa ?: '12:00';
-        return Carbon::parse($this->tgl_sewa->format('Y-m-d') . ' ' . $jam);
+
+        return Carbon::parse($this->tgl_sewa->format('Y-m-d').' '.$jam);
     }
 
     /**
@@ -90,9 +158,9 @@ class Sewa extends Model
      */
     public function getScheduledReturnDatetime(): ?Carbon
     {
-        if (!$this->tgl_kembali) return null;
         $jam = $this->jam_kembali ?: '12:00';
-        return Carbon::parse($this->tgl_kembali->format('Y-m-d') . ' ' . $jam);
+
+        return Carbon::parse($this->tgl_kembali->format('Y-m-d').' '.$jam);
     }
 
     /**
@@ -102,8 +170,10 @@ class Sewa extends Model
     {
         if ($this->tgl_diambil) {
             $jam = $this->jam_diambil ?: '12:00';
-            return Carbon::parse($this->tgl_diambil->format('Y-m-d') . ' ' . $jam);
+
+            return Carbon::parse($this->tgl_diambil->format('Y-m-d').' '.$jam);
         }
+
         return $this->getScheduledPickupDatetime();
     }
 
@@ -116,6 +186,7 @@ class Sewa extends Model
 
         if ($this->tgl_diambil) {
             $actualPickup = $this->getActualPickupDatetime();
+
             return $actualPickup ? (clone $actualPickup)->addDays($durasi) : null;
         }
 
@@ -127,14 +198,18 @@ class Sewa extends Model
      */
     public function getActualReturnDatetime(): ?Carbon
     {
-        if (!$this->tgl_dikembalikan) return null;
+        if (! $this->tgl_dikembalikan) {
+            return null;
+        }
         $jam = $this->jam_dikembalikan ?: '12:00';
-        return Carbon::parse($this->tgl_dikembalikan->format('Y-m-d') . ' ' . $jam);
+
+        return Carbon::parse($this->tgl_dikembalikan->format('Y-m-d').' '.$jam);
     }
 
     /**
      * Calculate lateness status and hours late.
      */
+    /** @return array{is_late: bool, type: string, hours: int, text: string} */
     public function getLatenessInfo(): array
     {
         $now = Carbon::now();
@@ -145,6 +220,7 @@ class Sewa extends Model
             if ($scheduledPickup && $now->greaterThan($scheduledPickup)) {
                 $minutesLate = $scheduledPickup->diffInMinutes($now);
                 $hoursLate = (int) ceil($minutesLate / 60);
+
                 return [
                     'is_late' => true,
                     'type' => 'pickup',
@@ -154,33 +230,22 @@ class Sewa extends Model
             }
         }
 
-        // Case 2: Active rental but past effective return deadline (24h * durasi_sewa from pickup time)
-        if ($this->status === 'active') {
-            $effectiveReturn = $this->getEffectiveReturnDatetime();
-            if ($effectiveReturn && $now->greaterThan($effectiveReturn)) {
-                $minutesLate = $effectiveReturn->diffInMinutes($now);
-                $hoursLate = (int) ceil($minutesLate / 60);
-                return [
-                    'is_late' => true,
-                    'type' => 'return',
-                    'hours' => $hoursLate,
-                    'text' => "Telat Pengembalian ({$hoursLate} Jam)",
-                ];
-            }
-        }
+        // Match the scheduled deadline used for late fees and show elapsed time accurately.
+        if (in_array($this->status, ['active', 'completed']) || ($this->status === 'cancelled' && $this->tgl_diambil)) {
+            $deadline = $this->getScheduledReturnDatetime();
+            $returnedAt = $this->getActualReturnDatetime();
+            $end = $returnedAt ?? ($this->status !== 'completed' ? $now : null);
+            if ($deadline && $end && $end->greaterThan($deadline)) {
+                $minutesLate = (int) floor($deadline->diffInSeconds($end) / 60);
+                $hoursLate = intdiv($minutesLate, 60);
+                $minutes = $minutesLate % 60;
+                $duration = $hoursLate > 0 ? "{$hoursLate} jam".($minutes > 0 ? " {$minutes} menit" : '') : ($minutes > 0 ? "{$minutes} menit" : 'kurang dari 1 menit');
 
-        // Case 3: Completed rental that was returned after effective return deadline
-        if ($this->status === 'completed') {
-            $effectiveReturn = $this->getEffectiveReturnDatetime();
-            $actualReturn = $this->getActualReturnDatetime();
-            if ($effectiveReturn && $actualReturn && $actualReturn->greaterThan($effectiveReturn)) {
-                $minutesLate = $effectiveReturn->diffInMinutes($actualReturn);
-                $hoursLate = (int) ceil($minutesLate / 60);
                 return [
                     'is_late' => true,
-                    'type' => 'completed_late',
+                    'type' => $returnedAt ? 'completed_late' : 'return',
                     'hours' => $hoursLate,
-                    'text' => "Selesai (Telat {$hoursLate} Jam)",
+                    'text' => "Telat pengembalian · {$duration}",
                 ];
             }
         }

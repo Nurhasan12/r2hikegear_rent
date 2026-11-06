@@ -11,7 +11,7 @@
     <meta name="description"
         content="{{ $metaDescription ?? 'R2HikeGear: Rental Perlengkapan Outdoor Terpercaya. Siap menemani setiap petualanganmu mendaki Argopuro, Ijen, dan gunung lainnya.' }}">
     <meta name="keywords" content="rental outdoor, sewa alat gunung, rental tenda, R2HikeGear, sewaperalatan muncak">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="{{ $metaRobots ?? 'index, follow' }}">
     <link rel="canonical" href="{{ url()->current() }}">
 
     <!-- Facebook / Open Graph Meta Tags -->
@@ -38,9 +38,8 @@
         rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    @vite(['resources/css/app.css', 'resources/js/navigation.js'])
+    @livewireStyles
     <script id="tailwind-config">
         try {
             tailwind.config = {
@@ -293,141 +292,33 @@
             transition-delay: 400ms;
         }
     </style>
+    @include('partials.program-style')
 </head>
 
-<body class="bg-background text-on-surface font-body-md overflow-x-hidden selection:bg-accent-tan/30">
+<body class="bg-background text-on-surface font-body-md overflow-x-hidden selection:bg-accent-tan/30" data-navigation-user="{{ auth()->id() ?? 'guest' }}">
 
     @php
         $activeHoliday = $activeHoliday ?? \App\Models\StoreHoliday::getActiveHoliday();
     @endphp
 
     @if ($activeHoliday)
-        <div x-data="{ showHolidayNotice: true, showHolidayModal: true }">
-            <!-- 1. POPUP ANNOUNCEMENT MODAL (With X close button) -->
-            <div x-show="showHolidayModal"
-                x-transition:enter="transition ease-out duration-300"
-                x-transition:enter-start="opacity-0 scale-95"
-                x-transition:enter-end="opacity-100 scale-100"
-                x-transition:leave="transition ease-in duration-200"
-                x-transition:leave-start="opacity-100 scale-100"
-                x-transition:leave-end="opacity-0 scale-95"
-                class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
-                style="display: none;">
-                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative border border-amber-200 text-neutral-800 space-y-4">
-                    <!-- Close button X -->
-                    <button @click="showHolidayModal = false" class="absolute top-4 right-4 p-1.5 text-neutral-400 hover:text-neutral-800 rounded-full hover:bg-neutral-100 transition-colors" aria-label="Tutup">
-                        <span class="material-symbols-outlined text-xl">close</span>
-                    </button>
-
-                    <div class="flex items-center gap-3">
-                        <div class="p-3 bg-amber-100 rounded-xl text-amber-700 flex items-center justify-center shrink-0">
-                            <span class="material-symbols-outlined text-2xl">event_busy</span>
-                        </div>
-                        <div>
-                            <span class="text-[10px] font-bold text-amber-700 uppercase tracking-widest block">Pengumuman Operasional</span>
-                            <h3 class="text-base font-bold text-neutral-900 leading-snug">Toko Sedang Libur / Tutup</h3>
-                        </div>
-                    </div>
-
-                    <div class="bg-amber-50/80 p-3.5 rounded-xl border border-amber-200/80 space-y-1.5 text-xs text-neutral-700">
-                        <p class="font-medium text-amber-950">
-                            <strong>Periode Libur Toko:</strong><br>
-                            <span class="text-sm font-bold text-amber-700">{{ $activeHoliday->tgl_mulai->format('d M Y') }}</span> s/d <span class="text-sm font-bold text-amber-700">{{ $activeHoliday->tgl_selesai->format('d M Y') }}</span>
-                        </p>
-                        @if ($activeHoliday->keterangan)
-                            <p class="text-neutral-600"><strong>Keterangan:</strong> {{ $activeHoliday->keterangan }}</p>
-                        @endif
-                    </div>
-
-                    <p class="text-xs text-neutral-500 leading-relaxed">
-                        Layanan pengambilan dan pengembalian sewa libur sementara pada periode di atas. Anda dapat kembali melakukan pemesanan untuk tanggal di luar jadwal libur.
-                    </p>
-
-                    <button @click="showHolidayModal = false" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer">
-                        Saya Mengerti
-                    </button>
-                </div>
-            </div>
-
-            <!-- 2. STICKY BANNER POSITIONED BELOW NAVBAR (top-20 z-40) WITH CLOSE BUTTON X -->
-            <div x-show="showHolidayNotice"
-                x-transition:enter="transition ease-out duration-300"
-                x-transition:enter-start="opacity-0 -translate-y-2"
-                x-transition:enter-end="opacity-100 translate-y-0"
-                class="fixed top-20 left-0 right-0 z-40 bg-gradient-to-r from-amber-700 via-amber-600 to-amber-700 text-white shadow-lg border-b border-amber-500/40 backdrop-blur-md">
-                <div class="max-w-container-max mx-auto px-3.5 py-2 flex items-center justify-between gap-2.5">
-                    <!-- Left: Icon & Text content -->
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-7 h-7 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center text-amber-200 shrink-0 border border-white/20">
-                            <span class="material-symbols-outlined text-base animate-pulse">event_busy</span>
-                        </div>
-                        <div class="min-w-0 text-left">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-bold text-[10px] md:text-xs tracking-wide text-white uppercase bg-amber-800/60 px-1.5 py-0.5 rounded border border-amber-500/30 shrink-0">TOKO LIBUR</span>
-                                <span class="text-xs md:text-sm font-bold text-amber-100 font-mono">
-                                    {{ $activeHoliday->tgl_mulai->format('d M') }} – {{ $activeHoliday->tgl_selesai->format('d M Y') }}
-                                </span>
-                            </div>
-                            <p class="text-[10px] md:text-xs text-amber-100/90 truncate font-normal leading-tight mt-0.5">
-                                @if ($activeHoliday->keterangan)
-                                    <span class="font-semibold">{{ $activeHoliday->keterangan }}</span> •
-                                @endif
-                                Pengambilan &amp; pengembalian sewa libur sementara.
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Right: Close X Button -->
-                    <button @click="showHolidayNotice = false"
-                        class="w-6 h-6 rounded-full bg-black/20 hover:bg-black/40 text-white/90 hover:text-white flex items-center justify-center transition-colors shrink-0 border border-white/15"
-                        title="Tutup Pemberitahuan">
-                        <span class="material-symbols-outlined text-sm">close</span>
-                    </button>
-                </div>
-            </div>
-        </div>
+        @include('partials.holiday-notice', ['holiday' => $activeHoliday])
     @endif
 
     @include('layouts.landing.navbar')
+    @include('partials.member-impersonation')
 
     <main>
         @yield('content')
     </main>
 
+    @unless(request()->routeIs('testimonials.*'))
+        @include('partials.public-testimonials')
+    @endunless
     @include('layouts.landing.footer')
 
 
-    <script>
-        window.addEventListener('scroll', () => {
-            const nav = document.getElementById('main-nav');
-            if (window.scrollY > 100) {
-                nav.classList.add('scrolled-nav');
-                nav.classList.remove('glass-nav');
-            } else {
-                nav.classList.remove('scrolled-nav');
-                nav.classList.add('glass-nav');
-            }
-        });
-
-        // Intersection Observer for scroll reveal animations
-        document.addEventListener('DOMContentLoaded', () => {
-            const reveals = document.querySelectorAll('.reveal, .reveal-scale');
-
-            const revealObserver = new IntersectionObserver((entries, observer) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('active');
-                        observer.unobserve(entry.target);
-                    }
-                });
-            }, {
-                threshold: 0.05,
-                rootMargin: '0px 0px -50px 0px'
-            });
-
-            reveals.forEach(el => revealObserver.observe(el));
-        });
-    </script>
+    @livewireScriptConfig
 </body>
 
 </html>

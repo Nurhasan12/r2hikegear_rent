@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Katalog;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -24,12 +26,12 @@ class DatabaseSeeder extends Seeder
 
         // Seed Catalogs
         $katalogs = [
-            'Tenda' => \App\Models\Katalog::create(['nama' => 'Tenda']),
-            'Tas Carrier' => \App\Models\Katalog::create(['nama' => 'Tas Carrier']),
-            'Sleeping Bag' => \App\Models\Katalog::create(['nama' => 'Sleeping Bag']),
-            'Alat Masak' => \App\Models\Katalog::create(['nama' => 'Alat Masak']),
-            'Aksesoris' => \App\Models\Katalog::create(['nama' => 'Aksesoris']),
-            'Pakaian Outdoor' => \App\Models\Katalog::create(['nama' => 'Pakaian Outdoor']),
+            'Tenda' => Katalog::create(['nama' => 'Tenda']),
+            'Tas Carrier' => Katalog::create(['nama' => 'Tas Carrier']),
+            'Sleeping Bag' => Katalog::create(['nama' => 'Sleeping Bag']),
+            'Alat Masak' => Katalog::create(['nama' => 'Alat Masak']),
+            'Aksesoris' => Katalog::create(['nama' => 'Aksesoris']),
+            'Pakaian Outdoor' => Katalog::create(['nama' => 'Pakaian Outdoor']),
         ];
 
         // Seed Products
@@ -113,11 +115,11 @@ class DatabaseSeeder extends Seeder
                 'harga_sewa' => 30000,
                 'status' => 'Tersedia',
                 'image' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuDVhOdSyz11ErGckdp-PueC9_XFPNAzeKlS0CZKSCO9Dn8ELomiRyu49Wa2CpsCTJfz6pIlp6gNOQEIu0VZrKqD4nHSmqZaLO_Zq5ws01cfuQI8aSbJ_5ttZlvyE-LKv2CM23i1f5mg4ao6Ru8-xFizqtsWweXHsZEwsGqMu523I8br7hnYbIe5-VNi4mpdidENU2zFwD58M_Z4gSqA31z8R3Pg4WeN8cgH3WHrbyQBl6mXr5FlFr3I',
-            ]
+            ],
         ];
 
         foreach ($products as $prod) {
-            \App\Models\Product::create($prod);
+            Product::create($prod);
         }
     }
 }

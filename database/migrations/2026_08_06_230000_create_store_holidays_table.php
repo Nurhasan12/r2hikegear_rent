@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Some existing installations created this structure before recording migrations.
+        if (Schema::hasTable('store_holidays')) {
+            return;
+        }
+
         Schema::create('store_holidays', function (Blueprint $table) {
             $table->id();
             $table->boolean('is_active')->default(false);

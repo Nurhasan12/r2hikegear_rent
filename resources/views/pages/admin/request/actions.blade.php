@@ -1,0 +1,1 @@
+<div class="rq-actions"><button type="button" class="cat-action" @click="showEdit(item)" :aria-label="'Edit pengajuan ' + item.kode_sewa" title="Edit pengajuan"><span class="material-symbols-outlined">edit</span></button><button type="button" class="rq-detail-button" @click="showDetails(item)"><span class="material-symbols-outlined">visibility</span>Detail</button></div>

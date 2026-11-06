@@ -1,58 +1,54 @@
-<!-- Side Navigation -->
-<aside
-    class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-container-lowest border-r border-outline-variant flex flex-col transition-transform duration-300 ease-in-out transform md:relative md:translate-x-0"
-    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'">
-    <div class="p-6 md:p-8 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <img alt="R2HikeGear" class="h-8 w-auto" src="{{ asset('r2logo.PNG') }}" />
-            {{-- <div class="flex flex-col">
-                <span class="font-bold text-lg text-primary leading-tight">Admin</span>
-            </div> --}}
-        </div>
-        <button @click="sidebarOpen = false"
-            class="md:hidden p-1.5 hover:bg-surface-container-low rounded-lg text-on-surface-variant flex items-center justify-center"
-            aria-label="Close Sidebar">
-            <span class="material-symbols-outlined text-xl">close</span>
+@php
+    $sidebarGroups = [
+        ['label' => 'Ringkasan', 'items' => [
+            ['route' => 'dashboard', 'match' => 'dashboard', 'icon' => 'dashboard', 'label' => 'Dashboard Overview'],
+        ]],
+        ['label' => 'Operasional Sewa', 'items' => [
+            ['route' => 'admin.katalog', 'match' => 'admin.katalog*', 'icon' => 'inventory_2', 'label' => 'Katalog Produk'],
+            ['route' => 'admin.request', 'match' => 'admin.request*', 'icon' => 'assignment', 'label' => 'Permintaan Sewa'],
+            ['route' => 'admin.penyewa', 'match' => ['admin.penyewa*', 'admin.rentals.*'], 'icon' => 'person', 'label' => 'Penyewa'],
+            ['route' => 'admin.reports.stock', 'match' => 'admin.reports.*', 'icon' => 'inventory', 'label' => 'Reservasi & Barang Keluar'],
+            ['route' => 'admin.testimonials', 'match' => 'admin.testimonials*', 'icon' => 'reviews', 'label' => 'Testimoni'],
+        ]],
+        ['label' => 'Keuangan', 'items' => [
+            ['route' => 'admin.keuangan', 'match' => 'admin.keuangan*', 'icon' => 'account_balance_wallet', 'label' => 'Keuangan & Kas'],
+        ]],
+        ['label' => 'Program Member', 'items' => [
+            ['route' => 'admin.members.index', 'match' => 'admin.members.*', 'icon' => 'group', 'label' => 'Member'],
+            ['route' => 'admin.leaderboard', 'match' => 'admin.leaderboard', 'icon' => 'leaderboard', 'label' => 'Leaderboard Member'],
+            ['route' => 'admin.vouchers', 'match' => 'admin.vouchers*', 'icon' => 'confirmation_number', 'label' => 'Voucher Member'],
+            ['route' => 'admin.point-rules', 'match' => 'admin.point-rules*', 'icon' => 'tune', 'label' => 'Aturan Poin'],
+        ]],
+    ];
+@endphp
+<aside id="admin-sidebar" x-data="adminLayout" class="admin-sidebar bg-surface-container-lowest border-r border-outline-variant flex flex-col"
+    :inert="!sidebarOpen" :aria-hidden="!sidebarOpen">
+    <div class="px-5 py-6 flex items-center justify-between gap-3 shrink-0">
+        <a href="{{ route('dashboard') }}" wire:navigate.preserve-scroll aria-label="Dashboard R2HikeGear"><img alt="R2HikeGear" class="h-8 w-auto" src="{{ asset('r2logo.PNG') }}" /></a>
+        <button type="button" @click="sidebarOpen = false" class="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant inline-flex" aria-label="Tutup sidebar" aria-controls="admin-sidebar" :aria-expanded="sidebarOpen">
+            <span class="material-symbols-outlined text-xl">left_panel_close</span>
         </button>
     </div>
-    <nav class="flex-1 px-4 space-y-1">
-        <a class="flex items-center gap-3 rounded px-4 py-3 group transition-all {{ request()->routeIs('dashboard') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"
-            href="{{ route('dashboard') }}">
-            <span class="material-symbols-outlined">dashboard</span>
-            <span class="font-medium text-sm">Dashboard Overview</span>
-        </a>
-        <a class="flex items-center gap-3 rounded px-4 py-3 group transition-all {{ request()->routeIs('admin.katalog') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"
-            href="{{ route('admin.katalog') }}">
-            <span class="material-symbols-outlined group-hover:text-primary">inventory_2</span>
-            <span class="text-sm">Katalog Produk</span>
-        </a>
-        <a class="flex items-center gap-3 rounded px-4 py-3 group transition-all {{ request()->routeIs('admin.request') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"
-            href="{{ route('admin.request') }}">
-            <span class="material-symbols-outlined group-hover:text-primary">history</span>
-            <span class="text-sm">Permintaan Sewa</span>
-        </a>
-        <a class="flex items-center gap-3 rounded px-4 py-3 group transition-all {{ request()->routeIs('admin.penyewa') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"
-            href="{{ route('admin.penyewa') }}">
-            <span class="material-symbols-outlined group-hover:text-primary">person</span>
-            <span class="text-sm">Penyewa</span>
-        </a>
-        <a class="flex items-center gap-3 rounded px-4 py-3 group transition-all {{ request()->routeIs('admin.keuangan') ? 'active-nav' : 'text-on-surface-variant hover:bg-surface-container-low' }}"
-            href="{{ route('admin.keuangan') }}">
-            <span class="material-symbols-outlined group-hover:text-primary">account_balance_wallet</span>
-            <span class="text-sm">Keuangan &amp; Kas</span>
-        </a>
-        {{-- <a class="flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-low px-4 py-3 rounded transition-all group"
-            href="#">
-            <span class="material-symbols-outlined group-hover:text-primary">account_balance_wallet</span>
-            <span class="text-sm">Finance &amp; Invoices</span>
-        </a>
-        <a class="flex items-center gap-3 text-on-surface-variant hover:bg-surface-container-low px-4 py-3 rounded transition-all group"
-            href="#">
-            <span class="material-symbols-outlined group-hover:text-primary">bar_chart</span>
-            <span class="text-sm">Analytic Reports</span>
-        </a> --}}
+    <nav class="flex-1 min-h-0 px-3 pb-4 space-y-4 overflow-y-auto" aria-label="Menu admin">
+        @foreach($sidebarGroups as $group)
+            <section x-data="sidebarGroup('{{ $loop->index }}')">
+                <button type="button" @click="toggle()" :aria-expanded="expanded" aria-controls="sidebar-group-{{ $loop->index }}" class="flex w-full items-center justify-between px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant hover:text-primary">
+                    <span>{{ $group['label'] }}</span>
+                    <span class="material-symbols-outlined text-base transition-transform" :class="{ '-rotate-90': !expanded }">expand_more</span>
+                </button>
+                <div id="sidebar-group-{{ $loop->index }}" x-show="expanded" class="space-y-1">
+                    @foreach($group['items'] as $item)
+                        <a href="{{ route($item['route']) }}" wire:navigate.preserve-scroll wire:current="active-nav shadow-sm"
+                            class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors text-on-surface-variant hover:bg-surface-container-low">
+                            <span class="material-symbols-outlined text-xl shrink-0">{{ $item['icon'] }}</span>
+                            <span class="text-xs font-medium leading-5">{{ $item['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endforeach
     </nav>
-    <div class="p-4 mt-auto space-y-2"> @auth
+    <div class="p-4 mt-auto space-y-2 shrink-0"> @auth
             <div class="bg-surface-container-low rounded-xl p-4 flex items-center gap-3">
                 <img alt="{{ auth()->user()->name }}"
                     class="w-10 h-10 rounded-full border border-outline-variant object-cover"

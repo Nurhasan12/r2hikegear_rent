@@ -1,82 +1,19 @@
-<!-- MODAL SERAH TERIMA (AKTIFKAN SEWA) -->
-<div x-show="openActivateModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden"
-    x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0"
-    x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150"
-    x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" style="display: none;">
-
-    <div class="absolute inset-0 bg-neutral-900/40 backdrop-blur-sm" @click="openActivateModal = false"></div>
-
-    <div class="relative bg-white w-full max-w-sm rounded-xl shadow-xl border border-neutral-100 p-6 z-10"
-        x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-        x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-        x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
-
-        <form :action="activateActionUrl" method="POST" class="flex flex-col gap-4"
-            @submit="
-          let inputNama = $el.querySelector('[name=\'nama_pengambil\']');
-          let inputTgl = $el.querySelector('[name=\'tgl_diambil\']');
-          
-          let namaPengambil = inputNama ? inputNama.value.trim() : '';
-          let tglDiambil = inputTgl ? inputTgl.value : '';
-
-          if (namaPengambil && tglDiambil) {
-              let namaPelanggan = detailSewa.nama_penyewa || 'Pelanggan';
-              let kodeSewa = rentalId;
-              let tglkmb = detailSewa.tgl_kembali;
-              
-              let pesanText = `Halo kak ${namaPelanggan},\n\n` +
-                              `Pesanan sewa Anda dengan Kode: *${kodeSewa}* telah resmi *AKTIF*.\n` +
-                              `Barang telah diambil oleh: *${namaPengambil}*\n` +
-                              `Pada tanggal: ${tglDiambil}.\n\n` +
-                              `Pengembalian Barang pada tanggal: *${tglkmb}*\n` +
-                              `Jangan sampai terlambat ya! 😊\n\n` +
-                              `Terima kasih telah menggunakan layanan kami!`;
-
-              let urlWa = 'https://wa.me/62' + detailSewa.no_wa + '?text=' + encodeURIComponent(pesanText);
-              window.open(urlWa, '_blank');
-          }
-      ">
-            @csrf
-            <div>
-                <h3 class="text-sm font-semibold text-neutral-900">Serah Terima (Aktifkan Sewa)</h3>
-                <p class="text-xs text-neutral-400 mt-1">Masukkan tanggal pengambilan barang untuk kode sewa <span
-                        class="font-mono text-neutral-700 font-medium" x-text="rentalId"></span></p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-                <div>
-                    <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Tanggal Ambil Aktual</label>
-                    <input type="date" name="tgl_diambil" :value="pickupDate" required
-                        class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
-                </div>
-                <div>
-                    <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Jam Ambil Aktual</label>
-                    <input type="time" name="jam_diambil" value="{{ date('H:i') }}" required
-                        class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[11px] font-medium text-neutral-400 mb-1.5">Nama
-                    Penerima/Pengambil</label>
-                <input type="text" name="nama_pengambil" required
-                    placeholder="Nama orang yang mengambil barang"
-                    class="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs text-neutral-800 focus:outline-none focus:border-neutral-400 focus:ring-0 transition-all" />
-            </div>
-
-            <div class="flex gap-2 justify-end pt-2">
-                <button @click="openActivateModal = false" type="button"
-                    class="px-3 py-1.5 border border-neutral-200 hover:bg-neutral-50 text-xs font-medium text-neutral-600 rounded-lg transition-colors">
-                    Batal
-                </button>
-                <button type="submit"
-                    class="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium rounded-lg transition-all active:scale-[0.98]">
-                    Aktifkan Sewa
-                </button>
-            </div>
-        </form>
+<template x-if="operationSewa">
+    <div class="cat-modal" x-show="openActivateModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="rental-pickup-title">
+        <div class="cat-modal-backdrop" @click="openActivateModal = false"></div>
+        <section class="cat-modal-panel cat-modal-small">
+            <header class="cat-modal-head"><div><p class="ov-eyebrow" style="margin:0 0 5px">SIAP MEMULAI PERJALANAN</p><h2 id="rental-pickup-title">Serah terima peralatan</h2><p x-text="operationSewa.kode_sewa"></p></div><button type="button" class="cat-close" @click="openActivateModal = false" aria-label="Tutup form pengambilan"><span class="material-symbols-outlined">close</span></button></header>
+            <form :action="operationSewa.activate_url" method="POST" @submit="submitRental($event,'pickup')" style="display:flex;flex-direction:column;min-height:0;overflow:hidden">
+                @csrf
+                <div class="cat-modal-scroll"><div class="rq-detail-summary"><div><h3 class="rq-name" style="max-width:none" x-text="operationSewa.nama_penyewa"></h3><p class="ov-caption" x-text="operationSewa.cabang + ' · ' + operationSewa.units + ' unit peralatan'"></p></div><span class="ov-icon"><span class="material-symbols-outlined">handshake</span></span></div><div class="cat-form-grid"><label class="cat-field">Tanggal ambil aktual<input class="cat-input" type="date" name="tgl_diambil" x-model="pickupForm.date" max="{{ today()->toDateString() }}" required></label><label class="cat-field">Jam ambil aktual<input class="cat-input" type="time" name="jam_diambil" x-model="pickupForm.time" required></label><label class="cat-field cat-full">Nama penerima / pengambil<input class="cat-input" type="text" name="nama_pengambil" x-model="pickupForm.name" maxlength="255" placeholder="Nama orang yang mengambil barang" required></label></div>@include('pages.admin.partials.stage-payment', [
+    'requiredSettlement' => false,
+    'remainingExpression' => 'this.operationSewa.remaining_amount',
+    'paidExpression' => 'operationSewa.paid_amount',
+    'keyExpression' => 'operationSewa.payment_key',
+])
+<p class="rq-inline-note">Stok dan ketersediaan diperiksa saat barang diserahkan. Status sewa menjadi aktif setelah disimpan.</p><label class="cat-toggle" style="margin-top:18px"><input type="checkbox" x-model="notifyWhatsapp">Buka draft WhatsApp saat diproses</label></div>
+                <footer class="cat-modal-foot"><button type="button" class="ov-button" @click="openActivateModal = false">Batal</button><button class="ov-button ov-button-primary" :disabled="submitting"><span class="material-symbols-outlined">check</span>Catat pengambilan</button></footer>
+            </form>
+        </section>
     </div>
-</div>
+</template>

@@ -1,10 +1,19 @@
 <?php
 
-use App\Models\User;
 use App\Models\Katalog;
 use App\Models\Product;
 use App\Models\Sewa;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
+
+beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-11-06 14:00:00', 'Asia/Jakarta'));
+});
+
+afterEach(function () {
+    $this->travelBack();
+});
 
 test('case 1: normal return on due date enters washing buffer and becomes ready H+1', function () {
     $user = User::factory()->create();
@@ -19,7 +28,7 @@ test('case 1: normal return on due date enters washing buffer and becomes ready 
         'stock_cuci' => 0,
         'stock_perbaikan' => 0,
         'harga_sewa' => 50000,
-        'status' => 'Habis'
+        'status' => 'Habis',
     ]);
 
     $today = Carbon::today()->toDateString();
@@ -44,12 +53,16 @@ test('case 1: normal return on due date enters washing buffer and becomes ready 
     $this->post(route('admin.penyewa.return', $sewa->id), [
         'tgl_dikembalikan' => $today,
         'mode_cuci' => 'auto',
-    ]);
+        'payment_option' => 'full', 'payment_method' => 'cash', 'payment_key' => (string) Str::uuid(),
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
     $sewa->refresh();
     $product->refresh();
 
     expect($sewa->status)->toBe('completed');
+    expect($sewa->paid_at)->not->toBeNull();
+    expect((int) $sewa->paid_amount)->toBe((int) $sewa->total_harga);
+    expect($sewa->payments()->count())->toBe(1);
     expect($sewa->status_cuci)->toBe('proses_cuci');
     expect($sewa->isInWashingBuffer())->toBeTrue();
     expect($sewa->tgl_selesai_cuci->toDateString())->toBe(Carbon::today()->addDay()->toDateString());
@@ -76,7 +89,7 @@ test('case 2: overdue return still buffers for washing H+1 from today instead of
         'stock_cuci' => 0,
         'stock_perbaikan' => 0,
         'harga_sewa' => 30000,
-        'status' => 'Habis'
+        'status' => 'Habis',
     ]);
 
     $today = Carbon::today()->toDateString();
@@ -109,7 +122,8 @@ test('case 2: overdue return still buffers for washing H+1 from today instead of
     $this->post(route('admin.penyewa.return', $sewa->id), [
         'tgl_dikembalikan' => $yesterday, // Backdated / overdue input
         'mode_cuci' => 'auto',
-    ]);
+        'payment_option' => 'full', 'payment_method' => 'cash', 'payment_key' => (string) Str::uuid(),
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
     $sewa->refresh();
     $product->refresh();
@@ -140,7 +154,7 @@ test('case 3: direct ready option skips washing and makes stock ready immediatel
         'stock_cuci' => 0,
         'stock_perbaikan' => 0,
         'harga_sewa' => 10000,
-        'status' => 'Habis'
+        'status' => 'Habis',
     ]);
 
     $today = Carbon::today()->toDateString();
@@ -164,12 +178,16 @@ test('case 3: direct ready option skips washing and makes stock ready immediatel
     $this->post(route('admin.penyewa.return', $sewa->id), [
         'tgl_dikembalikan' => $today,
         'mode_cuci' => 'direct_ready',
-    ]);
+        'payment_option' => 'full', 'payment_method' => 'qris', 'payment_key' => (string) Str::uuid(),
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
     $sewa->refresh();
     $product->refresh();
 
     expect($sewa->status)->toBe('completed');
+    expect($sewa->paid_at)->not->toBeNull();
+    expect((int) $sewa->paid_amount)->toBe((int) $sewa->total_harga);
+    expect($sewa->payments()->count())->toBe(1);
     expect($sewa->status_cuci)->toBe('selesai_cuci');
     expect($sewa->isInWashingBuffer())->toBeFalse();
     expect($product->stock_tersedia)->toBe(1);
@@ -189,7 +207,7 @@ test('case 4: finish washing early manually releases item from washing to ready 
         'stock_cuci' => 0,
         'stock_perbaikan' => 0,
         'harga_sewa' => 20000,
-        'status' => 'Habis'
+        'status' => 'Habis',
     ]);
 
     $today = Carbon::today()->toDateString();
