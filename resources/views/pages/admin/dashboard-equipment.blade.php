@@ -3,14 +3,14 @@
         <div class="px-6 py-4 border-b border-outline-variant/30 flex justify-between items-center bg-surface-container-low">
             <div>
                 <h3 class="font-bold text-base text-primary">Ringkasan Pemakaian Alat Bulan Ini</h3>
-                <p class="text-xs text-on-surface-variant">Statistik pemakaian peralatan hiking bulan {{ \Carbon\Carbon::now()->translatedFormat('F Y') }} (hanya menampilkan alat yang pernah disewa bulan ini)</p>
+                <p class="text-xs text-on-surface-variant">Statistik pemakaian peralatan hiking periode {{ $periodLabel }} (hanya menampilkan alat yang pernah disewa periode ini)</p>
             </div>
             <span class="text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded">
                 Total: {{ count($equipmentUsageSummary) }} Produk
             </span>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse min-w-[750px]">
+            <table x-admin-pagination class="w-full text-left border-collapse min-w-[750px]">
                 <thead>
                     <tr class="bg-surface-container/40 border-b border-outline-variant/20">
                         <th class="px-6 py-3 text-xs font-bold uppercase tracking-wider text-on-surface-variant">Peralatan</th>
@@ -61,7 +61,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-6 py-8 text-center text-xs text-on-surface-variant font-medium">
-                                Belum ada peralatan yang disewa pada bulan {{ \Carbon\Carbon::now()->translatedFormat('F Y') }}.
+                                Belum ada peralatan yang disewa pada periode {{ $periodLabel }}.
                             </td>
                         </tr>
                     @endforelse

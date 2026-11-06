@@ -1,5 +1,45 @@
-<!-- Wrapper Form untuk memproses sewa ke database dan mengarah ke WA -->
-<form id="form-sewa" action="{{ route('sewa.store') }}" method="POST" class="w-full">
+@include('pages.landing.checkout-style')
+@php
+    $checkoutConfig = [
+        'active' => $member?->member_status === 'active',
+        'guestVoucher' => !$member,
+        'guestPhone' => old('no_wa', $member?->phone ? substr($member->phone, 2) : ''),
+        'voucherCheckUrl' => route('sewa.check-voucher'),
+        'balance' => (int) ($member?->point_units ?? 0),
+        'mode' =>
+            $member?->member_status === 'active'
+                ? old('loyalty_option', old('voucher_code') ? 'voucher' : 'none')
+                : 'none',
+        'redeemPoints' => old('redeem_points', ''),
+        'voucherCode' => old('voucher_code', ''),
+        'rentalSubtotal' =>
+            $totalHargaSewaPerHari *
+            max(1, (int) \Carbon\Carbon::parse($startDate)->diffInDays(\Carbon\Carbon::parse($endDate))),
+        'rule' => [
+            'minimum' => (int) ($pointRule?->redeem_min_units ?? 0),
+            'step' => (int) ($pointRule?->redeem_step_units ?? 1),
+            'value' => (int) ($pointRule?->redeem_value ?? 1),
+            'rupiah' => (int) ($pointRule?->earn_rupiah ?? 1),
+            'earn' => (int) ($pointRule?->earn_units ?? 0),
+        ],
+        'vouchers' => $memberVouchers
+            ->map(
+                fn($voucher) => [
+                    'code' => $voucher->code,
+                    'type' => $voucher->type,
+                    'value' => (int) $voucher->value,
+                    'minimum' => (int) $voucher->min_rental,
+                    'maximum' => $voucher->max_discount === null ? null : (int) $voucher->max_discount,
+                    'remaining' => max(0, $voucher->quota - $voucher->total_uses_count),
+                    'used' => (int) $voucher->member_uses_count,
+                    'limit' => (int) $voucher->per_member_limit,
+                ],
+            )
+            ->values(),
+    ];
+@endphp
+<form id="form-sewa" action="{{ route('sewa.store') }}" method="POST" class="w-full rental-checkout" x-data="rentalCheckout(@js($checkoutConfig))"
+    @rental-total="rentalSubtotal = $event.detail.subtotal" @submit="submitCheckout($event)">
     @csrf
     <!-- JSON list item yang dipilih -->
     <input type="hidden" name="items"
@@ -29,12 +69,18 @@
             </div>
         @endif
 
-        @if(auth()->user()?->role === 'member')
-        <div class="program mb-6"><div class="program-card"><p>Pesanan terhubung ke akun member <strong>{{ auth()->user()->name }}</strong>.</p><label class="mt-3">Kode voucher (opsional)<input name="voucher_code" maxlength="50" value="{{ old('voucher_code') }}" placeholder="Masukkan kode voucher"></label><p class="muted">Voucher diperiksa saat konfirmasi. Poin dapat diajukan dari dashboard member setelah pengajuan tersimpan. Voucher dan poin tidak digunakan bersamaan.</p></div></div>
+        @if ($member)
+            <div class="checkout-account"><span>Pesanan terhubung ke akun <strong>{{ $member->name }}</strong> ·
+                    {{ $member->member_status === 'active' ? 'Member aktif' : 'Member nonaktif' }}</span><a
+                    href="{{ route('member.dashboard') }}">Lihat akun & poin ↗</a></div>
         @else
-        <p class="mb-6 text-sm"><a class="underline" href="{{ route('member.login') }}">Masuk member sebelum memesan</a> untuk menghubungkan transaksi dan mengumpulkan poin.</p>
+            <div class="checkout-account"><span>Sudah jadi member? login untuk menghubungkan pesanan dan mengumpulkan
+                    poin
+                    serta menggunakan voucher.</span><a href="{{ route('member.login') }}">Masuk sebagai member ↗</a>
+            </div>
         @endif
-        <p class="text-xs mb-4">Harga pengajuan diperiksa kembali saat konfirmasi admin. Harga transaksi terkonfirmasi tetap tersimpan.</p>
+        <p class="text-xs mb-4">Harga pengajuan diperiksa kembali saat konfirmasi admin. Harga transaksi terkonfirmasi
+            tetap tersimpan.</p>
         <!-- Susunan Kolom -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-stack-lg items-start">
 
@@ -51,7 +97,8 @@
                             <label
                                 class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Nama
                                 Lengkap</label>
-                            <input id="input-nama" name="nama_penyewa" value="{{ old('nama_penyewa', auth()->user()?->name) }}"
+                            <input id="input-nama" name="nama_penyewa"
+                                value="{{ old('nama_penyewa', auth()->user()?->name) }}"
                                 class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
                                 placeholder="Masukkan nama sesuai identitas" type="text" required />
                         </div>
@@ -71,7 +118,8 @@
                                 <div class="flex">
                                     <span
                                         class="bg-surface-variant px-3 py-2.5 md:py-3 text-sm text-on-surface-variant border-b border-outline-variant">+62</span>
-                                    <input id="input-wa" name="no_wa" value="{{ old('no_wa', auth()->user()?->phone ? substr(auth()->user()->phone, 2) : '') }}"
+                                    <input id="input-wa" name="no_wa" x-model="guestPhone"
+                                        value="{{ old('no_wa', auth()->user()?->phone ? substr(auth()->user()->phone, 2) : '') }}"
                                         class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
                                         placeholder="8123456789" type="tel" required />
                                 </div>
@@ -90,46 +138,25 @@
                             </div>
                         </div>
 
-                        <!-- Dokumen Jaminan -->
-                        <div class="pt-2">
-                            <label
-                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-2">Dokumen
-                                Jaminan</label>
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-4">
-                                <label
-                                    class="relative flex items-center justify-center p-3 md:p-4 alpine-card cursor-pointer group hover:bg-primary-container/10 transition-all has-[:checked]:border-primary has-[:checked]:bg-primary-container/10">
-                                    <input class="absolute opacity-0" name="jaminan" type="radio" value="KTP"
-                                        {{ old('jaminan', 'KTP') === 'KTP' ? 'checked' : '' }} />
-                                    <span class="font-label-caps text-xs md:text-label-caps">KTP</span>
-                                </label>
-                                <label
-                                    class="relative flex items-center justify-center p-3 md:p-4 alpine-card cursor-pointer group hover:bg-primary-container/10 transition-all has-[:checked]:border-primary has-[:checked]:bg-primary-container/10">
-                                    <input class="absolute opacity-0" name="jaminan" type="radio" value="SIM"
-                                        {{ old('jaminan') === 'SIM' ? 'checked' : '' }} />
-                                    <span class="font-label-caps text-xs md:text-label-caps">SIM</span>
-                                </label>
-                                <label
-                                    class="relative flex items-center justify-center p-3 md:p-4 alpine-card cursor-pointer group hover:bg-primary-container/10 transition-all has-[:checked]:border-primary has-[:checked]:bg-primary-container/10">
-                                    <input class="absolute opacity-0" name="jaminan" type="radio"
-                                        value="Kartu Mahasiswa"
-                                        {{ old('jaminan') === 'Kartu Mahasiswa' ? 'checked' : '' }} />
-                                    <span
-                                        class="font-label-caps text-[11px] md:text-label-caps text-center whitespace-nowrap">Kartu
-                                        MHS</span>
-                                </label>
-                                <label
-                                    class="relative flex items-center justify-center p-3 md:p-4 alpine-card cursor-pointer group hover:bg-primary-container/10 transition-all has-[:checked]:border-primary has-[:checked]:bg-primary-container/10">
-                                    <input class="absolute opacity-0" name="jaminan" type="radio"
-                                        value="Kartu Pelajar"
-                                        {{ old('jaminan') === 'Kartu Pelajar' ? 'checked' : '' }} />
-                                    <span
-                                        class="font-label-caps text-[11px] md:text-label-caps text-center whitespace-nowrap">K.
-                                        Pelajar</span>
-                                </label>
+                        <fieldset class="pt-2">
+                            <legend class="block text-xs text-on-surface-variant mb-3">Dokumen jaminan</legend>
+                            <div class="checkout-choice-grid">
+                                @foreach (['KTP', 'SIM', 'Kartu Mahasiswa', 'Kartu Pelajar'] as $document)
+                                    <label class="checkout-choice" for="jaminan-{{ $loop->index }}">
+                                        <input class="checkout-radio" id="jaminan-{{ $loop->index }}" name="jaminan"
+                                            type="radio" value="{{ $document }}" @checked(old('jaminan', 'KTP') === $document)
+                                            required>
+                                        <span>{{ $document }}</span>
+                                    </label>
+                                @endforeach
                             </div>
-                        </div>
+                        </fieldset>
                     </div>
                 </div>
+
+                @include('pages.landing.checkout-benefits')
+                @include('pages.landing.checkout-guest-voucher')
+                @include('pages.landing.checkout-payment')
 
                 <!-- Form Durasi & Cabang -->
                 <div class="alpine-card p-4 md:p-gutter">
@@ -140,17 +167,17 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
                         <div>
                             <label
-                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Tanggal &amp; Jam Pengambilan</label>
+                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Tanggal
+                                &amp; Jam Pengambilan</label>
                             <div class="grid grid-cols-3 gap-2">
                                 <div class="col-span-2 relative">
                                     <input id="input-tgl-sewa" name="tgl_sewa"
-                                        value="{{ old('tgl_sewa', request('start_date')) }}"
+                                        value="{{ old('tgl_sewa', $startDate) }}"
                                         class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
                                         type="date" required />
                                 </div>
                                 <div>
-                                    <input id="input-jam-sewa" name="jam_sewa"
-                                        value="{{ old('jam_sewa', '12:00') }}"
+                                    <input id="input-jam-sewa" name="jam_sewa" value="{{ old('jam_sewa', '12:00') }}"
                                         class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
                                         type="time" required />
                                 </div>
@@ -158,11 +185,12 @@
                         </div>
                         <div>
                             <label
-                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Tanggal &amp; Jam Pengembalian</label>
+                                class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1">Tanggal
+                                &amp; Jam Pengembalian</label>
                             <div class="grid grid-cols-3 gap-2">
                                 <div class="col-span-2 relative">
                                     <input id="input-tgl-kembali" name="tgl_kembali"
-                                        value="{{ old('tgl_kembali', request('end_date')) }}"
+                                        value="{{ old('tgl_kembali', $endDate) }}"
                                         class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 text-sm focus:border-primary transition-all"
                                         type="date" required />
                                 </div>
@@ -176,26 +204,51 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 pt-4 border-t border-outline-variant/30">
+                    <div class="mt-4 pt-4 border-t border-outline-variant/30" x-data="{
+                        start: @js(old('tgl_sewa', $startDate)),
+                        end: @js(old('tgl_kembali', $endDate)),
+                        holidayStart: @js($activeHoliday?->tgl_mulai?->format('Y-m-d')),
+                        holidayEnd: @js($activeHoliday?->tgl_selesai?->format('Y-m-d')),
+                        reopensAt: @js($activeHoliday?->tgl_selesai?->copy()->addDay()->startOfDay()->toIso8601String()),
+                        now: Date.now(),
+                        timer: null,
+                        init() { this.timer = setInterval(() => this.now = Date.now(), 1000); },
+                        destroy() { clearInterval(this.timer); },
+                        branches: @js($activeHoliday?->closedBranches() ?? []),
+                        selected: @js(old('cabang', '')),
+                        get closed() { return this.holidayStart && this.now < Date.parse(this.reopensAt) && this.start && this.end && this.start <= this.holidayEnd && this.end >= this.holidayStart ? this.branches : []; }
+                    }"
+                        @change.window="if ($event.target.name === 'tgl_sewa') start = $event.target.value; if ($event.target.name === 'tgl_kembali') end = $event.target.value"
+                        x-effect="if (closed.includes(selected)) selected = ''">
                         <label for="lokasi-cabang"
                             class="block font-label-caps text-[9px] md:text-[10px] uppercase text-on-surface-variant mb-1.5">
                             Cabang Pengambilan Barang
                         </label>
                         <div class="relative">
-                            <select id="lokasi-cabang" name="cabang" required
+                            <select id="lokasi-cabang" name="cabang" required x-model="selected"
+                                aria-describedby="branch-holiday-notice"
                                 class="w-full bg-surface-container-low border-b border-outline-variant p-2.5 md:p-3 pr-10 text-sm text-neutral-800 appearance-none focus:outline-none focus:border-primary transition-all cursor-pointer">
                                 <option value="" disabled {{ old('cabang') === null ? 'selected' : '' }}>Pilih
                                     lokasi cabang...</option>
-                                <option value="Situbondo" {{ old('cabang') === 'Situbondo' ? 'selected' : '' }}>Cabang
-                                    Situbondo</option>
-                                <option value="Bondowoso" {{ old('cabang') === 'Bondowoso' ? 'selected' : '' }}>Cabang
-                                    Bondowoso</option>
+                                @foreach (\App\Models\StoreHoliday::BRANCHES as $branch)
+                                    <option value="{{ $branch }}"
+                                        :disabled="closed.includes(@js($branch))"
+                                        x-text="'Cabang {{ $branch }}' + (closed.includes(@js($branch)) ? ' — Cabang tutup' : '')">
+                                        Cabang {{ $branch }}</option>
+                                @endforeach
                             </select>
                             <span
                                 class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant pointer-events-none">
                                 keyboard_arrow_down
                             </span>
                         </div>
+                        <p id="branch-holiday-notice" x-show="closed.length" x-cloak
+                            class="mt-2 text-xs text-amber-700" role="status"
+                            x-text="'Cabang ' + closed.join(' & ') + ' tutup pada tanggal sewa yang dipilih. ' + (closed.length === 2 ? 'Silakan pilih tanggal lain.' : 'Silakan pilih cabang lainnya atau ubah tanggal sewa.')">
+                        </p>
+                        @error('cabang')
+                            <p class="mt-2 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
             </section>
@@ -264,14 +317,44 @@
                         </div>
                         <div
                             class="flex justify-between text-base md:text-headline-md font-bold text-primary pt-2 border-t border-dashed border-outline-variant/40">
-                            <span>Total Biaya</span>
+                            <span>Nilai sewa</span>
                             <span id="display-total">Rp
                                 {{ number_format($totalHargaSewaPerHari, 0, ',', '.') }}</span>
                         </div>
                     </div>
 
+                    @unless ($member)
+                        <div class="checkout-loyalty-summary" x-show="verifiedVoucher" x-cloak>
+                            <div><span>Potongan voucher <strong x-text="verifiedVoucher?.code"></strong></span><strong
+                                    class="checkout-estimate" x-text="'− ' + money(voucherDiscount)"></strong></div>
+                            <div><strong>Total setelah voucher</strong><strong x-text="money(estimatedTotal)"></strong>
+                            </div>
+                            <p class="checkout-caption" x-text="voucherMessage"></p>
+                        </div>
+                    @endunless
+
+                    @if ($member?->member_status === 'active')
+                        <div class="checkout-loyalty-summary" x-show="mode !== 'none'" x-cloak>
+                            <div x-show="usesVoucher"><span>Estimasi potongan voucher</span><strong
+                                    class="checkout-estimate" x-text="'− ' + money(voucherDiscount)"></strong></div>
+                            <div x-show="usesPoints"><span>Estimasi potongan poin</span><strong
+                                    class="checkout-estimate"
+                                    x-text="'− ' + money(pointIssue ? 0 : pointDiscount)"></strong></div>
+                            <div><span>Estimasi setelah potongan</span><strong x-text="money(estimatedTotal)"></strong>
+                            </div>
+                            <p class="checkout-caption">Estimasi mengikuti pilihanmu. Harga pengajuan di atas belum
+                                dipotong; nilai akhir ditetapkan setelah pemeriksaan dan persetujuan admin.</p>
+                        </div>
+                        <div class="checkout-earned"><span class="material-symbols-outlined"
+                                style="font-size:15px;vertical-align:middle">stars</span> Potensi mendapatkan <strong
+                                x-text="points(estimatedPoints) + ' poin'"></strong><br><small>Masuk setelah sewa
+                                selesai dan lunas. Penghitungan mengikuti nilai sewa bersih serta aturan saat
+                                dikonfirmasi.</small></div>
+                    @endif
+
                     <!-- Button Utama -->
                     <button type="submit" {{ count($selectedProducts) > 0 ? '' : 'disabled' }}
+                        :disabled="@js(count($selectedProducts) === 0) || (usesPoints && !!pointIssue) || checkingVoucher"
                         class="w-full mt-5 bg-primary text-on-primary py-3.5 md:py-4 px-6 font-button text-xs md:text-button uppercase tracking-widest flex items-center justify-center gap-3 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                         <span class="material-symbols-outlined text-sm md:text-base">forum</span>
                         Ajukan Sewa &amp; Konfirmasi WA
@@ -417,6 +500,7 @@
         // Kalkulasi subtotal harian dari seluruh item berdasarkan kuantitas terbaru
         const dailyTotal = selectedItems.reduce((acc, curr) => acc + (curr.harga_sewa * curr.qty), 0);
         displaySubtotal.textContent = `Rp ` + dailyTotal.toLocaleString('id-ID');
+        let rentalSubtotal = dailyTotal;
 
         // Hitung selisih hari (durasi sewa)
         if (tglSewaVal && tglKembaliVal) {
@@ -439,13 +523,21 @@
             // Kalkulasi total biaya keseluruhan (Harga Per Hari x Durasi)
             if (durasi > 0) {
                 const totalCost = dailyTotal * durasi;
+                rentalSubtotal = totalCost;
                 displayTotal.textContent = `Rp ` + totalCost.toLocaleString('id-ID');
             } else {
                 displayTotal.textContent = `-`;
+                rentalSubtotal = 0;
             }
         } else {
             displayTotal.textContent = `Rp ` + dailyTotal.toLocaleString('id-ID');
         }
+
+        document.getElementById('form-sewa')?.dispatchEvent(new CustomEvent('rental-total', {
+            detail: {
+                subtotal: rentalSubtotal
+            }
+        }));
 
         // Selalu sinkronkan perubahan data terbaru ke input hidden "items" agar data form akurat saat submit
         const itemsHiddenInput = document.querySelector('input[name="items"]');

@@ -21,7 +21,8 @@
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
         rel="stylesheet" />
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/navigation.js'])
+    @livewireStyles
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -131,7 +132,9 @@
             background-color: #705532;
             color: #ffffff;
         }
-        .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: 256px; flex-shrink: 0; transform: translateX(-100%); }
+        [x-persist^="admin-sidebar-"] { display: contents; }
+        .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: 256px; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; flex-shrink: 0; transform: translateX(-100%); }
+        .admin-sidebar > nav { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
         html[data-admin-sidebar="open"] .admin-sidebar { transform: translateX(0); }
         @media (min-width: 768px) {
             .admin-sidebar { position: relative; margin-left: -256px; }
@@ -140,35 +143,21 @@
         @media (prefers-reduced-motion: reduce) { .admin-sidebar { transition: none; } }
     </style>
     @include('partials.program-style')
+    @include('partials.admin-mobile-heading-style')
 </head>
 
-<body class="bg-surface text-on-surface">
-    <div class="flex h-screen overflow-hidden" x-data="{
-            sidebarOpen: document.documentElement.dataset.adminSidebar === 'open',
-            desktop: window.innerWidth >= 768,
-            init() {
-                this.$watch('sidebarOpen', (open) => {
-                    document.documentElement.dataset.adminSidebar = open ? 'open' : 'closed';
-                    if (this.desktop) { try { localStorage.setItem('admin-sidebar-open', String(open)); } catch (e) {} }
-                });
-            },
-            resizeSidebar() {
-                const desktop = window.innerWidth >= 768;
-                if (desktop === this.desktop) return;
-                this.desktop = desktop;
-                let open = desktop;
-                try { if (desktop) open = localStorage.getItem('admin-sidebar-open') !== 'false'; } catch (e) {}
-                this.sidebarOpen = open;
-            }
-        }" @resize.window.debounce.150ms="resizeSidebar()" @keydown.escape.window="sidebarOpen = false">
+<body class="bg-surface text-on-surface" data-navigation-user="{{ auth()->id() }}">
+    <div class="flex h-screen overflow-hidden" x-data="adminLayout" @resize.window.debounce.150ms="resizeSidebar()" @keydown.escape.window="sidebarOpen = false">
         <!-- Mobile Sidebar Backdrop Overlay -->
         <div x-show="sidebarOpen && !desktop" x-transition:opacity @click="sidebarOpen = false"
             class="fixed inset-0 bg-black/40 z-40 md:hidden" style="display: none;"></div>
 
         {{-- side bar --}}
-        @include('layouts.admin.sidebar')
+        @persist('admin-sidebar-'.auth()->id())
+            @include('layouts.admin.sidebar')
+        @endpersist
         <!-- Main Content -->
-        <main class="flex-1 min-w-0 overflow-y-auto scrollbar-hide flex flex-col">
+        <main data-page-scroll wire:navigate:scroll class="flex-1 min-w-0 overflow-y-auto scrollbar-hide flex flex-col">
 
             @if(request()->routeIs('admin.members.*','admin.leaderboard','admin.vouchers*','admin.point-rules*','admin.rentals.*','admin.reports.*') && !request()->routeIs('admin.members.index','admin.members.show','admin.leaderboard','admin.vouchers','admin.point-rules','admin.reports.stock'))
             <div class="flex items-center gap-3 p-4 border-b border-outline-variant bg-white"><button type="button" @click="sidebarOpen = !sidebarOpen" aria-label="Buka atau tutup sidebar" aria-controls="admin-sidebar" :aria-expanded="sidebarOpen"><span class="material-symbols-outlined">menu</span></button><span class="text-sm font-semibold">R2HikeGear Admin</span></div>
@@ -180,24 +169,7 @@
             @include('layouts.admin.footer')
         </main>
     </div>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script>
-        // Minimal micro-interactions for a professional feel
-        document.querySelectorAll('a, button').forEach(el => {
-            el.addEventListener('mousedown', () => {
-                el.style.opacity = '0.7';
-                el.style.transform = 'scale(0.99)';
-            });
-            el.addEventListener('mouseup', () => {
-                el.style.opacity = '1';
-                el.style.transform = 'scale(1)';
-            });
-            el.addEventListener('mouseleave', () => {
-                el.style.opacity = '1';
-                el.style.transform = 'scale(1)';
-            });
-        });
-    </script>
+    @livewireScriptConfig
 </body>
 
 </html>

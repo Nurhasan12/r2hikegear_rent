@@ -1,88 +1,168 @@
+@php
+    $loginTab = old('login_tab', request('tab', 'admin')) === 'member' ? 'member' : 'admin';
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('Log in') }}</title>
-
+    <title>Masuk · R2Hikegear</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    @include('pages.auth.login-style')
 </head>
 
-<body class="antialiased bg-zinc-50 dark:bg-zinc-950">
+<body class="login-page">
+    <main class="login-shell" id="login-shell" data-active-tab="{{ $loginTab }}">
+        <a href="{{ route('home') }}" class="login-back"><span
+                class="material-symbols-outlined">arrow_back</span>Kembali ke beranda</a>
+        <section class="login-card">
+            <header class="login-header">
+                <a href="{{ route('home') }}"><img src="{{ asset('logo.PNG') }}" alt="R2Hikegear" width="64"
+                        height="64"></a>
+                <p class="login-eyebrow">R2HIKEGEAR · TEMAN PETUALANGANMU</p>
+                <h1>Selamat datang kembali.</h1>
+                <p>Pilih akunmu untuk melanjutkan.</p>
+            </header>
 
-    <div class="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6">
-        <div
-            class="w-full max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col gap-6">
-
-            <div class="flex flex-col items-center text-center gap-3">
-                <img src="{{ asset('logo.PNG') }}" alt="Logo" class="h-12 w-auto object-contain" />
-
-                <div class="space-y-0.5">
-                    <h1 class="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">
-                        {{ __('Log in to your account') }}
-                    </h1>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                        {{ __('Enter your email and password below to log in') }}
-                    </p>
-                </div>
+            <div class="login-tabs" role="tablist" aria-label="Jenis akun">
+                @foreach (['member' => ['person', 'Member'], 'admin' => ['admin_panel_settings', 'Admin']] as $key => [$icon, $label])
+                    <a href="{{ route('login', ['tab' => $key]) }}" role="tab" id="{{ $key }}-tab"
+                        data-login-tab="{{ $key }}" aria-controls="{{ $key }}-panel"
+                        aria-selected="{{ $loginTab === $key ? 'true' : 'false' }}"
+                        tabindex="{{ $loginTab === $key ? '0' : '-1' }}"
+                        class="{{ $loginTab === $key ? 'is-active' : '' }}">
+                        <span class="material-symbols-outlined">{{ $icon }}</span>Login {{ $label }}
+                    </a>
+                @endforeach
             </div>
 
-            <x-auth-session-status class="text-center text-xs text-red-500" :status="session('status')" />
+            <x-auth-session-status class="login-message" :status="session('status')" />
+            @if ($errors->any())
+                <div class="login-error" role="alert" data-login-error-tab="{{ $loginTab }}">
+                    {{ $errors->first() }}</div>
+            @endif
 
-            <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-4">
-                @csrf
-
-                <flux:input name="email" :label="__('Email address')" :value="old('email')" type="email" required
-                    autofocus autocomplete="email" placeholder="email@example.com" class="text-xs" />
-
-                <div class="flex flex-col gap-1.5">
-                    <label class="text-xs font-medium text-zinc-800 dark:text-zinc-300">{{ __('Password') }}</label>
-                    <div class="relative">
-                        <input id="password-field" name="password" type="password" required
-                            autocomplete="current-password" placeholder="••••••••"
-                            class="w-full pl-3 pr-10 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500 shadow-sm transition-all" />
-
-                        <button type="button" id="toggle-password"
-                            class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 flex items-center justify-center transition-colors h-5 w-5">
-                            <span class="material-symbols-outlined text-lg" id="eye-icon">visibility</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="pt-2">
-                    <flux:button variant="primary" type="submit"
-                        class="w-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 rounded-xl py-2 text-xs font-semibold"
-                        data-test="login-button">
-                        {{ __('Log in') }}
-                    </flux:button>
-                </div>
-            </form>
-        </div>
-    </div>
-
+            @foreach (['member', 'admin'] as $account)
+                <section id="{{ $account }}-panel" role="tabpanel" aria-labelledby="{{ $account }}-tab"
+                    data-login-panel="{{ $account }}" @if ($loginTab !== $account) hidden @endif>
+                    <p class="login-intro">
+                        {{ $account === 'member' ? 'Lihat transaksi, kumpulkan poin, dan nikmati voucher member.' : 'Kelola penyewaan, peralatan, dan operasional toko.' }}
+                    </p>
+                    <form method="POST" action="{{ route($account === 'member' ? 'member.login' : 'login.store') }}"
+                        class="login-form">
+                        @csrf
+                        <input type="hidden" name="login_tab" value="{{ $account }}">
+                        @if ($account === 'member')
+                            <label for="member-phone">Nomor WhatsApp
+                                <input id="member-phone" type="tel" name="phone" value="{{ old('phone') }}"
+                                    autocomplete="tel" placeholder="08xxxxxxxxxx" required>
+                            </label>
+                        @else
+                            <label for="admin-email">Email admin
+                                <input id="admin-email" type="email" name="email" value="{{ old('email') }}"
+                                    autocomplete="username" placeholder="admin@email.com" required>
+                            </label>
+                        @endif
+                        <div>
+                            <label for="{{ $account }}-password">Kata sandi</label>
+                            <div class="login-password">
+                                <input id="{{ $account }}-password" name="password" type="password"
+                                    autocomplete="current-password" placeholder="Masukkan kata sandi" required>
+                                <button type="button" data-toggle-password="{{ $account }}-password"
+                                    aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                    <span class="material-symbols-outlined">visibility</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="login-options">
+                            <label class="login-remember"><input type="checkbox" name="remember" value="1"
+                                    @checked(old('remember'))>Ingat saya</label>
+                            {{-- <a href="{{ route('password.request') }}">Lupa kata sandi?</a> --}}
+                        </div>
+                        <button type="submit" class="login-submit"
+                            @if ($account === 'admin') data-test="login-button" @endif>Masuk
+                            {{ $account === 'member' ? 'Member' : 'Admin' }}<span
+                                class="material-symbols-outlined">arrow_forward</span></button>
+                    </form>
+                    @if ($account === 'member')
+                        <p class="login-register">Belum punya akun? <a href="{{ route('member.register') }}">Daftar
+                                member</a></p>
+                    @endif
+                </section>
+            @endforeach
+        </section>
+        <p class="login-footnote">Peralatan siap. Petualangan dimulai.</p>
+    </main>
     @livewireScripts
-
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const passwordField = document.getElementById('password-field');
-            const toggleButton = document.getElementById('toggle-password');
-            const eyeIcon = document.getElementById('eye-icon');
+        (() => {
+            const root = document.getElementById('login-shell');
+            if (!root || root.dataset.tabsReady) return;
+            root.dataset.tabsReady = 'true';
+            const tabs = Array.from(root.querySelectorAll('[data-login-tab]'));
+            const panels = root.querySelectorAll('[data-login-panel]');
+            const error = root.querySelector('[data-login-error-tab]');
 
-            toggleButton.addEventListener('click', function() {
-                if (passwordField.type === 'password') {
-                    passwordField.type = 'text';
-                    eyeIcon.textContent = 'visibility_off';
-                } else {
-                    passwordField.type = 'password';
-                    eyeIcon.textContent = 'visibility';
+            function selectTab(value, updateUrl = true) {
+                if (!tabs.some(tab => tab.dataset.loginTab === value)) return;
+                root.dataset.activeTab = value;
+                tabs.forEach(tab => {
+                    const active = tab.dataset.loginTab === value;
+                    tab.classList.toggle('is-active', active);
+                    tab.setAttribute('aria-selected', String(active));
+                    tab.tabIndex = active ? 0 : -1;
+                });
+                panels.forEach(panel => {
+                    panel.hidden = panel.dataset.loginPanel !== value;
+                });
+                if (error) error.hidden = error.dataset.loginErrorTab !== value;
+                if (updateUrl) {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('tab', value);
+                    window.history.replaceState(window.history.state, '', url);
                 }
+            }
+
+            tabs.forEach((tab, index) => {
+                tab.addEventListener('click', event => {
+                    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    selectTab(tab.dataset.loginTab);
+                });
+                tab.addEventListener('keydown', event => {
+                    let target;
+                    if (event.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
+                    if (event.key === 'ArrowLeft') target = tabs[(index - 1 + tabs.length) % tabs
+                        .length];
+                    if (event.key === 'Home') target = tabs[0];
+                    if (event.key === 'End') target = tabs[tabs.length - 1];
+                    if (event.key === ' ') target = tab;
+                    if (!target) return;
+                    event.preventDefault();
+                    selectTab(target.dataset.loginTab);
+                    target.focus();
+                });
             });
-        });
+
+            root.querySelectorAll('[data-toggle-password]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const input = document.getElementById(button.dataset.togglePassword);
+                    const visible = input.type === 'password';
+                    input.type = visible ? 'text' : 'password';
+                    button.setAttribute('aria-pressed', String(visible));
+                    button.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' :
+                        'Tampilkan kata sandi');
+                    button.querySelector('span').textContent = visible ? 'visibility_off' :
+                    'visibility';
+                });
+            });
+            selectTab(root.dataset.activeTab, false);
+        })();
     </script>
 </body>
 

@@ -17,4 +17,4 @@
         @endforelse
     </tbody>
 </table></div>
-<div class="mt-4">{{ $ledgers->withQueryString()->appends(['tab' => 'points'])->links() }}</div>
+<div class="mt-4">{{ $ledgers->withQueryString()->appends(['tab' => 'points'])->links('pagination.navigate') }}</div>

@@ -9,6 +9,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Voucher extends Model
 {
     protected $guarded = ['id'];
+    protected $attributes = ['audience' => 'members'];
+
+    public function getAudienceLabelAttribute(): string
+    {
+        return match ($this->audience) {
+            'general' => 'Umum — semua orang',
+            'members' => 'Semua member',
+            'personal' => 'Member tertentu',
+            default => 'Penerima belum ditentukan',
+        };
+    }
 
     protected $casts = ['active' => 'boolean', 'starts_on' => 'date', 'ends_on' => 'date'];
 

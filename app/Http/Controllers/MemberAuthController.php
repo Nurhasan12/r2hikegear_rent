@@ -16,9 +16,9 @@ use Illuminate\Validation\ValidationException;
 
 class MemberAuthController extends Controller
 {
-    public function loginForm(): View
+    public function loginForm(): RedirectResponse
     {
-        return view('pages.member.auth', ['register' => false]);
+        return redirect()->route('login', ['tab' => 'member']);
     }
 
     public function registerForm(): View
@@ -47,10 +47,14 @@ class MemberAuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        if (is_string($request->input('instagram'))) {
+            $request->merge(['instagram' => ltrim(trim($request->input('instagram')), '@')]);
+        }
         $request->validate([
             'name' => 'required|string|max:255', 'phone' => 'required|string|max:30',
+            'instagram' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', Password::defaults()],
         ]);
         $phone = PhoneNumber::normalize($request->string('phone')->toString());
         $request->merge(['phone' => $phone, 'email' => strtolower($request->input('email'))]);
@@ -58,7 +62,7 @@ class MemberAuthController extends Controller
         $user = BusinessTransaction::run(function () use ($request) {
             $request->validate(['phone' => 'unique:users,phone', 'email' => 'unique:users,email']);
 
-            $member = User::create($request->only('name', 'phone', 'email', 'password'));
+            $member = User::create($request->only('name', 'phone', 'instagram', 'email', 'password'));
             app(LoyaltyService::class)->welcome($member);
 
             return $member;

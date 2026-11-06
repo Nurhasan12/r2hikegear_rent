@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RentalStageRequest;
 use App\Models\Product;
 use App\Models\Sewa;
 use App\Services\BusinessTransaction;
@@ -64,35 +65,20 @@ class PenyewaController extends Controller
     /**
      * Activate a booking request when items are physically picked up.
      */
-    public function activateRental(Request $request, Sewa $sewa): RedirectResponse
+    public function activateRental(RentalStageRequest $request, Sewa $sewa): RedirectResponse
     {
-        $request->validate([
-            'tgl_diambil' => 'required|date|before_or_equal:today',
-            'jam_diambil' => 'nullable|date_format:H:i',
-            'nama_pengambil' => 'required|string|max:255',
-        ]);
-
-        app(RentalService::class)->activate($sewa, $request->all(), $request->user());
+        app(RentalService::class)->activate($sewa, $request->validated(), $request->user());
         Product::syncStockTersediaForToday();
 
         return redirect()->back()->with('success', 'Serah terima tercatat.');
     }
 
-    public function returnRental(Request $request, Sewa $sewa): RedirectResponse
+    public function returnRental(RentalStageRequest $request, Sewa $sewa): RedirectResponse
     {
-        $request->validate([
-            'tgl_dikembalikan' => 'required|date|before_or_equal:today',
-            'jam_dikembalikan' => 'nullable|date_format:H:i',
-            'mode_cuci' => 'nullable|in:auto,direct_ready',
-            'conditions' => 'nullable|array',
-            'conditions.*.damaged_qty' => 'nullable|integer|min:0',
-            'conditions.*.inspection_qty' => 'nullable|integer|min:0',
-            'conditions.*.notes' => 'nullable|string|max:1000',
-        ]);
-        app(RentalService::class)->returnRental($sewa, $request->all(), $request->user());
+        app(RentalService::class)->returnRental($sewa, $request->validated(), $request->user());
         Product::syncStockTersediaForToday();
 
-        return redirect()->back()->with('success', 'Pengembalian dan kondisi barang tercatat.');
+        return redirect()->back()->with('success', 'Pengembalian, kondisi barang, dan pelunasan tercatat.');
     }
 
     /**

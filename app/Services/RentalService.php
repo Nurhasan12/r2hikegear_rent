@@ -8,6 +8,7 @@ use App\Models\Sewa;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\PhoneNumber;
+use App\Support\PointAmount;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,6 +26,14 @@ class RentalService
     public function create(array $data, array $items, ?User $member): array
     {
         return BusinessTransaction::run(function () use ($data, $items, $member) {
+            $requestedPoints = isset($data['redeem_points']) && $data['redeem_points'] !== ''
+                ? PointAmount::units((string) $data['redeem_points']) : null;
+            if ($requestedPoints !== null && $requestedPoints <= 0) {
+                throw ValidationException::withMessages(['redeem_points' => 'Jumlah poin yang diajukan harus lebih dari 0.']);
+            }
+            if ($requestedPoints !== null && (! $member || $member->member_status !== 'active')) {
+                throw ValidationException::withMessages(['loyalty_option' => 'Masuk sebagai member aktif untuk menggunakan poin.']);
+            }
             $grouped = [];
             if (! array_is_list($items) || count($items) < 1 || count($items) > 100) {
                 throw ValidationException::withMessages(['items' => 'Pilih 1–100 jenis produk.']);
@@ -62,6 +71,7 @@ class RentalService
                 ...collect($data)->only(['nama_penyewa', 'alamat', 'instagram', 'jaminan', 'tgl_sewa', 'jam_sewa', 'tgl_kembali', 'jam_kembali', 'cabang'])->all(),
                 'kode_sewa' => 'REN-'.strtoupper(Str::random(10)),
                 'no_wa' => substr($phone, 2), 'member_id' => $member?->id,
+                'payment_method' => $data['payment_method'] ?? 'cash',
                 'durasi_sewa' => $duration, 'total_harga' => $total, 'rental_subtotal' => $total,
                 'status' => 'pending', 'loyalty_eligible' => true,
                 'requested_voucher' => ! empty($data['voucher_code']) ? strtoupper(trim($data['voucher_code'])) : null,
@@ -75,19 +85,21 @@ class RentalService
                 ]);
             }
             if ($sewa->requested_voucher) {
-                // Validation and quota reservation happen again on confirmation.
                 if (! $member) {
-                    throw ValidationException::withMessages(['voucher' => 'Login member untuk memakai voucher.']);
+                    $this->loyalty->applyVoucher($sewa);
                 }
+            }
+            if ($requestedPoints !== null) {
+                $sewa->setRelation('redemption', $this->loyalty->requestRedemption($sewa, $member, $requestedPoints));
             }
 
             return [$sewa, $validated];
         });
     }
 
-    public function confirm(Sewa $sewa): void
+    public function confirm(Sewa $sewa, array $data = [], ?User $admin = null): void
     {
-        BusinessTransaction::run(function () use ($sewa) {
+        BusinessTransaction::run(function () use ($sewa, $data, $admin) {
             $sewa->refresh();
             if ($sewa->status === 'booking') {
                 return;
@@ -121,6 +133,7 @@ class RentalService
             ]);
             $this->loyalty->applyVoucher($sewa);
             $sewa->update(['status' => 'booking', 'confirmed_at' => now()]);
+            $this->collectStagePayment($sewa, $data, $admin, 'confirmation');
         });
     }
 
@@ -144,6 +157,7 @@ class RentalService
                 'status' => 'active', 'tgl_diambil' => $pickupDate,
                 'jam_diambil' => $data['jam_diambil'] ?? date('H:i'), 'nama_pengambil' => $data['nama_pengambil'],
             ]);
+            $this->collectStagePayment($sewa, $data, $admin, 'pickup');
         });
     }
 
@@ -159,6 +173,18 @@ class RentalService
                 throw ValidationException::withMessages(['status' => 'Tidak ada barang keluar yang dapat dikembalikan.']);
             }
             $date = $data['tgl_dikembalikan'];
+            $returnTime = $data['jam_dikembalikan'] ?? now()->format('H:i');
+            $returnedAt = Carbon::parse($date.' '.$returnTime);
+            if ($returnedAt->isFuture()) {
+                throw ValidationException::withMessages(['jam_dikembalikan' => 'Waktu pengembalian tidak boleh di masa depan.']);
+            }
+            if ($sewa->tgl_diambil && $returnedAt->lt($sewa->getActualPickupDatetime())) {
+                throw ValidationException::withMessages(['jam_dikembalikan' => 'Pengembalian tidak boleh mendahului waktu pengambilan.']);
+            }
+            $lateFee = $sewa->status === 'cancelled'
+                ? ['hours' => 0, 'amount' => 0]
+                : $sewa->calculateLateFee($returnedAt);
+            $total = (int) $sewa->total_harga - (int) $sewa->late_fee + $lateFee['amount'];
             if ($sewa->tgl_diambil && $date < $sewa->tgl_diambil->toDateString()) {
                 throw ValidationException::withMessages(['tgl_dikembalikan' => 'Pengembalian tidak boleh mendahului pengambilan.']);
             }
@@ -173,16 +199,22 @@ class RentalService
                 $item->update(['damaged_qty' => $damaged, 'inspection_qty' => $inspection, 'return_notes' => $condition['notes'] ?? 'Diperiksa admin; sisanya baik']);
                 $item->product->increment('stock_perbaikan', $damaged);
                 $item->product->increment('stock_inspection', $inspection);
-                $this->movement($sewa, $item->product_id, 'in', $item->qty, $date.' '.($data['jam_dikembalikan'] ?? date('H:i')), $admin, $item->return_notes);
+                $this->movement($sewa, $item->product_id, 'in', $item->qty, $date.' '.$returnTime, $admin, $item->return_notes);
             }
             $base = max($date, now()->toDateString());
             $sewa->update([
                 'status' => $sewa->status === 'cancelled' ? 'cancelled' : 'completed',
                 'completed_at' => now(), 'tgl_dikembalikan' => $date,
-                'jam_dikembalikan' => $data['jam_dikembalikan'] ?? date('H:i'),
+                'jam_dikembalikan' => $returnTime,
+                'late_fee' => $lateFee['amount'], 'late_fee_hours' => $lateFee['hours'],
+                'total_harga' => $total,
+                'paid_at' => (int) $sewa->paid_amount < $total ? null : $sewa->paid_at,
                 'status_cuci' => $direct ? 'selesai_cuci' : 'proses_cuci',
                 'tgl_selesai_cuci' => $direct ? $date : Carbon::parse($base)->addDay()->toDateString(),
             ]);
+            if ($sewa->status !== 'cancelled') {
+                $this->collectStagePayment($sewa, $data, $admin, 'return', required: true);
+            }
             $this->loyalty->recognize($sewa, $admin);
         });
     }
@@ -205,15 +237,48 @@ class RentalService
 
     public function pay(Sewa $sewa, User $admin): void
     {
-        BusinessTransaction::run(function () use ($sewa, $admin) {
+        $sewa->refresh();
+        if ($sewa->paid_at) {
+            return;
+        }
+        $this->recordPayment($sewa, $admin, max(0, (int) $sewa->total_harga - (int) $sewa->paid_amount),
+            in_array($sewa->payment_method, ['cash', 'qris', 'transfer']) ? $sewa->payment_method : 'cash',
+            'settle:'.$sewa->id.':'.$sewa->total_harga);
+    }
+
+    public function recordPayment(Sewa $sewa, User $admin, int $amount, string $method, string $key, ?string $notes = null): void
+    {
+        BusinessTransaction::run(function () use ($sewa, $admin, $amount, $method, $key, $notes) {
             $sewa->refresh();
+            $existing = \App\Models\RentalPayment::where('idempotency_key', $key)->first();
+            if ($existing) {
+                if ($existing->sewa_id !== $sewa->id || (int) $existing->amount !== $amount || $existing->method !== $method) {
+                    throw ValidationException::withMessages(['payment' => 'Form pembayaran sudah digunakan. Muat ulang halaman.']);
+                }
+                return;
+            }
             if (! in_array($sewa->status, ['booking', 'active', 'completed'])) {
                 throw ValidationException::withMessages(['payment' => 'Konfirmasi sewa terlebih dahulu.']);
             }
+            if ($sewa->paid_at) {
+                return;
+            }
+            $remaining = max(0, (int) $sewa->total_harga - (int) $sewa->paid_amount);
+            if (! in_array($method, ['cash', 'qris', 'transfer']) || $amount < 0 || ($amount === 0 && $remaining > 0) || $amount > $remaining) {
+                throw ValidationException::withMessages(['amount' => 'Nominal pembayaran harus lebih dari nol dan tidak melebihi sisa tagihan.']);
+            }
+            if ($sewa->redemption()->where('status', 'pending')->exists()) {
+                throw ValidationException::withMessages(['payment' => 'Setujui atau tolak permintaan penukaran poin terlebih dahulu agar tagihan final sebelum menerima pembayaran.']);
+            }
+            $sewa->payments()->create([
+                'admin_id' => $admin->id, 'amount' => $amount, 'method' => $method,
+                'notes' => $notes, 'idempotency_key' => $key,
+            ]);
+            $sewa->update(['paid_amount' => (int) $sewa->paid_amount + $amount]);
             if ($sewa->status === 'completed' && ! $sewa->completed_at) {
                 $sewa->update(['completed_at' => $sewa->getActualReturnDatetime() ?? $sewa->updated_at]);
             }
-            if (! $sewa->paid_at) {
+            if ((int) $sewa->paid_amount >= (int) $sewa->total_harga) {
                 $sewa->update(['paid_at' => now()]);
             }
             $this->loyalty->recognize($sewa, $admin);
@@ -225,8 +290,8 @@ class RentalService
     {
         BusinessTransaction::run(function () use ($sewa, $totalRefund, $reason, $admin) {
             $sewa->refresh();
-            if (trim($reason) === '' || ! $sewa->paid_at || $totalRefund < $sewa->refunded_rental || $totalRefund > $sewa->total_harga) {
-                throw ValidationException::withMessages(['refund' => 'Refund harus beralasan, dari transaksi lunas, dan totalnya tidak melebihi nilai sewa.']);
+            if (trim($reason) === '' || (! $sewa->paid_at && ! ($sewa->status === 'cancelled' && $sewa->paid_amount > 0)) || $totalRefund < $sewa->refunded_rental || $totalRefund > $sewa->paid_amount) {
+                throw ValidationException::withMessages(['refund' => 'Refund harus beralasan, dari transaksi lunas atau DP yang dibatalkan, dan tidak melebihi pembayaran diterima.']);
             }
             if ($totalRefund === (int) $sewa->refunded_rental && ($sewa->total_harga > 0 || DB::table('rental_refunds')->where('sewa_id', $sewa->id)->where('cumulative_amount', $totalRefund)->exists())) {
                 return;
@@ -256,8 +321,8 @@ class RentalService
     {
         BusinessTransaction::run(function () use ($sewa, $data, $admin) {
             $sewa->refresh();
-            if ($sewa->paid_at || in_array($sewa->status, ['completed', 'cancelled'])) {
-                throw ValidationException::withMessages(['status' => 'Transaksi lunas/selesai/batal dikunci. Gunakan refund atau koreksi terpisah.']);
+            if ($sewa->paid_at || $sewa->paid_amount > 0 || in_array($sewa->status, ['completed', 'cancelled'])) {
+                throw ValidationException::withMessages(['status' => 'Transaksi dengan pembayaran, selesai, atau batal dikunci. Gunakan refund atau koreksi terpisah.']);
             }
             $target = $data['status'];
             if ($sewa->status === 'active' && in_array($target, ['pending', 'booking'])) {
@@ -321,6 +386,44 @@ class RentalService
                 $this->returnRental($sewa, $data, $admin);
             }
         });
+    }
+
+    private function collectStagePayment(Sewa $sewa, array $data, ?User $admin, string $stage, bool $required = false): void
+    {
+        $remaining = max(0, (int) $sewa->total_harga - (int) $sewa->paid_amount);
+        $option = $data['payment_option'] ?? 'none';
+        if ($remaining === 0) {
+            // Zero-value and previously paid rentals also need a consistent paid flag.
+            if (! $sewa->paid_at) {
+                $sewa->update(['paid_at' => now()]);
+            }
+            return;
+        }
+        if ($required && $option !== 'full') {
+            throw ValidationException::withMessages(['payment_option' => 'Lunasi sisa tagihan beserta denda sebelum menyelesaikan pengembalian.']);
+        }
+        if ($option === 'none') {
+            return;
+        }
+        if (! in_array($option, ['partial', 'full'], true) || ! $admin || empty($data['payment_key'])) {
+            throw ValidationException::withMessages(['payment_option' => 'Data pembayaran tidak lengkap. Buka ulang form untuk melanjutkan.']);
+        }
+        if ($option === 'partial' && filter_var($data['payment_amount'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2000000000]]) === false) {
+            throw ValidationException::withMessages(['payment_amount' => 'Masukkan nominal pembayaran dalam rupiah bulat, minimal Rp1.']);
+        }
+
+        // Full settlement always uses the final server total, including newly calculated fees.
+        $amount = $option === 'full' ? $remaining : (int) ($data['payment_amount'] ?? 0);
+        $stageLabel = match ($stage) {
+            'confirmation' => 'persetujuan sewa',
+            'pickup' => 'pengambilan barang',
+            default => 'pengembalian barang',
+        };
+        $this->recordPayment($sewa, $admin, $amount, $data['payment_method'] ?? '',
+            'stage:'.$stage.':'.$data['payment_key'], $data['payment_notes'] ?? 'Pembayaran saat '.$stageLabel);
+        if ($required && (int) $sewa->paid_amount < (int) $sewa->total_harga) {
+            throw ValidationException::withMessages(['payment_option' => 'Sisa tagihan belum lunas. Muat ulang form pengembalian.']);
+        }
     }
 
     private function movement(Sewa $sewa, int $product, string $kind, int $qty, string $at, User $admin, ?string $notes = null): void

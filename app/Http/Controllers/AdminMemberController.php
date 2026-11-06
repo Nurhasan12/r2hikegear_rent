@@ -44,7 +44,7 @@ class AdminMemberController extends Controller
             });
         }
         $query->when($statusFilter !== 'all', fn ($query) => $query->where('member_status', $statusFilter));
-        $members = $query->withCount('rentals')->latest()->paginate(20)->withQueryString();
+        $members = $query->withCount('rentals')->latest()->paginate(10)->withQueryString();
         $memberStats = User::where('role', 'member')->selectRaw("COUNT(*) as total, SUM(CASE WHEN member_status = 'active' THEN 1 ELSE 0 END) as active, SUM(CASE WHEN member_status = 'inactive' THEN 1 ELSE 0 END) as inactive, SUM(point_units) as points")->first();
         $pendingCount = PointRedemption::where('status', 'pending')->count();
 
@@ -55,10 +55,13 @@ class AdminMemberController extends Controller
     {
         abort_unless($member->role === 'member', 404);
         $member->loadCount(['rentals', 'rentals as active_rentals_count' => fn ($query) => $query->where('status', 'active')]);
-        $rentals = $member->rentals()->with('redemption')->latest()->paginate(15, ['*'], 'rentals_page');
-        $ledgers = $member->pointLedgers()->with(['admin', 'sewa'])->latest('id')->paginate(20, ['*'], 'points_page');
+        $rentals = $member->rentals()->with('redemption')->latest()->paginate(10, ['*'], 'rentals_page');
+        $ledgers = $member->pointLedgers()->with(['admin', 'sewa'])->latest('id')->paginate(10, ['*'], 'points_page');
         $redemptions = PointRedemption::with('sewa')->where('member_id', $member->id)->where('status', 'pending')->get();
-        $vouchers = Voucher::where(fn ($q) => $q->whereNull('member_id')->orWhere('member_id', $member->id))->latest()->get();
+        $vouchers = Voucher::withCount([
+            'uses' => fn ($q) => $q->whereNull('released_at'),
+            'uses as member_uses_count' => fn ($q) => $q->whereNull('released_at')->where('member_id', $member->id),
+        ])->where(fn ($q) => $q->whereNull('member_id')->orWhere('member_id', $member->id))->latest()->get();
 
         return view('pages.admin.members.show', compact('member', 'rentals', 'ledgers', 'redemptions', 'vouchers'));
     }
@@ -70,6 +73,22 @@ class AdminMemberController extends Controller
         BusinessTransaction::run(fn () => $member->forceFill($data)->save());
 
         return back()->with('success', 'Status member diperbarui.');
+    }
+
+    public function password(Request $request, User $member, \App\Services\MemberPasswordService $passwords): RedirectResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        abort_unless($member->role === 'member', 404);
+        $data = $request->validate([
+            'current_password' => ['required', 'string', 'current_password:web'],
+            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::default(), 'confirmed'],
+        ]);
+        $passwords->update($member, $data['password']);
+        \Illuminate\Support\Facades\Log::info('member.password_reset_by_admin', [
+            'admin_id' => $request->user()->id, 'member_id' => $member->id,
+        ]);
+
+        return back()->with('success', 'Kata sandi member diperbarui. Member perlu masuk kembali dengan sandi baru.');
     }
 
     public function adjust(Request $request, User $member, LoyaltyService $loyalty): RedirectResponse
@@ -98,8 +117,11 @@ class AdminMemberController extends Controller
         $rules = PointRule::with('admin:id,name')->latest('effective_at')->orderByDesc('id')->get();
         $currentRule = $rules->first(fn ($rule) => $rule->effective_at->lte(now()));
         $scheduledRules = $rules->filter(fn ($rule) => $rule->effective_at->gt(now()))->sortBy('effective_at')->values();
+        $statistics = app(\App\Services\LoyaltyStatistics::class);
+        $pointStats = $statistics->points($currentRule);
+        $loyaltyDiscounts = $statistics->discounts();
 
-        return view('pages.admin.members.rules', compact('rules', 'currentRule', 'scheduledRules'));
+        return view('pages.admin.members.rules', compact('rules', 'currentRule', 'scheduledRules', 'pointStats', 'loyaltyDiscounts'));
     }
 
     public function storeRule(Request $request): RedirectResponse
@@ -168,7 +190,7 @@ class AdminMemberController extends Controller
             return $nameMatch || ($digits !== '' && str_contains($row['member']->phone ?? '', $phone));
         })->values();
         $page = (int) $request->query('page', 1);
-        $ranking = new LengthAwarePaginator($filtered->forPage($page, 20)->values(), $filtered->count(), 20, $page, [
+        $ranking = new LengthAwarePaginator($filtered->forPage($page, 10)->values(), $filtered->count(), 10, $page, [
             'path' => $request->url(), 'query' => $request->except('page'),
         ]);
 

@@ -1,5 +1,5 @@
 <div class="cat-desktop-list cat-table-wrap">
-    <table class="cat-table">
+    <table x-admin-pagination class="cat-table">
         <thead>
             <tr>
                 <th>Pelanggan / kode</th>
@@ -22,7 +22,7 @@
                             <span class="rq-avatar">{{ mb_strtoupper(mb_substr($rental->nama_penyewa,0,2)) }}</span>
                             <div>
                                 <p class="rq-name">{{ $rental->nama_penyewa }}</p>
-                                <a class="ov-link" style="font-size:9px;margin-top:5px" href="{{ route('admin.rentals.show',$rental) }}">{{ $rental->kode_sewa }}</a>
+                                <a wire:navigate.preserve-scroll class="ov-link" style="font-size:9px;margin-top:5px" href="{{ route('admin.rentals.show',$rental) }}">{{ $rental->kode_sewa }}</a>
                                 <p class="rq-code">{{ $rental->cabang }}</p>
                             </div>
                         </div>
@@ -62,9 +62,9 @@
                     </td>
                     <td>
                         <div class="rs-list-actions">
-                            <a class="rq-detail-button" href="{{ route('admin.rentals.show',$rental) }}"><span class="material-symbols-outlined">visibility</span>Detail</a>
+                            <a wire:navigate.preserve-scroll class="rq-detail-button" href="{{ route('admin.rentals.show',$rental) }}"><span class="material-symbols-outlined">visibility</span>Detail</a>
                             @if($kind === 'outstanding')
-                                <a class="ov-link" href="{{ route('admin.penyewa',['status'=>$rental->status,'search'=>$rental->kode_sewa]) }}">Kelola pengembalian<span class="material-symbols-outlined">arrow_forward</span></a>
+                                <a wire:navigate.preserve-scroll class="ov-link" href="{{ route('admin.penyewa',['status'=>$rental->status,'search'=>$rental->kode_sewa]) }}">Kelola pengembalian<span class="material-symbols-outlined">arrow_forward</span></a>
                             @endif
                         </div>
                     </td>
@@ -105,9 +105,9 @@
                 @endif
             </div>
             <div class="rs-mobile-foot">
-                <a class="rq-detail-button" href="{{ route('admin.rentals.show',$rental) }}"><span class="material-symbols-outlined">visibility</span>Detail transaksi</a>
+                <a wire:navigate.preserve-scroll class="rq-detail-button" href="{{ route('admin.rentals.show',$rental) }}"><span class="material-symbols-outlined">visibility</span>Detail transaksi</a>
                 @if($kind === 'outstanding')
-                    <a class="ov-link" href="{{ route('admin.penyewa',['status'=>$rental->status,'search'=>$rental->kode_sewa]) }}">Kelola pengembalian<span class="material-symbols-outlined">arrow_forward</span></a>
+                    <a wire:navigate.preserve-scroll class="ov-link" href="{{ route('admin.penyewa',['status'=>$rental->status,'search'=>$rental->kode_sewa]) }}">Kelola pengembalian<span class="material-symbols-outlined">arrow_forward</span></a>
                 @endif
             </div>
         </article>

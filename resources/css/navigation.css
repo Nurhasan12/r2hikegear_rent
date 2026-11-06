@@ -1,0 +1,17 @@
+:root { --livewire-progress-bar-color: #967044; }
+[x-cloak] { display: none !important; }
+[data-admin-page-hidden] { display: none !important; }
+.admin-table-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-top: 1px solid #e9dfd2; color: #8b7967; font-size: 11px; }
+.admin-table-pagination[hidden] { display: none; }
+.admin-table-pagination-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.admin-table-pagination button { padding: 7px 10px; border: 1px solid #e9dfd2; border-radius: 8px; color: #795a32; background: #fff; cursor: pointer; font: inherit; }
+.admin-table-pagination button.is-active { background: #705532; border-color: #705532; color: white; }
+.admin-table-pagination button:disabled { opacity: .4; cursor: default; }
+#admin-sidebar nav a[data-current] { background: #705532; color: #fff; }
+.fn-report-tabs a, .ms-tabs button, .mm-tabs button, .rs-tabs button { transition: background-color .15s ease, color .15s ease; }
+[data-tab-panels] > [x-show] { animation: panel-appear .16s ease-out; }
+@keyframes panel-appear { from { opacity: .5; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    [data-tab-panels] > [x-show] { animation: none; }
+    .fn-report-tabs a, .ms-tabs button, .mm-tabs button, .rs-tabs button { transition: none; }
+}

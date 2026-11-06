@@ -7,7 +7,7 @@
     };
 @endphp
 <div class="ms-section-head"><div><p class="ms-eyebrow">PARA PENJELAJAH TERAKTIF</p><h2>Leaderboard member</h2></div><span class="ms-side-icon material-symbols-outlined">trophy</span></div>
-<form method="GET" action="{{ route('member.dashboard') }}" class="ms-ranking-filter">
+<form x-navigate-get method="GET" action="{{ route('member.dashboard') }}" class="ms-ranking-filter">
     <input type="hidden" name="tab" value="leaderboard">
     <label>Peringkat berdasarkan<select name="ranking_sort"><option value="points" @selected($rankingSort === 'points')>Saldo poin</option><option value="value" @selected($rankingSort === 'value')>Total nilai sewa (Rp)</option></select></label>
     <label>Periode peringkat<select name="ranking_period"><option value="month" @selected($rankingPeriod === 'month')>Bulan ini · {{ now('Asia/Jakarta')->translatedFormat('F Y') }}</option><option value="all" @selected($rankingPeriod === 'all')>Sepanjang waktu</option></select></label>

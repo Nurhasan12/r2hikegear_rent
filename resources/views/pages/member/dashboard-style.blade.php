@@ -47,6 +47,12 @@
     .member-space .ms-community button{margin-top:16px}
     .member-space .ms-rental{padding:22px 0;border-bottom:1px solid var(--ms-border);font-size:12px}
     .member-space .ms-rental:last-of-type{border:0}
+    .member-space .ms-payment{background:var(--ms-cream);border:1px solid var(--ms-border);border-radius:12px;padding:14px 16px;margin-top:12px}
+    .member-space .ms-payment>strong{font-size:12px;color:#836239}
+    .member-space .ms-payment dl{margin:10px 0}
+    .member-space .ms-payment dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-top:7px}
+    .member-space .ms-payment dt{color:var(--ms-muted);font-size:11px}
+    .member-space .ms-payment dd{margin:0;font-weight:600;font-size:12px}
     .member-space .ms-rental ul{background:var(--ms-cream);padding:12px 15px;border-radius:10px;margin-bottom:10px;line-height:2}
     .member-space .ms-rental form{background:#faf6ef;padding:14px;border-radius:10px;align-items:end}
     .member-space .ms-rental form label{flex:1;min-width:150px}

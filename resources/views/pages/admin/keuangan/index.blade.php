@@ -38,6 +38,7 @@
     ];
     $filterParams = array_merge($periodParams, ['search' => $searchQuery, 'view' => 'cash']);
 @endphp
+<div x-data="navigationTabs(@js($reportView), 'view')">
 <div class="overview catalogue finance" x-data="{
     showAddModal: @js($openForm), transactionForm: @js($addForm),
     rangeMode: @js($periodMode), rangeFrom: '{{ $from->toDateString() }}', rangeTo: '{{ $to->toDateString() }}',
@@ -71,17 +72,18 @@
                 ['Laba tercatat', $report['profit'], 'monitoring', 'Pendapatan & biaya yang memengaruhi laba', $report['profit'] >= 0 ? 'fn-income' : 'fn-expense', true],
                 ['Saldo awal periode', $report['opening'], 'account_balance_wallet', 'Saldo sebelum '.$from->translatedFormat('d M Y'), $report['opening'] < 0 ? 'fn-expense' : '', true],
                 ['Saldo akhir periode', $report['closing'], 'savings', 'Saldo awal + pemasukan − pengeluaran', $report['closing'] < 0 ? 'fn-expense' : '', true],
-                ['Margin laba tercatat', $report['margin'], 'percent', 'Laba ÷ pendapatan yang memengaruhi laba', ($report['margin'] ?? 0) >= 0 ? 'fn-income' : 'fn-expense', false],
+                ['Voucher ditukarkan', $loyaltyDiscounts['voucher_amount'], 'confirmation_number', $loyaltyDiscounts['voucher_uses'].' pemakaian · tanggal mulai sewa pada periode pilihan · termasuk booking', 'fn-income', true],
             ] as [$label,$value,$icon,$caption,$tone,$isMoney])
                 <article class="ov-card ov-metric"><div class="ov-metric-top"><span>{{ $label }}</span><span class="ov-icon {{ $tone }}"><span class="material-symbols-outlined">{{ $icon }}</span></span></div><p class="ov-metric-value {{ $tone }}">{{ $isMoney ? $money($value) : ($value === null ? '—' : number_format($value,1,',','.').'%') }}</p><p class="ov-metric-foot">{{ $caption }}</p></article>
             @endforeach
         </section>
         <nav class="fn-report-tabs fn-noprint" aria-label="Jenis laporan keuangan">
             @foreach([['overview','Ringkasan','monitoring'],['statement','Rekening koran','account_balance'],['books','Buku bulanan','menu_book'],['cash','Kelola catatan kas','edit_note']] as [$key,$label,$icon])
-                <a class="{{ $reportView === $key ? 'active' : '' }}" @if($reportView === $key) aria-current="page" @endif href="{{ route('admin.keuangan',array_merge($periodParams,['view'=>$key])) }}"><span class="material-symbols-outlined">{{ $icon }}</span>{{ $label }}</a>
+                <a @click.prevent="selectTab('{{ $key }}')" :class="{active: reportTab === '{{ $key }}'}" :aria-current="reportTab === '{{ $key }}' ? 'page' : null" href="{{ route('admin.keuangan',array_merge($periodParams,['view'=>$key])) }}"><span class="material-symbols-outlined">{{ $icon }}</span>{{ $label }}</a>
             @endforeach
         </nav>
-        @if($reportView === 'overview')
+        <div data-tab-panels>
+        <div x-show="reportTab === 'overview'" x-cloak>
         <div class="fn-analytics">
             <div class="fn-main">
                 <section class="ov-card">
@@ -117,16 +119,21 @@
                 <section class="ov-card fn-help"><h2>Tentang angka keuangan</h2><div class="fn-help-content"><div class="fn-help-item"><span class="material-symbols-outlined">hiking</span><div><strong>Pendapatan penyewaan</strong><p>Nilai sewa aktif/selesai setelah potongan dan refund, menurut tanggal mulai sewa.</p></div></div><div class="fn-help-item"><span class="material-symbols-outlined">edit_note</span><div><strong>Pencatatan kas manual</strong><p>Modal, pinjaman, dan penarikan dana dapat ditandai tidak memengaruhi laba. Catatan lama dianggap memengaruhi laba sampai dikoreksi.</p></div></div></div></section>
             </aside>
         </div>
-        @elseif($reportView === 'statement')
+        </div>
+        <div x-show="reportTab === 'statement'" x-cloak>
             @include('pages.admin.keuangan.statement')
-        @elseif($reportView === 'books')
+        </div>
+        <div x-show="reportTab === 'books'" x-cloak>
             @include('pages.admin.keuangan.books')
-        @else
+        </div>
+        <div x-show="reportTab === 'cash'" x-cloak>
             @include('pages.admin.keuangan.cash-records')
-        @endif
+        </div>
+        </div>
         <p class="ov-footer-note"><span class="material-symbols-outlined">info</span>Periode laporan: {{ $monthLabel }}. Rentang tanggal berlaku untuk ringkasan, rekening koran, dan catatan kas. Buku bulanan menampilkan bulan penuh yang bersinggungan dengan rentang.</p>
     </div>
     @include('pages.admin.keuangan.modal-transaction')
     @include('pages.admin.keuangan.modal-book-note')
+</div>
 </div>
 @endsection

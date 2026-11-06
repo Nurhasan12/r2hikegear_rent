@@ -11,7 +11,7 @@ use App\Models\StoreHoliday;
 use App\Models\TransaksiKeuangan;
 use App\Models\User;
 use App\Services\InventoryService;
-use Carbon\Carbon;
+use App\Services\LoyaltyStatistics;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,14 +23,24 @@ class DashboardController extends Controller
      */
     public function index(Request $request): View
     {
-        $request->validate(['date' => 'nullable|date_format:Y-m-d']);
+        $request->validate(['date' => 'nullable|date_format:Y-m-d', 'period' => 'nullable|in:month,30,year']);
         $allProducts = Product::syncStockTersediaForToday();
         $targetDate = $request->query('date') ?: date('Y-m-d');
-        $currentYear = Carbon::now()->year;
-        $currentMonth = Carbon::now()->month;
+        $period = $request->query('period') ?: 'month';
+        $periodTo = today()->endOfDay();
+        $periodFrom = match ($period) {
+            '30' => today()->subDays(29),
+            'year' => today()->startOfYear(),
+            default => today()->startOfMonth(),
+        };
+        $periodLabel = ['month' => 'Bulan ini', '30' => '30 hari terakhir', 'year' => 'Tahun ini'][$period];
+        $periodDates = [$periodFrom->toDateString(), $periodTo->toDateString()];
+        $previousTo = $periodFrom->copy()->subDay()->endOfDay();
+        $previousFrom = $previousTo->copy()->startOfDay()->subDays((int) $periodFrom->diffInDays($periodTo->copy()->startOfDay()));
 
         // Fetch Store Holiday configuration
         $storeHoliday = StoreHoliday::firstOrCreate(['id' => 1]);
+        $storeHoliday->expireIfEnded();
 
         // 1. Total Pendapatan Seluruhnya (Lifetime Revenue)
         $sewaIncomeLifetime = Sewa::whereIn('status', ['active', 'completed'])->sum('total_harga');
@@ -39,17 +49,16 @@ class DashboardController extends Controller
 
         // 2. Total Pendapatan Bulan Ini (Reset Setiap Tgl 1)
         $sewaIncomeMonth = Sewa::whereIn('status', ['active', 'completed'])
-            ->whereYear('tgl_sewa', $currentYear)
-            ->whereMonth('tgl_sewa', $currentMonth)
+            ->whereBetween('tgl_sewa', $periodDates)
             ->sum('total_harga');
         $manualIncomeMonth = TransaksiKeuangan::pemasukan()
-            ->bulanIni($currentYear, $currentMonth)
+            ->whereBetween('tanggal', $periodDates)
             ->sum('nominal');
         $monthlyRevenue = $sewaIncomeMonth + $manualIncomeMonth;
 
         // 3. Pengeluaran Bulan Ini
         $monthlyExpenses = TransaksiKeuangan::pengeluaran()
-            ->bulanIni($currentYear, $currentMonth)
+            ->whereBetween('tanggal', $periodDates)
             ->sum('nominal');
 
         // 4. Saldo Sisa Bulan Ini (Net Cashflow Bulan Ini)
@@ -57,6 +66,7 @@ class DashboardController extends Controller
 
         $memberCount = User::where('role', 'member')->count();
         $pendingRedemptionCount = PointRedemption::where('status', 'pending')->count();
+        $loyaltyDiscounts = app(LoyaltyStatistics::class)->discounts($periodFrom, $periodTo, byConfirmation: true);
         $unreturnedCount = Sewa::where('status', 'active')->where('tgl_kembali', '<', today())->count();
 
         // Count active rental bookings
@@ -79,18 +89,18 @@ class DashboardController extends Controller
         $recentOrders = Sewa::with('products')->orderBy('id', 'desc')->take(5)->get();
 
         // 5. Ringkasan Pemakaian Alat / Jumlah Sewa per Alat (Bulan Ini & Hanya yang Pernah Disewa)
-        $allProducts->load(['katalog', 'sewaItems' => function ($query) use ($currentYear, $currentMonth) {
+        $allProducts->load(['katalog', 'sewaItems' => function ($query) use ($periodDates) {
             $query->whereHas('sewa', fn ($rental) => $rental->whereIn('status', ['active', 'completed'])
-                ->whereYear('tgl_sewa', $currentYear)->whereMonth('tgl_sewa', $currentMonth))->with('sewa');
+                ->whereBetween('tgl_sewa', $periodDates))->with('sewa');
         }]);
-        $equipmentUsageSummary = $allProducts->map(function ($product) use ($currentYear, $currentMonth) {
-            $validItems = $product->sewaItems->filter(function ($item) use ($currentYear, $currentMonth) {
+        $equipmentUsageSummary = $allProducts->map(function ($product) use ($periodDates) {
+            $validItems = $product->sewaItems->filter(function ($item) use ($periodDates) {
                 if (! $item->sewa || ! in_array($item->sewa->status, ['active', 'completed'])) {
                     return false;
                 }
                 $tglSewa = $item->sewa->tgl_sewa;
 
-                return $tglSewa->year == $currentYear && $tglSewa->month == $currentMonth;
+                return $tglSewa->toDateString() >= $periodDates[0] && $tglSewa->toDateString() <= $periodDates[1];
             });
 
             $totalKaliDisewa = $validItems->pluck('sewa_id')->unique()->count();
@@ -165,32 +175,33 @@ class DashboardController extends Controller
             ];
         });
 
-        // Use the same revenue basis as the overview totals: active/completed rentals + manual income.
-        $chartStart = now()->startOfMonth()->subMonths(5);
-        $chartEnd = now()->endOfMonth();
+        // Daily bars for month/30 days; monthly bars for the current year.
+        $groupFormat = $period === 'year' ? 'Y-m' : 'Y-m-d';
         $rentalDaily = Sewa::whereIn('status', ['active', 'completed'])
-            ->whereBetween('tgl_sewa', [$chartStart->toDateString(), $chartEnd->toDateString()])
+            ->whereBetween('tgl_sewa', $periodDates)
             ->selectRaw('tgl_sewa, SUM(total_harga) as amount')->groupBy('tgl_sewa')->get()
-            ->groupBy(fn ($row) => $row->tgl_sewa->format('Y-m'));
-        $cashDaily = TransaksiKeuangan::whereBetween('tanggal', [$chartStart->toDateString(), $chartEnd->toDateString()])
+            ->groupBy(fn ($row) => $row->tgl_sewa->format($groupFormat));
+        $cashDaily = TransaksiKeuangan::whereBetween('tanggal', $periodDates)
             ->selectRaw('tanggal, jenis, SUM(nominal) as amount')->groupBy('tanggal', 'jenis')->get()
-            ->groupBy(fn ($row) => $row->tanggal->format('Y-m'));
-        $financialHistory = collect(range(0, 5))->map(function ($offset) use ($chartStart, $rentalDaily, $cashDaily) {
-            $month = $chartStart->copy()->addMonths($offset);
-            $cash = $cashDaily->get($month->format('Y-m'), collect());
-
-            return [
-                'label' => $month->translatedFormat('M'),
-                'period' => $month->translatedFormat('F Y'),
-                'income' => $rentalDaily->get($month->format('Y-m'), collect())->sum('amount') + $cash->where('jenis', 'pemasukan')->sum('amount'),
+            ->groupBy(fn ($row) => $row->tanggal->format($groupFormat));
+        $financialHistory = collect();
+        for ($cursor = $periodFrom->copy(); $cursor->lte($periodTo); $cursor = $period === 'year' ? $cursor->addMonth() : $cursor->addDay()) {
+            $key = $cursor->format($groupFormat);
+            $cash = $cashDaily->get($key, collect());
+            $financialHistory->push([
+                'label' => $period === 'year' ? $cursor->translatedFormat('M') : $cursor->format('d/m'),
+                'period' => $cursor->translatedFormat($period === 'year' ? 'F Y' : 'd F Y'),
+                'income' => $rentalDaily->get($key, collect())->sum('amount') + $cash->where('jenis', 'pemasukan')->sum('amount'),
                 'expenses' => $cash->where('jenis', 'pengeluaran')->sum('amount'),
-            ];
-        });
-        $previousRevenue = $financialHistory[4]['income'];
+            ]);
+        }
+        $previousRevenue = Sewa::whereIn('status', ['active', 'completed'])
+            ->whereBetween('tgl_sewa', [$previousFrom->toDateString(), $previousTo->toDateString()])->sum('total_harga')
+            + TransaksiKeuangan::pemasukan()->whereBetween('tanggal', [$previousFrom->toDateString(), $previousTo->toDateString()])->sum('nominal');
         $revenueGrowth = $previousRevenue > 0 ? round(($monthlyRevenue - $previousRevenue) / $previousRevenue * 100, 1) : null;
-        $expenseBreakdown = TransaksiKeuangan::pengeluaran()->bulanIni($currentYear, $currentMonth)
+        $expenseBreakdown = TransaksiKeuangan::pengeluaran()->whereBetween('tanggal', $periodDates)
             ->selectRaw('kategori, SUM(nominal) as total')->groupBy('kategori')->orderByDesc('total')->get();
-        $rentalStatusCounts = Sewa::whereYear('tgl_sewa', $currentYear)->whereMonth('tgl_sewa', $currentMonth)
+        $rentalStatusCounts = Sewa::whereBetween('tgl_sewa', $periodDates)
             ->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
         $monthlyRentalCount = $rentalStatusCounts->sum();
         $topEquipment = $equipmentUsageSummary->take(5);
@@ -201,10 +212,11 @@ class DashboardController extends Controller
         $scheduledDiscountCount = $discountProducts->where('discount_status', 'scheduled')->count();
 
         return view('pages.admin.index', compact(
+            'period', 'periodFrom', 'periodTo', 'periodLabel', 'previousFrom', 'previousTo',
             'discountProducts', 'activeDiscountCount', 'scheduledDiscountCount',
             'financialHistory', 'revenueGrowth', 'expenseBreakdown', 'rentalStatusCounts',
             'monthlyRentalCount', 'topEquipment', 'availableStock', 'dueTodayCount',
-            'memberCount', 'pendingRedemptionCount', 'unreturnedCount',
+            'memberCount', 'pendingRedemptionCount', 'unreturnedCount', 'loyaltyDiscounts',
             'totalRevenue',
             'monthlyRevenue',
             'monthlyExpenses',
@@ -228,7 +240,9 @@ class DashboardController extends Controller
     public function updateHoliday(Request $request): RedirectResponse
     {
         $request->validate([
-            'is_active' => 'nullable',
+            'is_active' => 'nullable|boolean',
+            'branches' => 'required_if:is_active,1|array|min:1|max:2',
+            'branches.*' => 'required|string|distinct|in:Situbondo,Bondowoso',
             'tgl_mulai' => 'required_if:is_active,1,on,true|nullable|date',
             'tgl_selesai' => 'required_if:is_active,1,on,true|nullable|date|after_or_equal:tgl_mulai',
             'keterangan' => 'nullable|string|max:255',
@@ -239,6 +253,7 @@ class DashboardController extends Controller
         $holiday = StoreHoliday::firstOrCreate(['id' => 1]);
         $holiday->update([
             'is_active' => $isActive,
+            'branches' => $request->input('branches', []),
             'tgl_mulai' => $request->tgl_mulai,
             'tgl_selesai' => $request->tgl_selesai,
             'keterangan' => $request->keterangan,

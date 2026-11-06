@@ -45,7 +45,7 @@
 
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Nominal (Rp)</label>
-                        <input type="number" name="nominal" min="0" step="1000" placeholder="0" required
+                        <input type="number" name="nominal" min="0" step="1" inputmode="numeric" placeholder="Contoh: 12345" required
                             class="w-full border border-outline-variant/60 rounded px-3 py-2 text-xs focus:ring-1 focus:ring-primary bg-white" />
                     </div>
 

@@ -20,7 +20,7 @@
 <section class="ov-card">
     <div class="ov-cardhead">
         <div class="ov-promos-head"><span class="ov-icon"><span class="material-symbols-outlined">sell</span></span><div><h2>Diskon & jadwal promo</h2><p class="ov-caption">Barang pilihan dengan harga lebih hemat</p></div></div>
-        <a class="ov-link" href="{{ route('admin.katalog') }}">Atur diskon<span class="material-symbols-outlined">arrow_forward</span></a>
+        <a wire:navigate.preserve-scroll class="ov-link" href="{{ route('admin.katalog') }}">Atur diskon<span class="material-symbols-outlined">arrow_forward</span></a>
     </div>
     <div class="ov-promos-summary"><span><strong>{{ $activeDiscountCount }}</strong> barang diskon aktif</span><span><strong>{{ $scheduledDiscountCount }}</strong> terjadwal</span><span>Periode mengikuti WIB</span></div>
     <div class="ov-promos-list">

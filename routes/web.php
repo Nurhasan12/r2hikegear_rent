@@ -13,6 +13,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RentalControlController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\VoucherController;
+use App\Http\Controllers\TestimonialController;
 use App\Http\Middleware\RequireAdmin;
 use App\Http\Middleware\RequireMember;
 use Illuminate\Support\Facades\Route;
@@ -20,15 +21,21 @@ use Illuminate\Support\Facades\Route;
 // Route::view('/', 'welcome')->name('home');
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
+Route::get('/testimoni/{sewa}', [TestimonialController::class, 'create'])->middleware(['signed', 'throttle:30,1'])->name('testimonials.create');
+Route::post('/testimoni/{sewa}', [TestimonialController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('testimonials.store');
+Route::get('/lacak-pesanan', [LandingController::class, 'trackRental'])->middleware('throttle:30,1')->name('rental.track');
 Route::redirect('/beranda', '/')->name('landingpage');
 Route::get('/katalog-lengkap', [LandingController::class, 'katalogLengkap'])->name('katalog.lengkap');
 Route::get('/produk/{product}', [LandingController::class, 'productDetail'])->name('product.detail');
 Route::get('/form-pesan', [LandingController::class, 'formPesan'])->name('form.pesan');
 Route::post('/form-pesan', [LandingController::class, 'storeSewa'])->name('sewa.store');
+Route::post('/form-pesan/check-voucher', [LandingController::class, 'checkVoucher'])->middleware('throttle:30,1')->name('sewa.check-voucher');
 Route::get('/check-product-stock', [LandingController::class, 'checkStock'])->name('products.check-stock');
 
 Route::middleware(['auth', 'verified', RequireAdmin::class])->group(function () {
     Route::get('admin/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('admin/testimoni', [TestimonialController::class, 'index'])->name('admin.testimonials');
+    Route::post('admin/testimoni/{testimonial}/publication', [TestimonialController::class, 'publication'])->name('admin.testimonials.publication');
     Route::post('admin/dashboard/holiday', [DashboardController::class, 'updateHoliday'])->name('admin.dashboard.holiday');
 
     // Catalog CRUD
@@ -74,6 +81,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', RequireMember::class])->prefix('member')->name('member.')->group(function () {
     Route::get('/', [MemberController::class, 'index'])->name('dashboard');
     Route::post('/profile', [MemberController::class, 'profile'])->name('profile');
+    Route::get('/password', [MemberController::class, 'passwordForm'])->name('password.edit');
+    Route::post('/password', [MemberController::class, 'password'])->middleware('throttle:5,1')->name('password.update');
     Route::post('/rentals/{sewa}/redeem', [MemberController::class, 'redeem'])->name('redeem');
 });
 Route::post('/member/return-admin', [MemberImpersonationController::class, 'stop'])->middleware('auth')->name('member.impersonation.stop');
@@ -82,6 +91,7 @@ Route::middleware(['auth', 'verified', RequireAdmin::class])->prefix('admin')->n
     Route::get('/members/{member}', [AdminMemberController::class, 'show'])->name('members.show');
     Route::post('/members/{member}/login', [MemberImpersonationController::class, 'start'])->middleware('throttle:20,1')->name('members.login');
     Route::post('/members/{member}/status', [AdminMemberController::class, 'status'])->name('members.status');
+    Route::post('/members/{member}/password', [AdminMemberController::class, 'password'])->middleware('throttle:5,1')->name('members.password');
     Route::post('/members/{member}/points', [AdminMemberController::class, 'adjust'])->name('members.points');
     Route::post('/redemptions/{redemption}', [AdminMemberController::class, 'review'])->name('redemptions.review');
     Route::get('/point-rules', [AdminMemberController::class, 'rules'])->name('point-rules');

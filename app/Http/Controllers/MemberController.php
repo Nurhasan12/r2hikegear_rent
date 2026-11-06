@@ -15,14 +15,42 @@ use Illuminate\Http\Request;
 
 class MemberController extends Controller
 {
+    public function passwordForm(Request $request): View
+    {
+        abort_if($request->session()->has('member_impersonation'), 403);
+
+        return view('pages.member.password');
+    }
+
+    public function password(Request $request, \App\Services\MemberPasswordService $passwords): RedirectResponse
+    {
+        abort_if($request->session()->has('member_impersonation'), 403);
+        $data = $request->validate([
+            'current_password' => ['required', 'string', 'current_password:web'],
+            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::default(), 'confirmed'],
+        ]);
+        $passwords->update($request->user(), $data['password'], $request->session()->getId());
+        $request->session()->regenerate();
+        $request->session()->put('password_hash_web', $request->user()->getAuthPassword());
+
+        return back()->with('success', 'Kata sandi diperbarui. Silakan gunakan sandi baru untuk masuk berikutnya.');
+    }
+
     public function index(Request $request, RentalReportService $reports): View
     {
         $request->validate(['ranking_sort' => 'nullable|in:points,value', 'ranking_period' => 'nullable|in:month,all', 'tab' => 'nullable|in:rentals,points,vouchers,leaderboard,profile']);
         $member = $request->user();
         $rentals = $member->rentals()->with(['items.product', 'redemption'])->latest()->paginate(10, ['*'], 'rentals_page');
         $ledgers = $member->pointLedgers()->with('sewa')->latest('id')->paginate(15, ['*'], 'points_page');
-        $vouchers = Voucher::withCount(['uses as total_uses_count' => fn ($q) => $q->whereNull('released_at'), 'uses as member_uses_count' => fn ($q) => $q->whereNull('released_at')->where('member_id', $member->id)])->where('active', true)->whereDate('starts_on', '<=', today())->whereDate('ends_on', '>=', today())
-            ->where(fn ($q) => $q->whereNull('member_id')->orWhere('member_id', $member->id))->get();
+        $vouchers = Voucher::withCount([
+            'uses as total_uses_count' => fn ($q) => $q->whereNull('released_at'),
+            'uses as member_uses_count' => fn ($q) => $q->whereNull('released_at')->where('member_id', $member->id),
+            'uses as member_history_count' => fn ($q) => $q->where('member_id', $member->id),
+        ])->where(fn ($q) => $q->where(fn ($available) => $available->where('active', true)->whereDate('ends_on', '>=', today()))
+            ->orWhere('member_id', $member->id)
+            ->orWhereHas('uses', fn ($uses) => $uses->where('member_id', $member->id)))
+            ->where(fn ($q) => $q->whereIn('audience', ['general', 'members'])
+                ->orWhere(fn ($personal) => $personal->where('audience', 'personal')->where('member_id', $member->id)))->get();
         $rule = PointRule::current();
         $rentalCounts = $member->rentals()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
         $rankingPeriod = $request->query('ranking_period') ?: 'month';

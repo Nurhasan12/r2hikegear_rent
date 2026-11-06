@@ -31,7 +31,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'phone'])]
+#[Fillable(['name', 'email', 'password', 'phone', 'instagram'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -47,7 +47,7 @@ class User extends Authenticatable implements PasskeyUser
                 'sewas' => ['member_id'], 'point_ledgers' => ['member_id', 'admin_id'],
                 'point_redemptions' => ['member_id', 'admin_id'], 'point_rules' => ['admin_id'],
                 'vouchers' => ['member_id'], 'voucher_uses' => ['member_id'],
-                'stock_movements' => ['admin_id'], 'rental_refunds' => ['admin_id'],
+                'stock_movements' => ['admin_id'], 'rental_refunds' => ['admin_id'], 'rental_payments' => ['admin_id'],
             ];
             foreach ($references as $table => $columns) {
                 foreach ($columns as $column) {

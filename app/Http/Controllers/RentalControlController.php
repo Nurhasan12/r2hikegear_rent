@@ -17,7 +17,7 @@ class RentalControlController extends Controller
 {
     public function show(Sewa $sewa): View
     {
-        $sewa->load(['items.product', 'member', 'redemption']);
+        $sewa->load(['items.product', 'member', 'redemption', 'payments.admin']);
         $movements = StockMovement::where('sewa_id', $sewa->id)->orderBy('occurred_at')->get();
         $days = [];
         for ($day = CarbonImmutable::parse($sewa->tgl_sewa); $day->lte($sewa->tgl_kembali) && count($days) < 367; $day = $day->addDay()) {
@@ -29,9 +29,17 @@ class RentalControlController extends Controller
 
     public function pay(Request $request, Sewa $sewa, RentalService $rentals): RedirectResponse
     {
-        $rentals->pay($sewa, $request->user());
+        $data = $request->validate([
+            'amount' => 'required|integer|min:0|max:2000000000',
+            'method' => 'required|in:cash,qris,transfer',
+            'notes' => 'nullable|string|max:1000',
+            'payment_key' => 'required|uuid',
+        ]);
+        $rentals->recordPayment($sewa, $request->user(), (int) $data['amount'], $data['method'], $data['payment_key'], $data['notes'] ?? null);
 
-        return back()->with('success', 'Pelunasan tercatat. Poin diberikan jika sewa juga sudah selesai.');
+        return back()->with('success', $sewa->paid_at
+            ? 'Pembayaran lunas. Poin diberikan jika sewa juga sudah selesai.'
+            : 'Pembayaran DP/bertahap tercatat. Sisa tagihan telah diperbarui.');
     }
 
     public function refund(Request $request, Sewa $sewa, RentalService $rentals): RedirectResponse

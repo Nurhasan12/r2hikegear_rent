@@ -8,6 +8,7 @@
             ['route' => 'admin.request', 'match' => 'admin.request*', 'icon' => 'assignment', 'label' => 'Permintaan Sewa'],
             ['route' => 'admin.penyewa', 'match' => ['admin.penyewa*', 'admin.rentals.*'], 'icon' => 'person', 'label' => 'Penyewa'],
             ['route' => 'admin.reports.stock', 'match' => 'admin.reports.*', 'icon' => 'inventory', 'label' => 'Reservasi & Barang Keluar'],
+            ['route' => 'admin.testimonials', 'match' => 'admin.testimonials*', 'icon' => 'reviews', 'label' => 'Testimoni'],
         ]],
         ['label' => 'Keuangan', 'items' => [
             ['route' => 'admin.keuangan', 'match' => 'admin.keuangan*', 'icon' => 'account_balance_wallet', 'label' => 'Keuangan & Kas'],
@@ -20,26 +21,25 @@
         ]],
     ];
 @endphp
-<aside id="admin-sidebar" class="admin-sidebar bg-surface-container-lowest border-r border-outline-variant flex flex-col"
+<aside id="admin-sidebar" x-data="adminLayout" class="admin-sidebar bg-surface-container-lowest border-r border-outline-variant flex flex-col"
     :inert="!sidebarOpen" :aria-hidden="!sidebarOpen">
     <div class="px-5 py-6 flex items-center justify-between gap-3 shrink-0">
-        <a href="{{ route('dashboard') }}" aria-label="Dashboard R2HikeGear"><img alt="R2HikeGear" class="h-8 w-auto" src="{{ asset('r2logo.PNG') }}" /></a>
+        <a href="{{ route('dashboard') }}" wire:navigate.preserve-scroll aria-label="Dashboard R2HikeGear"><img alt="R2HikeGear" class="h-8 w-auto" src="{{ asset('r2logo.PNG') }}" /></a>
         <button type="button" @click="sidebarOpen = false" class="p-2 hover:bg-surface-container-low rounded-xl text-on-surface-variant inline-flex" aria-label="Tutup sidebar" aria-controls="admin-sidebar" :aria-expanded="sidebarOpen">
             <span class="material-symbols-outlined text-xl">left_panel_close</span>
         </button>
     </div>
     <nav class="flex-1 min-h-0 px-3 pb-4 space-y-4 overflow-y-auto" aria-label="Menu admin">
         @foreach($sidebarGroups as $group)
-            <section x-data="{ expanded: true }">
-                <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="sidebar-group-{{ $loop->index }}" class="flex w-full items-center justify-between px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant hover:text-primary">
+            <section x-data="sidebarGroup('{{ $loop->index }}')">
+                <button type="button" @click="toggle()" :aria-expanded="expanded" aria-controls="sidebar-group-{{ $loop->index }}" class="flex w-full items-center justify-between px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant hover:text-primary">
                     <span>{{ $group['label'] }}</span>
                     <span class="material-symbols-outlined text-base transition-transform" :class="{ '-rotate-90': !expanded }">expand_more</span>
                 </button>
                 <div id="sidebar-group-{{ $loop->index }}" x-show="expanded" class="space-y-1">
                     @foreach($group['items'] as $item)
-                        @php($active = request()->routeIs(...(array) $item['match']))
-                        <a href="{{ route($item['route']) }}" @if($active) aria-current="page" @endif
-                            class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors {{ $active ? 'active-nav shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-low' }}">
+                        <a href="{{ route($item['route']) }}" wire:navigate.preserve-scroll wire:current="active-nav shadow-sm"
+                            class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors text-on-surface-variant hover:bg-surface-container-low">
                             <span class="material-symbols-outlined text-xl shrink-0">{{ $item['icon'] }}</span>
                             <span class="text-xs font-medium leading-5">{{ $item['label'] }}</span>
                         </a>
@@ -48,7 +48,7 @@
             </section>
         @endforeach
     </nav>
-    <div class="p-4 mt-auto space-y-2"> @auth
+    <div class="p-4 mt-auto space-y-2 shrink-0"> @auth
             <div class="bg-surface-container-low rounded-xl p-4 flex items-center gap-3">
                 <img alt="{{ auth()->user()->name }}"
                     class="w-10 h-10 rounded-full border border-outline-variant object-cover"

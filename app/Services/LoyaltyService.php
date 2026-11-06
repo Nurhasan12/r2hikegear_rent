@@ -7,7 +7,6 @@ use App\Models\PointRedemption;
 use App\Models\PointRule;
 use App\Models\Sewa;
 use App\Models\User;
-use App\Models\Voucher;
 use App\Models\VoucherUse;
 use Illuminate\Validation\ValidationException;
 
@@ -75,16 +74,23 @@ class LoyaltyService
             $sewa->refresh();
             $member->refresh();
             abort_unless($sewa->member_id === $member->id && $member->role === 'member', 403);
-            if ($member->member_status !== 'active' || ! in_array($sewa->status, ['pending', 'booking']) || $sewa->paid_at || $sewa->requested_voucher || $sewa->voucher_discount) {
-                throw ValidationException::withMessages(['points' => 'Poin hanya dapat diajukan untuk sewa belum dibayar tanpa voucher oleh member aktif.']);
+            if ($member->member_status !== 'active' || ! in_array($sewa->status, ['pending', 'booking']) || $sewa->paid_at || $sewa->paid_amount > 0) {
+                throw ValidationException::withMessages(['points' => 'Poin hanya dapat diajukan sebelum pembayaran DP/pelunasan oleh member aktif.']);
             }
             $rule = $sewa->point_rule_snapshot ?? PointRule::current()->snapshot();
+            if ((int) $member->point_units < (int) $rule['redeem_min_units']) {
+                throw ValidationException::withMessages(['points' => 'Poin Anda kurang. Minimum penukaran '.\App\Support\PointAmount::label((int) $rule['redeem_min_units']).' poin.']);
+            }
             if ($units < (int) $rule['redeem_min_units'] || $units % (int) $rule['redeem_step_units'] !== 0 || $units > (int) $member->point_units) {
                 throw ValidationException::withMessages(['points' => 'Saldo, minimum, atau kelipatan penukaran tidak memenuhi ketentuan.']);
             }
             $discount = intdiv($units, (int) $rule['redeem_step_units']) * (int) $rule['redeem_value'];
-            if ($discount > (int) $sewa->total_harga) {
-                throw ValidationException::withMessages(['points' => 'Potongan harus dapat dipakai penuh pada nilai sewa.']);
+            $voucherDiscount = (int) $sewa->voucher_discount;
+            if ($sewa->requested_voucher && ! $voucherDiscount && ! VoucherUse::where('sewa_id', $sewa->id)->whereNull('released_at')->exists()) {
+                $voucherDiscount = $this->voucherQuote($sewa)['discount'];
+            }
+            if ($discount + $voucherDiscount > (int) $sewa->rental_subtotal) {
+                throw ValidationException::withMessages(['points' => 'Total potongan poin dan voucher tidak boleh melebihi nilai sewa.']);
             }
             $existing = PointRedemption::where('sewa_id', $sewa->id)->first();
             if ($existing) {
@@ -109,8 +115,15 @@ class LoyaltyService
             $sewa = $redemption->sewa;
             $member = $redemption->member;
             if ($approve) {
-                if ($member->member_status !== 'active' || ! in_array($sewa->status, ['pending', 'booking']) || $sewa->paid_at || $sewa->requested_voucher || $sewa->voucher_discount || $redemption->discount > $sewa->total_harga) {
+                if ($member->member_status !== 'active' || ! in_array($sewa->status, ['pending', 'booking']) || $sewa->paid_at || $sewa->paid_amount > 0 || $redemption->discount > $sewa->total_harga) {
                     throw ValidationException::withMessages(['points' => 'Transaksi atau member tidak lagi memenuhi syarat.']);
+                }
+                $voucherDiscount = (int) $sewa->voucher_discount;
+                if ($sewa->requested_voucher && ! $voucherDiscount && ! VoucherUse::where('sewa_id', $sewa->id)->whereNull('released_at')->exists()) {
+                    $voucherDiscount = $this->voucherQuote($sewa)['discount'];
+                }
+                if ($redemption->discount + $voucherDiscount > (int) $sewa->rental_subtotal) {
+                    throw ValidationException::withMessages(['points' => 'Total potongan poin dan voucher melebihi nilai sewa.']);
                 }
                 $this->entry($member, -(int) $redemption->units, 'redeem', 'Penukaran disetujui admin', $sewa, $admin, "redeem:{$sewa->id}");
                 $sewa->update(['point_discount' => $redemption->discount, 'total_harga' => $sewa->total_harga - $redemption->discount]);
@@ -133,28 +146,25 @@ class LoyaltyService
 
     public function applyVoucher(Sewa $sewa): void
     {
-        if (! $sewa->requested_voucher || VoucherUse::where('sewa_id', $sewa->id)->exists()) {
+        if (! $sewa->requested_voucher) {
             return;
         }
-        $member = $sewa->member;
-        $voucher = Voucher::where('code', strtoupper($sewa->requested_voucher))->first();
-        $today = now()->toDateString();
-        if (! $member || $member->member_status !== 'active' || ! $voucher || ! $voucher->active ||
-            $voucher->starts_on->toDateString() > $today || $voucher->ends_on->toDateString() < $today ||
-            ($voucher->member_id && $voucher->member_id !== $member->id) ||
-            $sewa->point_discount || $sewa->redemption?->status === 'pending' ||
-            $sewa->rental_subtotal < $voucher->min_rental ||
-            $voucher->uses()->whereNull('released_at')->count() >= $voucher->quota ||
-            $voucher->uses()->whereNull('released_at')->where('member_id', $member->id)->count() >= $voucher->per_member_limit) {
-            throw ValidationException::withMessages(['voucher' => 'Voucher tidak berlaku, tidak memenuhi syarat, atau kuotanya habis.']);
+        ['voucher' => $voucher, 'discount' => $discount] = $this->voucherQuote($sewa);
+        $pending = $sewa->redemption;
+        $pointDiscount = $pending?->status === 'pending' ? (int) $pending->discount : (int) $sewa->point_discount;
+        if ($discount + $pointDiscount > (int) $sewa->rental_subtotal) {
+            throw ValidationException::withMessages(['voucher' => 'Total potongan voucher dan poin melebihi nilai sewa. Tinjau permintaan poin sebelum konfirmasi.']);
         }
-        $base = (int) $sewa->rental_subtotal;
-        $discount = $voucher->type === 'fixed' ? (int) $voucher->value : intdiv($base * (int) $voucher->value + 50, 100);
-        if ($voucher->type === 'percent' && $voucher->max_discount !== null) {
-            $discount = min($discount, (int) $voucher->max_discount);
-        }
-        $discount = min($base, $discount);
-        VoucherUse::create(['voucher_id' => $voucher->id, 'member_id' => $member->id, 'sewa_id' => $sewa->id, 'discount' => $discount]);
-        $sewa->update(['voucher_discount' => $discount, 'total_harga' => $base - $discount]);
+        VoucherUse::updateOrCreate(['sewa_id' => $sewa->id], ['voucher_id' => $voucher->id, 'member_id' => $sewa->member_id, 'discount' => $discount]);
+        $sewa->update(['voucher_discount' => $discount, 'total_harga' => $sewa->rental_subtotal - $discount - (int) $sewa->point_discount]);
+    }
+
+    /** Quote against the rental subtotal so the result is independent of approval order. */
+    private function voucherQuote(Sewa $sewa): array
+    {
+        return app(VoucherService::class)->quote(
+            $sewa->requested_voucher, (int) $sewa->rental_subtotal,
+            $sewa->member, '62'.$sewa->no_wa, $sewa->id
+        );
     }
 }

@@ -3,17 +3,60 @@
 namespace App\Http\Controllers;
 
 use App\Models\Katalog;
+use App\Models\PointRule;
 use App\Models\Product;
+use App\Models\Sewa;
 use App\Models\StoreHoliday;
+use App\Models\Voucher;
+use App\Services\InventoryService;
 use App\Services\RentalService;
+use App\Services\VoucherService;
+use App\Support\PointAmount;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class LandingController extends Controller
 {
+    public function trackRental(Request $request): Response
+    {
+        $request->validate(['kode' => $request->has('kode') ? 'required|string|max:50' : 'nullable|string|max:50']);
+        $code = strtoupper(trim((string) $request->query('kode', '')));
+        // Retrieve tracking details and the renter name; omit contact details and internal notes.
+        $rental = $code === '' ? null : Sewa::query()->select([
+            'id', 'kode_sewa', 'nama_penyewa', 'status', 'cabang', 'tgl_sewa', 'jam_sewa', 'tgl_kembali', 'jam_kembali',
+            'durasi_sewa', 'tgl_diambil', 'jam_diambil', 'tgl_dikembalikan', 'jam_dikembalikan',
+            'status_cuci', 'tgl_selesai_cuci', 'rental_subtotal', 'voucher_discount', 'point_discount',
+            'total_harga', 'late_fee', 'late_fee_hours', 'paid_amount', 'paid_at', 'refunded_rental',
+        ])->with(['items' => fn ($query) => $query->select('id', 'sewa_id', 'product_id', 'qty', 'harga_unit'),
+            'items.product:id,nama,image'])->where('kode_sewa', $code)->first();
+
+        return response()->view('pages.landing.track-rental', [
+            'rental' => $rental, 'code' => $code,
+            'metaTitle' => 'Lacak Pesanan · R2Hikegear', 'metaRobots' => 'noindex, nofollow',
+        ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function checkVoucher(Request $request, VoucherService $vouchers): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => 'required|string|max:50', 'subtotal' => 'required|integer|min:1|max:2000000000',
+            'phone' => 'nullable|string|max:30',
+        ]);
+        $member = $request->user()?->role === 'member' ? $request->user() : null;
+        $quote = $vouchers->quote($data['code'], (int) $data['subtotal'], $member, $member?->phone ?: ($data['phone'] ?? ''));
+        $voucher = $quote['voucher'];
+
+        return response()->json([
+            'code' => $voucher->code, 'discount' => $quote['discount'],
+            'description' => 'Voucher '.$voucher->code.' berhasil dipakai: potongan Rp '.number_format($quote['discount'], 0, ',', '.').'.',
+        ]);
+    }
+
     /**
      * Display the landing page with featured products.
      */
@@ -29,8 +72,9 @@ class LandingController extends Controller
             ->take(8)
             ->get();
 
+        $availability = app(InventoryService::class)->availableMany($products, $startDate, $endDate);
         foreach ($products as $product) {
-            $product->stock_tersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
+            $product->stock_tersedia = $availability->get($product->id, 0);
         }
 
         $activeHoliday = StoreHoliday::getActiveHoliday();
@@ -55,8 +99,9 @@ class LandingController extends Controller
         $katalogs = Katalog::orderBy('nama', 'asc')->get();
         $products = Product::with('katalog')->orderBy('nama', 'asc')->get();
 
+        $availability = app(InventoryService::class)->availableMany($products, $startDate, $endDate);
         foreach ($products as $product) {
-            $product->stock_tersedia = Product::calculateStockTersediaForRange($product, $startDate, $endDate);
+            $product->stock_tersedia = $availability->get($product->id, 0);
 
             // Auto status Habis for this specific date range if stock is 0
             if ($product->stock_tersedia <= 0) {
@@ -129,7 +174,16 @@ class LandingController extends Controller
 
         $activeHoliday = StoreHoliday::getActiveHoliday();
 
-        return view('pages.landing.formpesan-page', compact('selectedProducts', 'totalHargaSewaPerHari', 'startDate', 'endDate', 'activeHoliday'));
+        $member = $request->user()?->role === 'member' ? $request->user() : null;
+        $pointRule = $member ? PointRule::current() : null;
+        $memberVouchers = $member ? Voucher::withCount([
+            'uses as total_uses_count' => fn ($q) => $q->whereNull('released_at'),
+            'uses as member_uses_count' => fn ($q) => $q->whereNull('released_at')->where('member_id', $member->id),
+        ])->where('active', true)->whereDate('starts_on', '<=', today())->whereDate('ends_on', '>=', today())
+            ->where(fn ($q) => $q->whereIn('audience', ['general', 'members'])
+                ->orWhere(fn ($personal) => $personal->where('audience', 'personal')->where('member_id', $member->id)))->orderBy('ends_on')->get() : collect();
+
+        return view('pages.landing.formpesan-page', compact('selectedProducts', 'totalHargaSewaPerHari', 'startDate', 'endDate', 'activeHoliday', 'member', 'pointRule', 'memberVouchers'));
     }
 
     /**
@@ -149,13 +203,25 @@ class LandingController extends Controller
             'jam_kembali' => 'nullable|string|max:10',
             'cabang' => 'required|string|in:Situbondo,Bondowoso',
             'voucher_code' => 'nullable|string|max:50',
+            'loyalty_option' => 'nullable|in:none,points,voucher,both',
+            'redeem_points' => ['nullable', 'required_if:loyalty_option,points,both', 'regex:/^\d{1,10}(\.\d{1,4})?$/'],
+            'payment_method' => 'required|in:cash,qris',
             'items' => 'required|json', // JSON array of items: [{"product_id":X, "qty":Y}]
         ]);
+        if ($request->filled('loyalty_option')) {
+            $request->merge([
+                'voucher_code' => in_array($request->input('loyalty_option'), ['voucher', 'both']) ? $request->input('voucher_code') : null,
+                'redeem_points' => in_array($request->input('loyalty_option'), ['points', 'both']) ? $request->input('redeem_points') : null,
+            ]);
+            if (in_array($request->input('loyalty_option'), ['voucher', 'both'])) {
+                $request->validate(['voucher_code' => 'required|string|max:50']);
+            }
+        }
 
         // Validate Store Holiday Overlap
-        $holidayCheck = StoreHoliday::isDateRangeOverlapping($request->tgl_sewa, $request->tgl_kembali);
+        $holidayCheck = StoreHoliday::isDateRangeOverlapping($request->tgl_sewa, $request->tgl_kembali, $request->cabang);
         if ($holidayCheck['is_blocked']) {
-            return redirect()->back()->withErrors(['tgl_sewa' => $holidayCheck['message']])->withInput();
+            return redirect()->back()->withErrors(['cabang' => $holidayCheck['message']])->withInput();
         }
 
         $jamSewa = $request->jam_sewa ?: '12:00';
@@ -189,6 +255,8 @@ class LandingController extends Controller
         }
 
         $teksPesan = "Halo Admin R2HikeGear, saya ingin mengajukan sewa perlengkapan dengan detail berikut:\n\n"
+            ."*KODE RENTAL:* {$sewa->kode_sewa}\n"
+            .'Lacak pesanan: '.route('rental.track', ['kode' => $sewa->kode_sewa])."\n\n"
             ."*LOKASI PENGAMBILAN:*\n Cabang: *{$sewa->cabang}*\n\n"
             ."*IDENTITAS PENYEWA:*\n"
             ."• Nama: {$sewa->nama_penyewa}\n"
@@ -204,6 +272,17 @@ class LandingController extends Controller
             ."*TOTAL HARGA SEWA:*\n *Rp ".number_format($sewa->total_harga, 0, ',', '.')."*\n\n"
             ."Terima kasih.\n\n";
 
+        $redemption = $sewa->relationLoaded('redemption') ? $sewa->getRelation('redemption') : null;
+        if ($redemption) {
+            $teksPesan .= '*PERMINTAAN PENUKARAN POIN:* '.PointAmount::label($redemption->units).' poin'
+                .' (Rp '.number_format($redemption->discount, 0, ',', '.').") — menunggu persetujuan admin.\n";
+        }
+        if ($sewa->requested_voucher) {
+            $teksPesan .= '*KODE VOUCHER:* '.$sewa->requested_voucher.($sewa->voucher_discount > 0
+                ? ' — potongan Rp '.number_format($sewa->voucher_discount, 0, ',', '.')." sudah diterapkan.\n"
+                : " — diperiksa saat konfirmasi admin.\n");
+        }
+        $teksPesan .= '*METODE PEMBAYARAN:* '.strtoupper($sewa->payment_method)."\n";
         $waUrl = "https://wa.me/{$noAdmin}?text=".rawurlencode($teksPesan);
 
         return redirect()->away($waUrl);
