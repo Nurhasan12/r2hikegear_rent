@@ -132,6 +132,9 @@
             background-color: #705532;
             color: #ffffff;
         }
+        /* Keep dynamically rendered lists in flow before the footer. */
+        .admin-page-content { flex: 1 0 auto; min-width: 0; display: flow-root; }
+        .admin-footer { flex: 0 0 auto; }
         [x-persist^="admin-sidebar-"] { display: contents; }
         .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: 256px; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; flex-shrink: 0; transform: translateX(-100%); }
         .admin-sidebar > nav { flex: 1 1 0%; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
@@ -163,7 +166,9 @@
             <div class="flex items-center gap-3 p-4 border-b border-outline-variant bg-white"><button type="button" @click="sidebarOpen = !sidebarOpen" aria-label="Buka atau tutup sidebar" aria-controls="admin-sidebar" :aria-expanded="sidebarOpen"><span class="material-symbols-outlined">menu</span></button><span class="text-sm font-semibold">R2HikeGear Admin</span></div>
             @endif
             {{-- content --}}
-            @yield('content')
+            <div class="admin-page-content">
+                @yield('content')
+            </div>
 
             {{-- footer --}}
             @include('layouts.admin.footer')
