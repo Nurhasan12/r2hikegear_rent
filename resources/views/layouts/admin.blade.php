@@ -149,7 +149,7 @@
     @include('partials.admin-mobile-heading-style')
 </head>
 
-<body class="bg-surface text-on-surface" data-navigation-user="{{ auth()->id() }}">
+<body class="bg-surface text-on-surface" data-admin-confirm data-navigation-user="{{ auth()->id() }}">
     <div class="flex h-screen overflow-hidden" x-data="adminLayout" @resize.window.debounce.150ms="resizeSidebar()" @keydown.escape.window="sidebarOpen = false">
         <!-- Mobile Sidebar Backdrop Overlay -->
         <div x-show="sidebarOpen && !desktop" x-transition:opacity @click="sidebarOpen = false"

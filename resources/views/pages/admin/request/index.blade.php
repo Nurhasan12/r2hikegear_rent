@@ -101,7 +101,6 @@
     },
     submitDecision(event, decision) {
         if (this.submitting) { event.preventDefault(); return; }
-        if (decision === 'reject' && !confirm('Tolak pengajuan ' + this.detailSewa.kode_sewa + '?')) { event.preventDefault(); return; }
         this.submitting = true;
         if (this.notifyWhatsapp && this.detailSewa.phone) {
             const item = this.detailSewa;

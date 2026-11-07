@@ -55,7 +55,7 @@
                 $lateInfo['text']
             ),
             'is_washing' => (bool) $isWashing, 'can_return' => (bool) $canReturn,
-            'can_edit' => ! $sewa->paid_at && ! $sewa->paid_amount && ! in_array($sewa->status, ['completed', 'cancelled']),
+            'can_edit' => $sewa->status === 'active' || (! $sewa->paid_at && ! $sewa->paid_amount && ! in_array($sewa->status, ['completed', 'cancelled'])),
             'is_paid' => (bool) $sewa->paid_at,
             'paid_amount' => (int) $sewa->paid_amount,
             'remaining_amount' => $sewa->status === 'cancelled' ? 0 : max(0, (int) $sewa->total_harga - (int) $sewa->paid_amount),
@@ -117,7 +117,7 @@
     statusLabel(status) { return {booking:'Booking',active:'Sedang disewa',completed:'Selesai',cancelled:'Dibatalkan',pending:'Menunggu konfirmasi'}[status] || status; },
     showDetails(item) { this.detailSewa = item; this.submitting = false; this.openDetailModal = true; },
     showEdit(item) {
-        this.editSewa = {...item, no_wa: item.phone ? item.phone.replace(/^62/,'') : item.no_wa, products:item.products.map(p => ({product_id:String(p.id),qty:p.qty}))};
+        this.editSewa = {...item, wasActive:item.status === 'active', no_wa: item.phone ? item.phone.replace(/^62/,'') : item.no_wa, products:item.products.map(p => ({product_id:String(p.id),qty:p.qty,originalQty:item.status === 'active' ? p.qty : 0}))};
         this.openDetailModal = false; this.openEditModal = true;
     },
     showPickup(item) {
@@ -148,7 +148,6 @@
     },
     submitRental(event, action) {
         if (this.submitting) { event.preventDefault(); return; }
-        if (action === 'cancel' && !confirm('Batalkan penyewaan ' + this.detailSewa.kode_sewa + '? Barang yang sudah keluar tetap harus dikembalikan.')) { event.preventDefault(); return; }
         this.submitting = true;
         const item = action === 'cancel' ? this.detailSewa : this.operationSewa;
         if (this.notifyWhatsapp && item.phone) {

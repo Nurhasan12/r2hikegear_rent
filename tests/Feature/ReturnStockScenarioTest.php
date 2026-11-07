@@ -244,3 +244,47 @@ test('case 4: finish washing early manually releases item from washing to ready 
     expect($product->stock_tersedia)->toBe(1);
     expect($product->status)->toBe('Tersedia');
 });
+
+test('cancelling a rental releases stock once and preserves pickup history', function (string $status) {
+    $admin = User::factory()->create();
+    $this->actingAs($admin);
+    $product = Product::create([
+        'nama' => 'Tracking Pole Decathlon',
+        'katalog_id' => Katalog::create(['nama' => 'Cancellation'])->id,
+        'stock' => 1, 'harga_sewa' => 10000, 'status' => 'Tersedia',
+    ]);
+    $rental = Sewa::create([
+        'kode_sewa' => 'REN-CANCEL', 'nama_penyewa' => 'Test', 'alamat' => 'Test',
+        'no_wa' => '081234567890', 'jaminan' => 'KTP', 'cabang' => 'Situbondo',
+        'tgl_sewa' => today()->toDateString(), 'tgl_kembali' => today()->addDay()->toDateString(),
+        'tgl_diambil' => $status === 'active' ? today()->toDateString() : null,
+        'durasi_sewa' => 1, 'total_harga' => 10000, 'status' => $status,
+    ]);
+    $rental->products()->attach($product->id, ['qty' => 1, 'harga_unit' => 10000]);
+    Product::syncStockTersediaForToday();
+    expect($product->fresh()->stock_tersedia)->toBe(0);
+
+    foreach (range(1, 2) as $attempt) {
+        $this->post(route('admin.penyewa.cancel', $rental))->assertSessionHasNoErrors()->assertRedirect();
+        expect($product->fresh()->stock_tersedia)->toBe(1)
+            ->and($product->fresh()->stock)->toBe(1)
+            ->and($rental->fresh()->status)->toBe('cancelled')
+            ->and($rental->fresh()->tgl_dikembalikan)->toBeNull();
+    }
+    if ($status === 'active') {
+        expect($rental->fresh()->tgl_diambil->toDateString())->toBe(today()->toDateString());
+    }
+
+    $service = app(\App\Services\RentalService::class);
+    [$next] = $service->create([
+        'nama_penyewa' => 'Next', 'alamat' => 'Test', 'no_wa' => '081234567891',
+        'jaminan' => 'KTP', 'cabang' => 'Situbondo',
+        'tgl_sewa' => today()->toDateString(), 'tgl_kembali' => today()->addDay()->toDateString(),
+    ], [['product_id' => $product->id, 'qty' => 1]], null);
+    $service->confirm($next);
+    $this->post(route('admin.penyewa.activate', $next), [
+        'tgl_diambil' => today()->toDateString(), 'nama_pengambil' => 'Next',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    expect($next->fresh()->status)->toBe('active')
+        ->and($product->fresh()->stock_tersedia)->toBe(0);
+})->with(['pending', 'booking', 'active']);

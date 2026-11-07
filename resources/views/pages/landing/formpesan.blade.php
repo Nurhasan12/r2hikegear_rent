@@ -402,7 +402,7 @@
         const newQty = item.qty + delta;
         if (newQty < 1) return;
         if (newQty > item.stock_tersedia) {
-            alert(`Maaf, batas maksimum stok tersedia untuk alat ini adalah ${item.stock_tersedia} unit.`);
+            window.r2Alert(`Maaf, batas maksimum stok tersedia untuk alat ini adalah ${item.stock_tersedia} unit.`);
             return;
         }
 
@@ -467,7 +467,7 @@
                         if (item.qty > item.stock_tersedia) {
                             // Jika stok ternyata 0 pada tanggal tersebut, beri tahu user
                             if (item.stock_tersedia === 0) {
-                                alert(
+                                window.r2Alert(
                                     `Alat "${item.nama}" sudah habis dipesan pada tanggal yang Anda pilih.`
                                 );
                             }

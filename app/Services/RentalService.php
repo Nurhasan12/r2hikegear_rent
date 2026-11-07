@@ -230,7 +230,7 @@ class RentalService
                 throw ValidationException::withMessages(['status' => 'Sewa selesai/lunas harus ditangani melalui refund, bukan pembatalan.']);
             }
             $this->loyalty->cancel($sewa, $admin);
-            // Actual pickup remains recorded: cancelled physical items still hold stock.
+            // Cancellation releases the allocation while preserving actual pickup history.
             $sewa->update(['status' => 'cancelled']);
         });
     }
@@ -321,28 +321,18 @@ class RentalService
     {
         BusinessTransaction::run(function () use ($sewa, $data, $admin) {
             $sewa->refresh();
+            if ($sewa->status === 'active') {
+                $this->editActive($sewa, $data, $admin);
+
+                return;
+            }
             if ($sewa->paid_at || $sewa->paid_amount > 0 || in_array($sewa->status, ['completed', 'cancelled'])) {
                 throw ValidationException::withMessages(['status' => 'Transaksi dengan pembayaran, selesai, atau batal dikunci. Gunakan refund atau koreksi terpisah.']);
             }
             $target = $data['status'];
-            if ($sewa->status === 'active' && in_array($target, ['pending', 'booking'])) {
-                throw ValidationException::withMessages(['status' => 'Barang sudah keluar; status tidak dapat dimundurkan.']);
-            }
             $sync = [];
             $daily = 0;
             $old = $sewa->items()->get()->keyBy('product_id');
-            if ($sewa->status === 'active') {
-                $oldQuantities = $old->map(fn ($i) => (int) $i->qty)->all();
-                $newQuantities = [];
-                foreach ($data['items'] as $input) {
-                    $newQuantities[(int) $input['product_id']] = (int) $input['qty'];
-                }
-                ksort($oldQuantities);
-                ksort($newQuantities);
-                if ($oldQuantities !== $newQuantities) {
-                    throw ValidationException::withMessages(['items' => 'Barang sudah keluar; jumlah dan jenis barang dikunci sampai pengembalian.']);
-                }
-            }
             foreach ($data['items'] as $input) {
                 $product = Product::whereKey($input['product_id'])->firstOrFail();
                 $this->inventory->assertAvailable($product, $data['tgl_sewa'], $data['tgl_kembali'], (int) $input['qty'], $sewa->id);
@@ -386,6 +376,80 @@ class RentalService
                 $this->returnRental($sewa, $data, $admin);
             }
         });
+    }
+
+    /** @param array<string, mixed> $data */
+    private function editActive(Sewa $sewa, array $data, User $admin): void
+    {
+        if ($data['status'] !== 'active') {
+            throw ValidationException::withMessages(['status' => 'Gunakan aksi pengembalian atau pembatalan untuk mengubah status sewa aktif.']);
+        }
+        foreach (['tgl_sewa', 'tgl_kembali'] as $field) {
+            if ($data[$field] !== $sewa->$field->toDateString()) {
+                throw ValidationException::withMessages([$field => 'Jadwal sewa aktif tetap mengikuti transaksi awal.']);
+            }
+        }
+        foreach (['jam_sewa', 'jam_kembali'] as $field) {
+            if (substr($data[$field] ?? $sewa->$field ?? '12:00', 0, 5) !== substr($sewa->$field ?: '12:00', 0, 5)) {
+                throw ValidationException::withMessages([$field => 'Jadwal sewa aktif tetap mengikuti transaksi awal.']);
+            }
+        }
+        $old = $sewa->items()->get()->keyBy('product_id');
+        $requested = collect($data['items'])->keyBy('product_id');
+        if ($requested->count() !== count($data['items'])) {
+            throw ValidationException::withMessages(['items' => 'Produk yang sama hanya boleh dicantumkan sekali.']);
+        }
+        foreach ($old as $id => $item) {
+            if ((int) ($requested->get($id)['qty'] ?? 0) < $item->qty) {
+                throw ValidationException::withMessages(['items' => 'Barang yang sudah keluar tidak dapat dikurangi. Catat melalui pengembalian.']);
+            }
+        }
+        $extra = 0;
+        foreach ($requested as $id => $input) {
+            $previous = $old->get($id);
+            $originalQty = (int) ($previous?->qty ?? 0);
+            $added = (int) $input['qty'] - $originalQty;
+            if ($added <= 0) {
+                continue;
+            }
+            if ($sewa->refunded_rental > 0) {
+                throw ValidationException::withMessages(['items' => 'Transaksi dengan refund tidak dapat ditambah barang. Buat transaksi baru.']);
+            }
+            $product = Product::findOrFail($id);
+            $start = min($sewa->tgl_sewa->toDateString(), $sewa->tgl_diambil?->toDateString() ?? $sewa->tgl_sewa->toDateString());
+            $end = max(today()->toDateString(), $sewa->tgl_kembali->toDateString(), $sewa->getEffectiveReturnDatetime()?->toDateString() ?? $sewa->tgl_kembali->toDateString());
+            $this->inventory->assertAvailable($product, $start, $end, (int) $input['qty'], $sewa->id);
+            $price = $previous?->harga_unit ?? $product->rental_price;
+            $extra += $added * $price * max(1, (int) $sewa->durasi_sewa);
+            if ($previous) {
+                $previous->update(['qty' => (int) $input['qty']]);
+            } else {
+                $sewa->items()->create([
+                    'product_id' => $id, 'qty' => (int) $input['qty'], 'harga_unit' => $price,
+                    'normal_price' => $product->harga_sewa, 'discount_bps' => $product->effective_discount_bps,
+                ]);
+            }
+            $movement = StockMovement::firstOrCreate([
+                'sewa_id' => $sewa->id, 'product_id' => $id, 'kind' => 'out',
+            ], [
+                'admin_id' => $admin->id, 'qty' => $originalQty,
+                'occurred_at' => now(), 'notes' => 'Penambahan barang saat sewa aktif',
+            ]);
+            $movement->increment('qty', $added);
+        }
+        $total = (int) $sewa->total_harga + $extra;
+        if ($total > 2000000000) {
+            throw ValidationException::withMessages(['items' => 'Nilai sewa melewati batas transaksi.']);
+        }
+        $updates = collect($data)->only(['nama_penyewa', 'alamat', 'no_wa', 'instagram', 'jaminan', 'cabang'])->all();
+        if ($extra > 0) {
+            $updates += [
+                'rental_subtotal' => ((int) $sewa->rental_subtotal ?: (int) $sewa->total_harga + (int) $sewa->point_discount + (int) $sewa->voucher_discount - (int) $sewa->late_fee) + $extra,
+                'total_harga' => $total,
+                'paid_at' => (int) $sewa->paid_amount < $total ? null : $sewa->paid_at,
+            ];
+        }
+        $sewa->update($updates);
     }
 
     private function collectStagePayment(Sewa $sewa, array $data, ?User $admin, string $stage, bool $required = false): void

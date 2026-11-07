@@ -4,6 +4,9 @@ import { registerAdminPagination } from './admin-pagination';
 import { registerRentalCheckout } from './rental-checkout';
 import { registerHolidayNotice } from './holiday-notice';
 import { registerVoucherShare } from './voucher-share';
+import { registerAlerts } from './alerts';
+
+const disposeAlerts = registerAlerts();
 
 registerAdminPagination(Alpine);
 registerRentalCheckout(Alpine);
@@ -178,6 +181,7 @@ Livewire.start();
 
 if (import.meta.hot) {
     import.meta.hot.dispose(() => {
+        disposeAlerts();
         controller.abort();
         revealObserver?.disconnect();
         if (scrollFrame) cancelAnimationFrame(scrollFrame);

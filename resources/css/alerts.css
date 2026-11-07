@@ -1,0 +1,5 @@
+.r2-alert-container { z-index: 10000; }
+.r2-alert-popup { border: 1px solid #eadecb; border-radius: 18px; font-family: Inter, sans-serif; }
+.r2-alert-popup .swal2-title { font-size: 22px; font-weight: 600; }
+.r2-alert-popup .swal2-html-container { font-size: 14px; line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+.r2-alert-popup .swal2-styled { border-radius: 9px; font-size: 13px; }

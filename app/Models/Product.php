@@ -113,7 +113,7 @@ class Product extends Model
      */
     public static function syncStockTersediaForToday(): Collection
     {
-        $today = date('Y-m-d');
+        $today = today()->toDateString();
         $products = self::all();
         $availability = app(InventoryService::class)->availableMany($products, $today, $today);
         $washingBuffers = $products->isEmpty() ? collect() : SewaItem::whereIn('product_id', $products->modelKeys())

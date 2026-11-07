@@ -69,10 +69,9 @@ class InventoryService
             ->when($exceptRental, fn ($q) => $q->where('sewa_id', '!=', $exceptRental))
             ->whereHas('sewa', fn ($q) => $q->where(function ($q) use ($end) {
                 $q->whereIn('status', ['pending', 'booking'])
-                    ->where('tgl_sewa', '<=', $end)
+                    ->whereDate('tgl_sewa', '<=', $end)
                     ->orWhere('status', 'active')
-                    ->orWhere(fn ($q) => $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')->where('status_cuci', 'proses_cuci'))
-                    ->orWhere(fn ($q) => $q->where('status', 'cancelled')->whereNotNull('tgl_diambil')->whereNull('tgl_dikembalikan'));
+                    ->orWhere(fn ($q) => $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')->where('status_cuci', 'proses_cuci'));
             }))->get();
     }
 
@@ -91,14 +90,14 @@ class InventoryService
         };
         foreach ($items as $item) {
             $rental = $item->sewa;
-            if (in_array($rental->status, ['pending', 'booking', 'active']) || ($rental->status === 'cancelled' && ! $rental->tgl_dikembalikan)) {
-                $physicalOut = in_array($rental->status, ['active', 'cancelled']);
+            if (in_array($rental->status, ['pending', 'booking', 'active'])) {
+                $physicalOut = $rental->status === 'active';
                 $from = $rental->tgl_sewa->toDateString();
                 if ($rental->tgl_diambil) {
                     $from = min($from, $rental->tgl_diambil->toDateString());
                 }
                 $deadline = $rental->getEffectiveReturnDatetime();
-                $overdue = $physicalOut && ($rental->status === 'cancelled' || ($deadline && $deadline->lt(now())));
+                $overdue = $physicalOut && $deadline && $deadline->lt(now());
                 $until = $overdue ? $end : max($rental->tgl_kembali->toDateString(), $physicalOut && $deadline ? $deadline->toDateString() : $rental->tgl_kembali->toDateString());
                 $add($from, $until, (int) $item->qty);
             } elseif ($rental->tgl_selesai_cuci) {

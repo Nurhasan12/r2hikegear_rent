@@ -115,7 +115,7 @@ class PenyewaController extends Controller
         app(RentalService::class)->cancel($sewa, request()->user());
         Product::syncStockTersediaForToday();
 
-        return redirect()->back()->with('success', 'Sewa dibatalkan. Barang yang masih keluar tetap menahan stok sampai kembali.');
+        return redirect()->back()->with('success', 'Sewa dibatalkan. Alokasi stok telah dilepas.');
     }
 
     /**
@@ -135,9 +135,9 @@ class PenyewaController extends Controller
             'tgl_kembali' => 'required|date|after_or_equal:tgl_sewa',
             'jam_kembali' => 'nullable|string|max:10',
             'status' => 'required|string|in:pending,booking,active,completed,cancelled',
-            'tgl_diambil' => 'nullable|required_if:status,active,completed|date',
+            'tgl_diambil' => $sewa->status === 'active' ? 'nullable|date' : 'nullable|required_if:status,active,completed|date',
             'jam_diambil' => 'nullable|date_format:H:i',
-            'nama_pengambil' => 'nullable|required_if:status,active,completed|string|max:255',
+            'nama_pengambil' => $sewa->status === 'active' ? 'nullable|string|max:255' : 'nullable|required_if:status,active,completed|string|max:255',
             'tgl_dikembalikan' => 'nullable|required_if:status,completed|date',
             'jam_dikembalikan' => 'nullable|string|max:10',
             'items' => 'required|array|min:1',
