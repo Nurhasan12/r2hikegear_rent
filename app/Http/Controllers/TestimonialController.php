@@ -47,7 +47,7 @@ class TestimonialController extends Controller
 
     public function index()
     {
-        $testimonials = Testimonial::latest()->paginate(12);
+        $testimonials = Testimonial::latest()->orderByDesc('id')->paginate(20);
         $total = Testimonial::count();
         $published = Testimonial::where('is_published', true)->count();
         $average = Testimonial::avg('rating');
