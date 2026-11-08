@@ -396,15 +396,32 @@ class RentalService
         }
         $old = $sewa->items()->get()->keyBy('product_id');
         $requested = collect($data['items'])->keyBy('product_id');
+        if ($requested->isEmpty()) {
+            throw ValidationException::withMessages(['items' => 'Sisakan minimal satu jenis barang atau gunakan pembatalan seluruh sewa.']);
+        }
         if ($requested->count() !== count($data['items'])) {
             throw ValidationException::withMessages(['items' => 'Produk yang sama hanya boleh dicantumkan sekali.']);
         }
+        $extra = 0;
+        $changed = false;
         foreach ($old as $id => $item) {
-            if ((int) ($requested->get($id)['qty'] ?? 0) < $item->qty) {
-                throw ValidationException::withMessages(['items' => 'Barang yang sudah keluar tidak dapat dikurangi. Catat melalui pengembalian.']);
+            $remaining = (int) ($requested->get($id)['qty'] ?? 0);
+            $removed = (int) $item->qty - $remaining;
+            if ($removed <= 0) {
+                continue;
+            }
+            if ($sewa->refunded_rental > 0) {
+                throw ValidationException::withMessages(['items' => 'Transaksi dengan refund tidak dapat diubah barangnya.']);
+            }
+            $changed = true;
+            $extra -= $removed * (int) $item->harga_unit * max(1, (int) $sewa->durasi_sewa);
+            $this->movement($sewa, $id, 'in', $removed, now()->toDateTimeString(), $admin, 'Pembatalan barang melalui edit sewa aktif; alokasi stok dilepas');
+            if ($remaining > 0) {
+                $item->update(['qty' => $remaining]);
+            } else {
+                $item->delete();
             }
         }
-        $extra = 0;
         foreach ($requested as $id => $input) {
             $previous = $old->get($id);
             $originalQty = (int) ($previous?->qty ?? 0);
@@ -412,6 +429,7 @@ class RentalService
             if ($added <= 0) {
                 continue;
             }
+            $changed = true;
             if ($sewa->refunded_rental > 0) {
                 throw ValidationException::withMessages(['items' => 'Transaksi dengan refund tidak dapat ditambah barang. Buat transaksi baru.']);
             }
@@ -438,15 +456,15 @@ class RentalService
             $movement->increment('qty', $added);
         }
         $total = (int) $sewa->total_harga + $extra;
-        if ($total > 2000000000) {
-            throw ValidationException::withMessages(['items' => 'Nilai sewa melewati batas transaksi.']);
+        if ($total < 0 || $total > 2000000000) {
+            throw ValidationException::withMessages(['items' => 'Nilai sewa tidak mencukupi potongan atau melewati batas transaksi.']);
         }
         $updates = collect($data)->only(['nama_penyewa', 'alamat', 'no_wa', 'instagram', 'jaminan', 'cabang'])->all();
-        if ($extra > 0) {
+        if ($changed) {
             $updates += [
                 'rental_subtotal' => ((int) $sewa->rental_subtotal ?: (int) $sewa->total_harga + (int) $sewa->point_discount + (int) $sewa->voucher_discount - (int) $sewa->late_fee) + $extra,
                 'total_harga' => $total,
-                'paid_at' => (int) $sewa->paid_amount < $total ? null : $sewa->paid_at,
+                'paid_at' => (int) $sewa->paid_amount < $total ? null : ($sewa->paid_at ?? now()),
             ];
         }
         $sewa->update($updates);
@@ -492,8 +510,16 @@ class RentalService
 
     private function movement(Sewa $sewa, int $product, string $kind, int $qty, string $at, User $admin, ?string $notes = null): void
     {
-        StockMovement::firstOrCreate(['sewa_id' => $sewa->id, 'product_id' => $product, 'kind' => $kind], [
+        $movement = StockMovement::firstOrNew(['sewa_id' => $sewa->id, 'product_id' => $product, 'kind' => $kind]);
+        if ($movement->exists) {
+            if ($kind === 'in') {
+                $movement->increment('qty', $qty);
+            }
+
+            return;
+        }
+        $movement->fill([
             'admin_id' => $admin->id, 'qty' => $qty, 'occurred_at' => $at, 'notes' => $notes,
-        ]);
+        ])->save();
     }
 }

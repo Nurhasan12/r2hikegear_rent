@@ -288,3 +288,24 @@ test('cancelling a rental releases stock once and preserves pickup history', fun
     expect($next->fresh()->status)->toBe('active')
         ->and($product->fresh()->stock_tersedia)->toBe(0);
 })->with(['pending', 'booking', 'active']);
+
+test('lateness and late fees follow actual pickup plus rental duration', function (string $pickupDate, string $pickupTime, int $duration, string $returnedAt, int $hours, int $amount) {
+    $rental = new Sewa([
+        'status' => 'active', 'tgl_sewa' => '2026-11-06', 'tgl_kembali' => '2026-11-07',
+        'jam_sewa' => '12:00', 'jam_kembali' => '12:00',
+        'tgl_diambil' => $pickupDate, 'jam_diambil' => $pickupTime,
+        'durasi_sewa' => $duration, 'total_harga' => 120000, 'late_fee' => 0,
+    ]);
+    $this->travelTo(Carbon::parse($returnedAt, 'Asia/Jakarta'));
+    expect($rental->calculateLateFee($returnedAt)['hours'])->toBe($hours)
+        ->and($rental->calculateLateFee($returnedAt)['amount'])->toBe($amount)
+        ->and($rental->getLateFeeInfo()['amount'])->toBe($amount)
+        ->and($rental->getLatenessInfo()['is_late'])->toBe(Carbon::parse($returnedAt)->gt($rental->getEffectiveReturnDatetime()));
+})->with([
+    'screenshot before actual deadline' => ['2026-11-06', '21:00', 1, '2026-11-07 14:26:00', 0, 0],
+    'exact actual deadline' => ['2026-11-06', '21:00', 1, '2026-11-07 21:00:00', 0, 0],
+    'less than one complete hour' => ['2026-11-06', '21:00', 1, '2026-11-07 21:59:59', 0, 0],
+    'one complete hour' => ['2026-11-06', '21:00', 1, '2026-11-07 22:00:00', 1, 5000],
+    'early pickup moves deadline earlier' => ['2026-11-06', '08:00', 1, '2026-11-07 10:00:00', 2, 10000],
+    'multiple day rental' => ['2026-11-05', '21:00', 2, '2026-11-07 22:00:00', 1, 5000],
+]);

@@ -36,7 +36,7 @@
             'durasi_sewa' => (int) $sewa->durasi_sewa, 'total_harga' => (int) $sewa->total_harga,
             'late_fee' => (int) $sewa->late_fee,
             'late_fee_info' => $sewa->getLateFeeInfo(),
-            'scheduled_return_at' => $sewa->getScheduledReturnDatetime()?->toIso8601String(),
+            'effective_return_at' => $deadline?->toIso8601String(),
             'requested_voucher' => $sewa->requested_voucher ?? '',
             'payment_method' => $sewa->payment_method,
             'voucher_discount' => (int) $sewa->voucher_discount, 'point_discount' => (int) $sewa->point_discount,
@@ -129,7 +129,7 @@
     get returnLateFee() {
         const item = this.operationSewa;
         if (!item || item.status === 'cancelled') return {hours:0,amount:0,rate:0};
-        const deadline = new Date(item.scheduled_return_at).getTime();
+        const deadline = new Date(item.effective_return_at).getTime();
         const actual = new Date(this.returnForm.date + 'T' + this.returnForm.time + ':00+07:00').getTime();
         const hours = Number.isFinite(actual) && Number.isFinite(deadline) ? Math.floor(Math.max(0, actual - deadline) / 3600000) : 0;
         const base = Math.max(0, item.total_harga - item.late_fee);

@@ -82,7 +82,7 @@ class Sewa extends Model
     /** @return array{hours: int, amount: int, hourly_rate: float} */
     public function calculateLateFee(\DateTimeInterface|string $returnedAt): array
     {
-        $deadline = $this->getScheduledReturnDatetime();
+        $deadline = $this->getEffectiveReturnDatetime();
         $returned = Carbon::parse($returnedAt);
         // Only complete hours count; 59m59s is still within the grace period.
         $hours = $deadline ? (int) floor(max(0, $returned->getTimestamp() - $deadline->getTimestamp()) / 3600) : 0;
@@ -230,9 +230,9 @@ class Sewa extends Model
             }
         }
 
-        // Match the scheduled deadline used for late fees and show elapsed time accurately.
+        // Use the same actual-pickup deadline as inventory and late fees.
         if (in_array($this->status, ['active', 'completed']) || ($this->status === 'cancelled' && $this->tgl_diambil)) {
-            $deadline = $this->getScheduledReturnDatetime();
+            $deadline = $this->getEffectiveReturnDatetime();
             $returnedAt = $this->getActualReturnDatetime();
             $end = $returnedAt ?? ($this->status !== 'completed' ? $now : null);
             if ($deadline && $end && $end->greaterThan($deadline)) {

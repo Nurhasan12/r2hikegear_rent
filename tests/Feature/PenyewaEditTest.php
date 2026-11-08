@@ -106,11 +106,19 @@ test('active rentals allow customer edits and additional equipment while retaini
     expect((int) \App\Models\StockMovement::where('sewa_id', $rental->id)->where('product_id', $product->id)->where('kind', 'out')->value('qty'))->toBe(2);
 
     $data['items'][0]['qty'] = 1;
-    $this->put(route('admin.penyewa.update', $rental), $data)->assertSessionHasErrors('items');
+    $this->put(route('admin.penyewa.update', $rental), $data)->assertSessionHasNoErrors();
+    expect((int) $rental->fresh()->total_harga)->toBe(30000)
+        ->and($product->fresh()->stock_tersedia)->toBe(3);
+    $remainingItems = [$data['items'][0]];
+    $this->put(route('admin.penyewa.update', $rental), [...$data, 'items' => $remainingItems])->assertSessionHasNoErrors();
+    expect((int) $rental->fresh()->total_harga)->toBe(20000)
+        ->and((int) $rental->fresh()->paid_amount)->toBe($paid)
+        ->and($additional->fresh()->stock_tersedia)->toBe(3)
+        ->and($rental->items()->where('product_id', $additional->id)->exists())->toBeFalse();
     $data['items'][0]['qty'] = 3;
     $data['items'][1]['qty'] = 100;
     $this->put(route('admin.penyewa.update', $rental), $data)->assertSessionHasErrors('items');
-    expect((int) $rental->items()->where('product_id', $product->id)->value('qty'))->toBe(2)
-        ->and((int) $rental->fresh()->total_harga)->toBe(50000);
+    expect((int) $rental->items()->where('product_id', $product->id)->value('qty'))->toBe(1)
+        ->and((int) $rental->fresh()->total_harga)->toBe(20000);
     $this->travelBack();
 })->with([0, 10000, 20000]);
