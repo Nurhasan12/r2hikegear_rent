@@ -66,10 +66,11 @@ class RentalControlController extends Controller
             ->where('tgl_sewa', '<=', $date)->where('tgl_kembali', '>=', $date)->get();
         $conflictCandidates = Sewa::with('items.product')->whereIn('status', ['pending', 'booking'])
             ->where('tgl_kembali', '>=', now()->toDateString())->get();
-        $conflicts = $inventory->conflictingRentals($conflictCandidates);
+        $conflictDetails = $inventory->conflictDetails($conflictCandidates);
+        $conflicts = $conflictCandidates->filter(fn ($rental) => $conflictDetails->has($rental->id));
         $outstanding = Sewa::with('items.product')->where(fn ($q) => $q->where('status', 'active')
             ->orWhere(fn ($q) => $q->where('status', 'cancelled')->whereNotNull('tgl_diambil')->whereNull('tgl_dikembalikan')))->get();
 
-        return view('pages.admin.reports.stock', compact('date', 'reservations', 'conflicts', 'outstanding'));
+        return view('pages.admin.reports.stock', compact('date', 'reservations', 'conflicts', 'outstanding', 'conflictDetails'));
     }
 }

@@ -4,3 +4,18 @@
     @media(max-width:800px){.stock-control .rs-side{grid-template-columns:1fr 1fr}.stock-control .rs-flow{grid-template-columns:1fr;gap:10px}.stock-control .rs-flow-card p{margin:0}.stock-control .rs-flow-card strong{margin-bottom:4px}.stock-control .rs-flow-card{padding:14px 16px}.stock-control .rs-date-summary{margin-left:0}}
     @media(max-width:640px){.stock-control .rs-side{display:flex}.stock-control .rs-tabs{padding:0 16px 14px}.stock-control .rs-tabs button{font-size:9px;padding:7px 9px}.stock-control .rs-date-form{padding:14px 16px}.stock-control .rs-date-summary{flex-basis:100%}.stock-control .rs-search-form{padding:13px 16px;gap:9px}.stock-control .rs-search-form .cat-search{min-width:0;flex-basis:100%}.stock-control .rs-search-form .cat-select{width:100%}.stock-control .rs-tab-intro{padding:14px 16px 4px}.stock-control .rs-conflicts{padding:16px}.stock-control .rs-conflict{padding:14px}.stock-control .rs-conflict-head{gap:8px}.stock-control .rs-conflict-head .ov-button{font-size:9px;padding:7px 9px}.stock-control .rs-alert{padding:14px;align-items:flex-start;flex-wrap:wrap}.stock-control .rs-alert .ov-button{margin-left:35px;font-size:10px}.stock-control .rs-date-form .cat-field{flex:1;min-width:145px}}
 </style>
+<style>
+    .stock-control .rs-action-advice{margin-top:10px;padding:12px 14px;background:#eff6ff;border:1px solid #93c5fd;border-left:4px solid #2563eb;border-radius:7px;color:#1e3a8a}.stock-control .rs-action-advice>strong{display:flex;align-items:center;gap:6px;color:#1d4ed8;font-size:11px;font-weight:700}.stock-control .rs-action-advice>strong .material-symbols-outlined{font-size:18px}.stock-control .rs-action-advice p{margin-top:6px;color:#1e3a8a;font-size:11px;line-height:1.8}
+    .stock-control .rs-shortages{display:grid;gap:12px;margin:15px 0}.stock-control .rs-shortage{padding:13px;background:#fffdf8;border:1px solid #eaddc5;border-radius:7px;min-width:0}.stock-control .rs-shortage h3{font-size:11px;color:#97713e;line-height:1.7}.stock-control .rs-shortage ul{list-style:none;padding:0;margin:10px 0 0}.stock-control .rs-shortage li{font-size:10px;color:#a17b43;padding:10px 0;border-top:1px solid #efdfc6;overflow-wrap:anywhere}.stock-control .rs-shortage li p{margin-top:4px}.stock-control .rs-shortage .ov-link{font-size:10px;white-space:normal}
+
+    .stock-control .rs-shortage h3{color:#334155;font-size:13px;font-weight:700}
+    .stock-control .rs-shortage p{color:#475569;font-size:11px;line-height:1.8}
+    .stock-control .rs-reason-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#475569;font-size:11px}
+    .stock-control .rs-shortages .rs-text-danger{color:#b91c1c}
+    .stock-control .rs-shortages .rs-text-available{color:#15803d}
+    .stock-control .rs-shortages .rs-text-washing{color:#0e7490}
+    .stock-control .rs-shortages .rs-text-warning{color:#92400e}
+    .stock-control .rs-shortage .ov-link{color:#1d4ed8;font-size:11px;font-weight:600;overflow-wrap:anywhere}
+    .stock-control .rs-shortage .ov-link:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
+    .stock-control .rs-shortages .rs-pickup-note{margin-top:12px}
+</style>
