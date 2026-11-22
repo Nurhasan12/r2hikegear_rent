@@ -16,7 +16,7 @@ class RentalReportService
     public function leaderboard(CarbonImmutable $from, CarbonImmutable $to, string $sort = 'points'): Collection
     {
         $totals = $this->rentals($from, $to)
-            ->selectRaw('member_id, COUNT(*) as rental_count, SUM(CASE WHEN total_harga > COALESCE(refunded_rental, 0) THEN total_harga - COALESCE(refunded_rental, 0) ELSE 0 END) as rental_value')
+            ->selectRaw('member_id, COUNT(*) as rental_count, SUM(CASE WHEN total_harga - COALESCE(late_fee, 0) > COALESCE(refunded_rental, 0) THEN total_harga - COALESCE(late_fee, 0) - COALESCE(refunded_rental, 0) ELSE 0 END) as rental_value')
             ->groupBy('member_id');
         $rows = User::where('users.role', 'member')
             ->leftJoinSub($totals, 'rental_totals', fn ($join) => $join->on('users.id', '=', 'rental_totals.member_id'))

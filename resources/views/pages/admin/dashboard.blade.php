@@ -80,23 +80,16 @@
 
         <section class="ov-metrics ov-dashboard-metrics" aria-label="Ringkasan keuangan">
             <article class="ov-card ov-metric ">
-                <div class="ov-metric-top"><span>Total pendapatan</span><span class="ov-icon"><span
+                <div class="ov-metric-top"><span>Total pemasukan usaha</span><span class="ov-icon"><span
                             class="material-symbols-outlined">payments</span></span></div>
                 @include('pages.admin.dashboard-metric-amount', ['value' => $totalRevenue])
-                <p class="ov-metric-foot">Akumulasi sewa & pemasukan kas</p>
+                <p class="ov-metric-foot">Akumulasi sewa, denda & pemasukan kas</p>
             </article>
             <article class="ov-card ov-metric ov-metric-income">
-                <div class="ov-metric-top"><span>Penghasilan periode</span><span class="ov-icon"><span
+                <div class="ov-metric-top"><span>Pendapatan sewa periode</span><span class="ov-icon"><span
                             class="material-symbols-outlined">trending_up</span></span></div>
-                @include('pages.admin.dashboard-metric-amount', ['value' => $monthlyRevenue])
-                <p class="ov-metric-foot">
-                    @if ($revenueGrowth !== null)
-                        <span
-                            class="{{ $revenueGrowth >= 0 ? 'ov-positive' : 'ov-negative' }}">{{ $revenueGrowth >= 0 ? '+' : '' }}{{ number_format($revenueGrowth, 1, ',', '.') }}%</span>
-                        vs {{ $previousFrom->format('d/m') }}–{{ $previousTo->format('d/m/Y') }}
-                        @else{{ $periodLabel }} • sewa & kas masuk
-                    @endif
-                </p>
+                @include('pages.admin.dashboard-metric-amount', ['value' => $rentalIncomeMonth])
+                <p class="ov-metric-foot">{{ $periodLabel }} · setelah potongan dan refund</p>
             </article>
             <article class="ov-card ov-metric ov-metric-expense">
                 <div class="ov-metric-top"><span>Pengeluaran periode</span><span class="ov-icon"><span
@@ -108,31 +101,33 @@
                 <div class="ov-metric-top"><span>Selisih periode</span><span class="ov-icon"><span
                             class="material-symbols-outlined">savings</span></span></div>
                 @include('pages.admin.dashboard-metric-amount', ['value' => $monthlyNetBalance])
-                <p class="ov-metric-foot">Penghasilan dikurangi pengeluaran</p>
+                <p class="ov-metric-foot">Total pemasukan dikurangi pengeluaran</p>
             </article>
             @include('pages.admin.dashboard-loyalty')
         </section>
+        @include('partials.income-strip', ['feeIncome' => $lateFeeIncomeMonth, 'otherIncome' => $manualIncomeMonth, 'totalIncome' => $monthlyRevenue])
 
         <div class="ov-layout">
             <div class="ov-stack">
                 <section class="ov-card">
                     <div class="ov-cardhead">
                         <div>
-                            <h2>Ringkasan penghasilan</h2>
-                            <p class="ov-caption">Penghasilan & pengeluaran periode pilihan</p>
+                            <h2>Ringkasan pemasukan</h2>
+                            <p class="ov-caption">Total pemasukan & pengeluaran periode pilihan</p>
                         </div><span class="ov-tag">{{ $periodLabel }}</span>
                     </div>
                     <div class="ov-finance-top">
                         <div>
-                            <p class="ov-large ov-revenue-amount">{{ $money($monthlyRevenue) }}</p>
-                            <p class="ov-caption">Penghasilan · {{ $periodLabel }}</p>
+                            <p class="ov-caption">Pendapatan sewa · {{ $periodLabel }}</p>
+                            <p class="ov-large ov-revenue-amount">{{ $money($rentalIncomeMonth) }}</p>
+                            @include('partials.income-breakdown', ['feeIncome' => $lateFeeIncomeMonth, 'otherIncome' => $manualIncomeMonth, 'totalIncome' => $monthlyRevenue])
                         </div>
                         <div class="ov-legend"><span><i class="ov-dot"
-                                    style="background:#563e1d"></i>Penghasilan</span><span><i class="ov-dot"
+                                    style="background:#563e1d"></i>Total pemasukan</span><span><i class="ov-dot"
                                     style="background:#cfb48e"></i>Pengeluaran</span></div>
                     </div>
                     <svg class="ov-chart" viewBox="0 0 680 245" role="img"
-                        aria-label="Grafik penghasilan dan pengeluaran {{ $periodLabel }}">
+                        aria-label="Grafik total pemasukan dan pengeluaran {{ $periodLabel }}">
                         @for ($tick = 0; $tick <= 4; $tick++)
                             <line x1="60" x2="666" y1="{{ 195 - $tick * 40 }}"
                                 y2="{{ 195 - $tick * 40 }}" stroke="#eee6de" stroke-dasharray="3 5" />
@@ -147,8 +142,8 @@
                                 $x = 60 + $loop->index * $step + ($step - 2 * $barWidth - $barGap) / 2;
                             @endphp
                             <g class="ov-bar" tabindex="0" role="img"
-                                aria-label="{{ $month['period'] }}: penghasilan {{ $money($month['income']) }}, pengeluaran {{ $money($month['expenses']) }}">
-                                <title>{{ $month['period'] }} — Penghasilan {{ $money($month['income']) }} •
+                                aria-label="{{ $month['period'] }}: total pemasukan {{ $money($month['income']) }}, pengeluaran {{ $money($month['expenses']) }}">
+                                <title>{{ $month['period'] }} — Total pemasukan {{ $money($month['income']) }} •
                                     Pengeluaran {{ $money($month['expenses']) }}</title>
                                 <rect x="{{ $x }}" y="35" width="{{ $barWidth }}" height="160"
                                     rx="5" fill="#faf7f3" />
@@ -168,10 +163,10 @@
                         @endforeach
                     </svg>
                     @if ($financialHistory->sum('income') == 0 && $financialHistory->sum('expenses') == 0)
-                        <p class="ov-caption">Belum ada penghasilan atau pengeluaran dalam periode ini.</p>
+                        <p class="ov-caption">Belum ada pemasukan atau pengeluaran dalam periode ini.</p>
                     @endif
                     <div class="ov-finance-foot">
-                        <div><span>Penghasilan
+                        <div><span>Total pemasukan
                                 periode</span><strong>{{ $money($financialHistory->sum('income')) }}</strong></div>
                         <div><span>Pengeluaran
                                 periode</span><strong>{{ $money($financialHistory->sum('expenses')) }}</strong></div>
@@ -179,8 +174,7 @@
                                 periode</span><strong>{{ $money($financialHistory->sum('income') - $financialHistory->sum('expenses')) }}</strong>
                         </div>
                     </div>
-                    <p class="ov-caption" style="margin-top:14px">Sewa aktif/selesai berdasarkan tanggal sewa +
-                        pemasukan kas manual. Periode hingga hari ini.</p>
+                    <p class="ov-caption" style="margin-top:14px">Pendapatan sewa aktif/selesai, denda, dan pemasukan kas lainnya berdasarkan tanggal pencatatan sewa/kas. Periode hingga hari ini.</p>
                 </section>
 
                 <div class="ov-pair">

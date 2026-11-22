@@ -120,7 +120,7 @@ class Product extends Model
             ->whereHas('sewa', function ($q) use ($today) {
                 $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')
                     ->where('status_cuci', 'proses_cuci')
-                    ->where('tgl_selesai_cuci', '>', $today);
+                    ->where('tgl_selesai_cuci', '>', now());
             })
             ->get()->groupBy('product_id')
             ->map(fn ($items) => $items->sum(fn ($item) => max(0, $item->qty - $item->damaged_qty - $item->inspection_qty)));

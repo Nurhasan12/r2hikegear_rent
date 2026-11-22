@@ -56,7 +56,7 @@ class FinancialReportService
     {
         $rentals = Sewa::whereIn('status', ['active', 'completed'])
             ->when($before, fn ($query) => $query->where('tgl_sewa', '<', $before->toDateString()))
-            ->selectRaw('SUM(total_harga - COALESCE(refunded_rental, 0)) as amount')->first();
+            ->selectRaw('SUM(CASE WHEN total_harga > COALESCE(refunded_rental, 0) THEN total_harga - COALESCE(refunded_rental, 0) ELSE 0 END) as amount')->first();
         $rental = $this->minor($rentals?->amount);
         $cash = TransaksiKeuangan::when($before, fn ($query) => $query->where('tanggal', '<', $before->toDateString()))
             ->selectRaw('jenis, affects_profit, SUM(nominal) as amount')->groupBy('jenis', 'affects_profit')->get();
@@ -83,14 +83,24 @@ class FinancialReportService
         $rows = collect();
         foreach (Sewa::whereIn('status', ['active', 'completed'])
             ->whereBetween('tgl_sewa', [$from->toDateString(), $to->toDateString()])->get() as $rental) {
-            $amount = max(0, ((int) $rental->total_harga - (int) $rental->refunded_rental) * 100);
+            $amount = $rental->net_rental * 100;
             $rows->push([
                 'date' => $rental->tgl_sewa->toDateString(), 'id' => $rental->id, 'source_order' => 0,
                 'source' => 'sewa', 'reference' => $rental->kode_sewa, 'category' => 'Pendapatan sewa',
                 'description' => $rental->nama_penyewa, 'income' => $amount, 'expenses' => 0,
-                'rental' => $amount, 'manual' => 0, 'profit_income' => $amount, 'profit_expenses' => 0,
+                'rental' => $amount, 'late_fee' => 0, 'manual' => 0, 'profit_income' => $amount, 'profit_expenses' => 0,
                 'affects_profit' => true, 'detail_url' => route('admin.rentals.show', $rental),
             ]);
+            if ($rental->net_late_fee > 0) {
+                $fee = $rental->net_late_fee * 100;
+                $rows->push([
+                    'date' => $rental->tgl_sewa->toDateString(), 'id' => $rental->id, 'source_order' => 1,
+                    'source' => 'denda', 'reference' => $rental->kode_sewa, 'category' => 'Pendapatan denda',
+                    'description' => $rental->nama_penyewa, 'income' => $fee, 'expenses' => 0,
+                    'rental' => 0, 'late_fee' => $fee, 'manual' => 0, 'profit_income' => $fee, 'profit_expenses' => 0,
+                    'affects_profit' => true, 'detail_url' => route('admin.rentals.show', $rental),
+                ]);
+            }
         }
         foreach (TransaksiKeuangan::with('user:id,name')
             ->whereBetween('tanggal', [$from->toDateString(), $to->toDateString()])->get() as $cash) {
@@ -98,10 +108,10 @@ class FinancialReportService
             $income = $cash->jenis === 'pemasukan' ? $amount : 0;
             $expenses = $cash->jenis === 'pengeluaran' ? $amount : 0;
             $rows->push([
-                'date' => $cash->tanggal->toDateString(), 'id' => $cash->id, 'source_order' => 1,
+                'date' => $cash->tanggal->toDateString(), 'id' => $cash->id, 'source_order' => 2,
                 'source' => 'manual', 'reference' => 'KAS-'.$cash->id, 'category' => $cash->kategori,
                 'description' => $cash->keterangan ?? '', 'income' => $income, 'expenses' => $expenses,
-                'rental' => 0, 'manual' => $income,
+                'rental' => 0, 'late_fee' => 0, 'manual' => $income,
                 'profit_income' => $cash->affects_profit ? $income : 0,
                 'profit_expenses' => $cash->affects_profit ? $expenses : 0,
                 'affects_profit' => (bool) $cash->affects_profit, 'detail_url' => null,
@@ -133,7 +143,7 @@ class FinancialReportService
             $days->push([
                 'date' => $day->toDateString(), 'label' => $day->translatedFormat('d M'), 'day' => $day->day,
                 'income' => $rows->sum('income') / 100, 'expenses' => $rows->sum('expenses') / 100,
-                'rental' => $rows->sum('rental') / 100, 'manual' => $rows->sum('manual') / 100,
+                'rental' => $rows->sum('rental') / 100, 'late_fee' => $rows->sum('late_fee') / 100, 'manual' => $rows->sum('manual') / 100,
             ]);
         }
         $books = collect();
@@ -168,7 +178,7 @@ class FinancialReportService
                 'profit' => $profit / 100, 'closing' => ($bookBalance + $income - $expenses) / 100,
                 'profit_income' => $profitIncome / 100, 'profit_expenses' => $profitExpenses / 100,
                 'count' => $monthRows->count(), 'margin' => $profitIncome > 0 ? round($profit / $profitIncome * 100, 1) : null,
-                'rental' => $monthRows->sum('rental') / 100, 'manual' => $monthRows->sum('manual') / 100,
+                'rental' => $monthRows->sum('rental') / 100, 'late_fee' => $monthRows->sum('late_fee') / 100, 'manual' => $monthRows->sum('manual') / 100,
                 'rental_count' => $monthRows->where('source', 'sewa')->count(),
                 'cash_count' => $monthRows->where('source', 'manual')->count(),
                 'categories' => $categories, 'days' => $monthDays,
@@ -189,7 +199,7 @@ class FinancialReportService
             'entries' => $entries, 'days' => $days, 'books' => $books,
             'opening' => $periodOpening / 100, 'closing' => ($periodOpening + $income - $expenses) / 100,
             'income' => $income / 100, 'expenses' => $expenses / 100,
-            'rental' => $entries->sum('rental') / 100, 'manual' => $entries->sum('manual') / 100,
+            'rental' => $entries->sum('rental') / 100, 'late_fee' => $entries->sum('late_fee') / 100, 'manual' => $entries->sum('manual') / 100,
             'movement' => ($income - $expenses) / 100, 'profit' => ($profitIncome - $profitExpenses) / 100,
             'profit_income' => $profitIncome / 100, 'profit_expenses' => $profitExpenses / 100,
             'non_profit_income' => ($income - $profitIncome) / 100,

@@ -30,7 +30,7 @@ class ProductRentalReportService
                 $weights = $items->map(fn ($item) => max(1, (int) $item->qty));
             }
             $weightTotal = $weights->sum();
-            $net = max(0, (int) $rental->total_harga - (int) $rental->refunded_rental);
+            $net = $rental->net_rental;
             $allocations = [];
             $remainders = [];
             foreach ($items as $index => $item) {

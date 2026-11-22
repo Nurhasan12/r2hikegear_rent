@@ -43,18 +43,22 @@ class DashboardController extends Controller
         $storeHoliday->expireIfEnded();
 
         // 1. Total Pendapatan Seluruhnya (Lifetime Revenue)
-        $sewaIncomeLifetime = Sewa::whereIn('status', ['active', 'completed'])->sum('total_harga');
+        $sewaIncomeLifetime = Sewa::whereIn('status', ['active', 'completed'])->sum(\Illuminate\Support\Facades\DB::raw('CASE WHEN total_harga > COALESCE(refunded_rental, 0) THEN total_harga - COALESCE(refunded_rental, 0) ELSE 0 END'));
         $manualIncomeLifetime = TransaksiKeuangan::pemasukan()->sum('nominal');
         $totalRevenue = $sewaIncomeLifetime + $manualIncomeLifetime;
 
         // 2. Total Pendapatan Bulan Ini (Reset Setiap Tgl 1)
         $sewaIncomeMonth = Sewa::whereIn('status', ['active', 'completed'])
             ->whereBetween('tgl_sewa', $periodDates)
-            ->sum('total_harga');
+            ->sum(\Illuminate\Support\Facades\DB::raw('CASE WHEN total_harga > COALESCE(refunded_rental, 0) THEN total_harga - COALESCE(refunded_rental, 0) ELSE 0 END'));
         $manualIncomeMonth = TransaksiKeuangan::pemasukan()
             ->whereBetween('tanggal', $periodDates)
             ->sum('nominal');
         $monthlyRevenue = $sewaIncomeMonth + $manualIncomeMonth;
+        $periodRentals = Sewa::whereIn('status', ['active', 'completed'])
+            ->whereBetween('tgl_sewa', $periodDates)->get();
+        $rentalIncomeMonth = $periodRentals->sum('net_rental');
+        $lateFeeIncomeMonth = $periodRentals->sum('net_late_fee');
 
         // 3. Pengeluaran Bulan Ini
         $monthlyExpenses = TransaksiKeuangan::pengeluaran()
@@ -179,7 +183,7 @@ class DashboardController extends Controller
         $groupFormat = $period === 'year' ? 'Y-m' : 'Y-m-d';
         $rentalDaily = Sewa::whereIn('status', ['active', 'completed'])
             ->whereBetween('tgl_sewa', $periodDates)
-            ->selectRaw('tgl_sewa, SUM(total_harga) as amount')->groupBy('tgl_sewa')->get()
+            ->selectRaw('tgl_sewa, SUM(CASE WHEN total_harga > COALESCE(refunded_rental, 0) THEN total_harga - COALESCE(refunded_rental, 0) ELSE 0 END) as amount')->groupBy('tgl_sewa')->get()
             ->groupBy(fn ($row) => $row->tgl_sewa->format($groupFormat));
         $cashDaily = TransaksiKeuangan::whereBetween('tanggal', $periodDates)
             ->selectRaw('tanggal, jenis, SUM(nominal) as amount')->groupBy('tanggal', 'jenis')->get()
@@ -196,7 +200,7 @@ class DashboardController extends Controller
             ]);
         }
         $previousRevenue = Sewa::whereIn('status', ['active', 'completed'])
-            ->whereBetween('tgl_sewa', [$previousFrom->toDateString(), $previousTo->toDateString()])->sum('total_harga')
+            ->whereBetween('tgl_sewa', [$previousFrom->toDateString(), $previousTo->toDateString()])->sum(\Illuminate\Support\Facades\DB::raw('CASE WHEN total_harga > COALESCE(refunded_rental, 0) THEN total_harga - COALESCE(refunded_rental, 0) ELSE 0 END'))
             + TransaksiKeuangan::pemasukan()->whereBetween('tanggal', [$previousFrom->toDateString(), $previousTo->toDateString()])->sum('nominal');
         $revenueGrowth = $previousRevenue > 0 ? round(($monthlyRevenue - $previousRevenue) / $previousRevenue * 100, 1) : null;
         $expenseBreakdown = TransaksiKeuangan::pengeluaran()->whereBetween('tanggal', $periodDates)
@@ -218,7 +222,7 @@ class DashboardController extends Controller
             'monthlyRentalCount', 'topEquipment', 'availableStock', 'dueTodayCount',
             'memberCount', 'pendingRedemptionCount', 'unreturnedCount', 'loyaltyDiscounts',
             'totalRevenue',
-            'monthlyRevenue',
+            'monthlyRevenue', 'rentalIncomeMonth', 'lateFeeIncomeMonth', 'manualIncomeMonth',
             'monthlyExpenses',
             'monthlyNetBalance',
             'activeCount',

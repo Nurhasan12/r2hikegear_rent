@@ -184,7 +184,23 @@ class RentalService
             $lateFee = $sewa->status === 'cancelled'
                 ? ['hours' => 0, 'amount' => 0]
                 : $sewa->calculateLateFee($returnedAt);
-            $total = (int) $sewa->total_harga - (int) $sewa->late_fee + $lateFee['amount'];
+            $rentalTotal = max(0, (int) $sewa->total_harga - (int) $sewa->late_fee);
+            if ($sewa->status !== 'cancelled' && (isset($data['return_rental_amount']) || isset($data['return_late_fee_amount']))) {
+                foreach (['return_rental_amount', 'return_late_fee_amount'] as $field) {
+                    if (filter_var($data[$field] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 2000000000]]) === false) {
+                        throw ValidationException::withMessages([$field => 'Masukkan nominal pelunasan dalam rupiah bulat, minimal Rp0.']);
+                    }
+                }
+                // Existing payments settle rental first; only unpaid amounts are editable.
+                $paidRental = min((int) $sewa->paid_amount, $rentalTotal);
+                $paidFee = max(0, (int) $sewa->paid_amount - $rentalTotal);
+                $rentalTotal = $paidRental + (int) $data['return_rental_amount'];
+                $lateFee['amount'] = $paidFee + (int) $data['return_late_fee_amount'];
+            }
+            $total = $rentalTotal + $lateFee['amount'];
+            if ($total > 2000000000) {
+                throw ValidationException::withMessages(['return_rental_amount' => 'Total tagihan maksimal Rp2.000.000.000.']);
+            }
             if ($sewa->tgl_diambil && $date < $sewa->tgl_diambil->toDateString()) {
                 throw ValidationException::withMessages(['tgl_dikembalikan' => 'Pengembalian tidak boleh mendahului pengambilan.']);
             }
@@ -201,16 +217,16 @@ class RentalService
                 $item->product->increment('stock_inspection', $inspection);
                 $this->movement($sewa, $item->product_id, 'in', $item->qty, $date.' '.$returnTime, $admin, $item->return_notes);
             }
-            $base = max($date, now()->toDateString());
             $sewa->update([
                 'status' => $sewa->status === 'cancelled' ? 'cancelled' : 'completed',
                 'completed_at' => now(), 'tgl_dikembalikan' => $date,
                 'jam_dikembalikan' => $returnTime,
                 'late_fee' => $lateFee['amount'], 'late_fee_hours' => $lateFee['hours'],
                 'total_harga' => $total,
+                'rental_subtotal' => $rentalTotal + (int) $sewa->voucher_discount + (int) $sewa->point_discount,
                 'paid_at' => (int) $sewa->paid_amount < $total ? null : $sewa->paid_at,
                 'status_cuci' => $direct ? 'selesai_cuci' : 'proses_cuci',
-                'tgl_selesai_cuci' => $direct ? $date : Carbon::parse($base)->addDay()->toDateString(),
+                'tgl_selesai_cuci' => ($direct ? $returnedAt : $returnedAt->copy()->addHours(24))->toDateTimeString(),
             ]);
             if ($sewa->status !== 'cancelled') {
                 $this->collectStagePayment($sewa, $data, $admin, 'return', required: true);
@@ -302,7 +318,7 @@ class RentalService
             $earn = $sewa->member ? (int) $sewa->member->pointLedgers()->where('sewa_id', $sewa->id)->whereIn('kind', ['earn', 'earn_reversal'])->sum('delta_units') : 0;
             if ($earn > 0 && $sewa->point_rule_snapshot) {
                 $rule = $sewa->point_rule_snapshot;
-                $target = intdiv(((int) $sewa->total_harga - $totalRefund) * (int) $rule['earn_units'], (int) $rule['earn_rupiah']);
+                $target = intdiv(max(0, (int) $sewa->total_harga - (int) $sewa->late_fee - $totalRefund) * (int) $rule['earn_units'], (int) $rule['earn_rupiah']);
                 if ($target < $earn) {
                     $this->loyalty->entry($sewa->member, $target - $earn, 'earn_reversal', $reason, $sewa, $admin, "refund:{$sewa->id}:{$totalRefund}");
                 }

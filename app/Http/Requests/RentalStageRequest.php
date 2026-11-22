@@ -34,6 +34,8 @@ class RentalStageRequest extends FormRequest
                 'tgl_dikembalikan' => 'required|date|before_or_equal:today',
                 'jam_dikembalikan' => 'nullable|date_format:H:i',
                 'mode_cuci' => 'nullable|in:auto,direct_ready',
+                'return_rental_amount' => 'nullable|required_with:return_late_fee_amount|integer|min:0|max:2000000000',
+                'return_late_fee_amount' => 'nullable|required_with:return_rental_amount|integer|min:0|max:2000000000',
                 'conditions' => 'nullable|array',
                 'conditions.*.damaged_qty' => 'nullable|integer|min:0',
                 'conditions.*.inspection_qty' => 'nullable|integer|min:0',

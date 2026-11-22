@@ -14,8 +14,7 @@
         $deadline = $sewa->getEffectiveReturnDatetime();
         $lateInfo = $sewa->getLatenessInfo();
         $canReturn = $sewa->status === 'active' || ($sewa->status === 'cancelled' && $sewa->tgl_diambil && ! $sewa->tgl_dikembalikan);
-        $isWashing = in_array($sewa->status, ['completed', 'cancelled']) && $sewa->tgl_dikembalikan
-            && $sewa->status_cuci === 'proses_cuci' && $sewa->tgl_selesai_cuci?->isAfter(today());
+        $isWashing = $sewa->isInWashingBuffer();
 
         return [
             'id' => $sewa->id, 'kode_sewa' => $sewa->kode_sewa,
@@ -62,7 +61,7 @@
             'payment_key' => (string) \Illuminate\Support\Str::uuid(),
             'tgl_diambil' => $sewa->tgl_diambil?->translatedFormat('d M Y') ?? '',
             'tgl_dikembalikan' => $sewa->tgl_dikembalikan?->translatedFormat('d M Y') ?? '',
-            'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci?->translatedFormat('d M Y') ?? '',
+            'tgl_selesai_cuci' => $sewa->tgl_selesai_cuci ? $sewa->tgl_selesai_cuci->translatedFormat('d M Y H:i').' WIB' : '',
             'net_rental' => $sewa->net_rental, 'refunded_rental' => (int) $sewa->refunded_rental,
             'units' => (int) $sewa->products->sum('pivot.qty'),
             'products' => $sewa->products->map(fn ($product) => [
@@ -99,7 +98,7 @@
     openDetailModal: false, openEditModal: false, openActivateModal: false, openModal: false,
     submitting: false, notifyWhatsapp: true,
     pickupForm: {date:'{{ $today }}', time:'{{ now()->format('H:i') }}', name:''},
-    returnForm: {date:'{{ $today }}', time:'{{ now()->format('H:i') }}', mode:'auto'}, returnItems: [],
+    returnForm: {date:'{{ $today }}', time:'{{ now()->format('H:i') }}', mode:'auto', rentalAmount:null, feeAmount:null}, returnItems: [],
     get filteredRentals() {
         return this.items.filter(item => this.filterTiming === 'all'
             || (this.filterTiming === 'late' && item.is_late)
@@ -135,14 +134,25 @@
         const base = Math.max(0, item.total_harga - item.late_fee);
         return {hours,amount:Math.round(base * hours / 24),rate:base / 24};
     },
+    get returnRentalDue() {
+        if (!this.operationSewa) return 0;
+        if (this.returnForm.rentalAmount !== null) return Number(this.returnForm.rentalAmount || 0);
+        return Math.max(0, this.operationSewa.total_harga - this.operationSewa.late_fee - this.operationSewa.paid_amount);
+    },
+    get returnFeeDue() {
+        if (!this.operationSewa) return 0;
+        if (this.returnForm.feeAmount !== null) return Number(this.returnForm.feeAmount || 0);
+        const paidFee = Math.max(0, this.operationSewa.paid_amount - (this.operationSewa.total_harga - this.operationSewa.late_fee));
+        return Math.max(0, this.returnLateFee.amount - paidFee);
+    },
     get returnRemaining() {
         if (!this.operationSewa || this.operationSewa.status === 'cancelled') return 0;
-        return Math.max(0, this.operationSewa.total_harga - this.operationSewa.late_fee + this.returnLateFee.amount - this.operationSewa.paid_amount);
+        return this.returnRentalDue + this.returnFeeDue;
     },
     showReturn(item) {
         this.operationSewa = item; this.submitting = false;
         this.$dispatch('rental-payment-reset');
-        this.returnForm = {date:'{{ $today }}',time:'{{ now()->format('H:i') }}',mode:'auto'};
+        this.returnForm = {date:'{{ $today }}',time:'{{ now()->format('H:i') }}',mode:'auto',rentalAmount:null,feeAmount:null};
         this.returnItems = item.products.map(p => ({...p,damaged:0,inspection:0,notes:'Sisanya diperiksa dan baik'}));
         this.openDetailModal = false; this.openModal = true;
     },

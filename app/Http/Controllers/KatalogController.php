@@ -63,9 +63,9 @@ class KatalogController extends Controller
         $washingBuffers = SewaItem::whereHas('sewa', function ($q) use ($startDate) {
             $q->whereIn('status', ['completed', 'cancelled'])->whereNotNull('tgl_dikembalikan')
                 ->where('status_cuci', 'proses_cuci')
-                ->where('tgl_selesai_cuci', '>', $startDate);
+                ->where('tgl_selesai_cuci', '>', $startDate === today()->toDateString() ? now() : Carbon::parse($startDate));
         })
-            ->selectRaw('product_id, SUM(qty) as total')
+            ->selectRaw('product_id, SUM(CASE WHEN qty > damaged_qty + inspection_qty THEN qty - damaged_qty - inspection_qty ELSE 0 END) as total')
             ->groupBy('product_id')->pluck('total', 'product_id');
 
         foreach ($products as $product) {

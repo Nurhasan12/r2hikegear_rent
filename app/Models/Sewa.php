@@ -59,7 +59,7 @@ class Sewa extends Model
         'tgl_kembali' => 'date',
         'tgl_diambil' => 'date',
         'tgl_dikembalikan' => 'date',
-        'tgl_selesai_cuci' => 'date',
+        'tgl_selesai_cuci' => 'datetime',
     ];
 
     /** @return BelongsTo<User, $this> */
@@ -76,7 +76,13 @@ class Sewa extends Model
 
     public function getNetRentalAttribute(): int
     {
-        return max(0, (int) $this->total_harga - (int) $this->refunded_rental);
+        return max(0, (int) $this->total_harga - (int) $this->late_fee - (int) $this->refunded_rental);
+    }
+
+    public function getNetLateFeeAttribute(): int
+    {
+        // Refunds reduce rental income first, then any remaining late fee.
+        return max(0, (int) $this->total_harga - (int) $this->refunded_rental) - $this->net_rental;
     }
 
     /** @return array{hours: int, amount: int, hourly_rate: float} */
@@ -110,15 +116,15 @@ class Sewa extends Model
     }
 
     /**
-     * Check if this completed rental is still in washing buffer for a specific target date.
+     * Check whether the washing buffer is still active at the given date and time.
      */
     public function isInWashingBuffer(\DateTimeInterface|string|null $targetDate = null): bool
     {
-        if ($this->status !== 'completed' || $this->status_cuci !== 'proses_cuci' || ! $this->tgl_selesai_cuci) {
+        if (! in_array($this->status, ['completed', 'cancelled']) || ! $this->tgl_dikembalikan || $this->status_cuci !== 'proses_cuci' || ! $this->tgl_selesai_cuci) {
             return false;
         }
 
-        $target = $targetDate ? Carbon::parse($targetDate)->startOfDay() : Carbon::today();
+        $target = $targetDate ? Carbon::parse($targetDate) : Carbon::now();
 
         return $this->tgl_selesai_cuci->gt($target);
     }

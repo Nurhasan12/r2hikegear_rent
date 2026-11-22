@@ -83,7 +83,7 @@ class InventoryService
                                 ? 'Hubungi penyewa pada transaksi di atas untuk memastikan waktu pengembalian. Setelah barang diterima, catat pengembalian dan selesaikan cuci atau pemeriksaan sebelum pengambilan berikutnya. Jika belum pasti kembali tepat waktu, siapkan barang pengganti.'
                                 : 'Koordinasikan perubahan jadwal atau barang pengganti dengan penyewa, lalu perbarui transaksi sesuai kesepakatan. Pastikan alokasi pada periode yang sama tidak melebihi stok.'),
                         'description' => $washing
-                            ? 'Perkiraan selesai cuci '.$source->tgl_selesai_cuci->translatedFormat('d M Y').'.'
+                            ? 'Perkiraan selesai cuci '.$source->tgl_selesai_cuci->translatedFormat('d M Y H:i').' WIB.'
                             : ($overdue
                                 ? 'Tenggat kembali '.$deadline->translatedFormat('d M Y H:i').' WIB. Belum tercatat kembali; stok tetap tertahan meskipun jadwal sewa berbeda.'
                                 : 'Jadwal sewa '.$period['from'].' sampai '.$period['until'].'.'),
@@ -132,9 +132,15 @@ class InventoryService
             return ['from' => $from, 'until' => $until, 'qty' => (int) $item->qty];
         }
         if ($rental->tgl_selesai_cuci) {
+            // Date-only searches reserve every day touched by washing. For today's
+            // live stock, release the units as soon as the exact ready time passes.
+            $until = $rental->tgl_selesai_cuci->copy()->subSecond()->toDateString();
+            if ($rental->tgl_selesai_cuci->lte(now()) && $end >= today()->toDateString()) {
+                $until = min($until, today()->subDay()->toDateString());
+            }
             return [
                 'from' => ($rental->tgl_dikembalikan ?? $rental->tgl_kembali)->toDateString(),
-                'until' => $rental->tgl_selesai_cuci->copy()->subDay()->toDateString(),
+                'until' => $until,
                 'qty' => max(0, $item->qty - $item->damaged_qty - $item->inspection_qty),
             ];
         }

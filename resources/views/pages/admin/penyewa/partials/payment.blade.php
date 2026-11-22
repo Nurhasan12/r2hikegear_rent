@@ -1,6 +1,6 @@
 <section style="margin-top:22px">
     <h3 class="rq-detail-section">Pembayaran DP & pelunasan</h3>
-    <div class="rn-late-fee" x-show="detailSewa.late_fee_info.hours > 0">
+    <div class="rn-late-fee" x-show="detailSewa.late_fee_info.hours > 0 && detailSewa.late_fee_info.amount > 0">
         <div class="rn-late-fee-head"><span class="material-symbols-outlined">schedule</span><strong
                 x-text="detailSewa.can_return ? 'Estimasi denda berjalan' : 'Denda keterlambatan'"></strong></div>
         <p class="ov-caption" x-text="detailSewa.late_fee_info.hours + ' jam penuh × (harga sewa ÷ 24)'"></p>

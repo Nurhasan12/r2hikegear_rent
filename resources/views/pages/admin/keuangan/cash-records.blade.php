@@ -1,3 +1,9 @@
+<section class="ov-card" style="margin-bottom:20px">
+    <div class="ov-cardhead"><div><h2>Pendapatan sewa periode</h2><p class="ov-caption">{{ $periodLabel }} · setelah potongan dan refund</p></div></div>
+    <p class="fn-amount fn-income">{{ $money($report['rental']) }}</p>
+    @include('partials.income-breakdown', ['feeIncome' => $report['late_fee'], 'otherIncome' => $report['manual'], 'totalIncome' => $report['income']])
+    <p class="fn-source-note">Pendapatan sewa dan denda tercatat otomatis di rekening koran. Tabel di bawah menampilkan catatan kas manual.</p>
+</section>
                 <section class="ov-card cat-products" id="cash-records">
                     <div class="cat-products-header"><div><h2>Catatan kas manual</h2><p class="ov-caption">Riwayat pemasukan & pengeluaran yang dicatat admin · {{ $monthLabel }}</p></div><span class="ov-tag">{{ number_format($transactionCounts->sum(),0,',','.') }} catatan</span></div>
                     <nav class="cat-tabs" aria-label="Filter jenis transaksi">@foreach([['semua','Semua transaksi',$transactionCounts->sum()],['pemasukan','Pemasukan',$transactionCounts['pemasukan'] ?? 0],['pengeluaran','Pengeluaran',$transactionCounts['pengeluaran'] ?? 0]] as [$key,$label,$count])<a wire:navigate.preserve-scroll class="cat-tab {{ $typeFilter === $key ? 'active' : '' }}" @if($typeFilter === $key) aria-current="page" @endif href="{{ route('admin.keuangan',array_merge($filterParams,['jenis'=>$key])) }}">{{ $label }}<span>{{ $count }}</span></a>@endforeach</nav>

@@ -71,12 +71,12 @@ test('case 1: normal return on due date enters washing buffer and becomes ready 
     expect($product->stock_tersedia)->toBe(0);
     expect($product->status)->toBe('Cuci');
 
-    $response = $this->get(route('admin.katalog'));
+    $response = $this->get(route('admin.katalog', ['start_date' => today()->toDateString(), 'end_date' => today()->toDateString()]));
     expect($response->viewData('kpiReady'))->toBe(0);
     expect($response->viewData('kpiCuci'))->toBe(1);
 });
 
-test('case 2: overdue return still buffers for washing H+1 from today instead of skipping cuci', function () {
+test('case 2: backdated return becomes ready based on actual return time', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -128,17 +128,16 @@ test('case 2: overdue return still buffers for washing H+1 from today instead of
     $sewa->refresh();
     $product->refresh();
 
-    // Selesai cuci must be H+1 from today (tomorrow), NOT today!
-    expect($sewa->tgl_selesai_cuci->toDateString())->toBe(Carbon::today()->addDay()->toDateString());
-    expect($sewa->isInWashingBuffer())->toBeTrue();
+    // A return recorded yesterday at 14:00 is ready today at 14:00,
+    // even when the admin records it after the actual return.
+    expect($sewa->tgl_selesai_cuci->format('Y-m-d H:i:s'))->toBe(today()->format('Y-m-d').' 14:00:00');
+    expect($sewa->isInWashingBuffer())->toBeFalse();
+    expect($product->stock_tersedia)->toBe(1);
+    expect($product->status)->toBe('Tersedia');
 
-    // Today it is in cuci, not ready!
-    expect($product->stock_tersedia)->toBe(0);
-    expect($product->status)->toBe('Cuci');
-
-    $response = $this->get(route('admin.katalog'));
-    expect($response->viewData('kpiReady'))->toBe(0);
-    expect($response->viewData('kpiCuci'))->toBe(1);
+    $response = $this->get(route('admin.katalog', ['start_date' => today()->toDateString(), 'end_date' => today()->toDateString()]));
+    expect($response->viewData('kpiReady'))->toBe(1);
+    expect($response->viewData('kpiCuci'))->toBe(0);
 });
 
 test('case 3: direct ready option skips washing and makes stock ready immediately', function () {
@@ -308,4 +307,45 @@ test('lateness and late fees follow actual pickup plus rental duration', functio
     'one complete hour' => ['2026-11-06', '21:00', 1, '2026-11-07 22:00:00', 1, 5000],
     'early pickup moves deadline earlier' => ['2026-11-06', '08:00', 1, '2026-11-07 10:00:00', 2, 10000],
     'multiple day rental' => ['2026-11-05', '21:00', 2, '2026-11-07 22:00:00', 1, 5000],
+]);
+
+test('automatic washing lasts exactly twenty four hours from actual return', function (string $checkTime, bool $washing) {
+    $this->travelTo(Carbon::parse('2026-11-06 16:00:00', 'Asia/Jakarta'));
+    $admin = User::factory()->create();
+    $product = Product::create([
+        'nama' => 'Tenda cuci 24 jam', 'katalog_id' => Katalog::create(['nama' => 'Cuci 24 jam'])->id,
+        'stock' => 3, 'harga_sewa' => 50000, 'status' => 'Tersedia',
+    ]);
+    $rental = Sewa::create([
+        'kode_sewa' => 'WASH-24H', 'nama_penyewa' => 'Pendaki', 'alamat' => 'Alamat',
+        'no_wa' => '081234567890', 'jaminan' => 'KTP', 'cabang' => 'Situbondo',
+        'tgl_sewa' => '2026-11-05', 'jam_sewa' => '15:00',
+        'tgl_kembali' => '2026-11-06', 'jam_kembali' => '15:00',
+        'durasi_sewa' => 1, 'total_harga' => 150000, 'status' => 'active',
+    ]);
+    $rental->products()->attach($product->id, ['qty' => 3, 'harga_unit' => 50000]);
+    $this->actingAs($admin)->post(route('admin.penyewa.return', $rental), [
+        'tgl_dikembalikan' => '2026-11-06', 'jam_dikembalikan' => '15:00', 'mode_cuci' => 'auto',
+        'payment_option' => 'full', 'payment_method' => 'cash', 'payment_key' => (string) Str::uuid(),
+        'conditions' => [$product->id => ['damaged_qty' => 1, 'inspection_qty' => 1]],
+    ])->assertSessionHasNoErrors();
+    expect($rental->fresh()->tgl_selesai_cuci->format('Y-m-d H:i:s'))->toBe('2026-11-07 15:00:00');
+    $this->travelTo(Carbon::parse($checkTime, 'Asia/Jakarta'));
+    Product::syncStockTersediaForToday();
+    expect($rental->fresh()->isInWashingBuffer())->toBe($washing)
+        ->and($product->fresh()->stock_tersedia)->toBe($washing ? 0 : 1)
+        ->and((int) $product->fresh()->stock_perbaikan)->toBe(1)
+        ->and((int) $product->fresh()->stock_inspection)->toBe(1);
+    $inventory = app(\App\Services\InventoryService::class);
+    expect($inventory->available($product->fresh(), today()->toDateString(), today()->toDateString()))->toBe($washing ? 0 : 1);
+    $response = $this->get(route('admin.katalog', ['start_date' => today()->toDateString(), 'end_date' => today()->toDateString()]))->assertOk();
+    expect($response->viewData('kpiReady'))->toBe($washing ? 0 : 1)
+        ->and((int) $response->viewData('kpiCuci'))->toBe($washing ? 1 : 0);
+    $this->get(route('admin.penyewa', ['status' => 'completed']))->assertOk()->assertSee('07 Nov 2026 15:00');
+})->with([
+    'same day' => ['2026-11-06 16:00:00', true],
+    'next midnight' => ['2026-11-07 00:00:00', true],
+    'one second before ready' => ['2026-11-07 14:59:59', true],
+    'exact ready time' => ['2026-11-07 15:00:00', false],
+    'after ready time' => ['2026-11-07 15:00:01', false],
 ]);

@@ -209,4 +209,22 @@
     .overview .stage-payment-success{display:flex;align-items:center;gap:7px;font-size:10px;line-height:1.6;color:#60816a}
     .overview .stage-payment-success .material-symbols-outlined{font-size:17px}
     @media(max-width:640px){.overview .stage-payment{padding:13px}.overview .stage-payment-summary strong{font-size:15px}.overview .stage-payment-head h3{font-size:11px}}
+    .overview .ov-income-breakdown{margin:14px 0 0;min-width:0;font-size:11px;line-height:1.6;color:var(--muted)}
+    .overview .ov-income-breakdown>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-top:7px}
+    .overview .ov-income-breakdown dt{font-weight:400}
+    .overview .ov-income-breakdown dd{margin:0;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .overview .ov-income-breakdown .ov-income-total{border-top:1px solid #e8dfd3;padding-top:9px;margin-top:10px;color:var(--ink)}
+    .overview .ov-income-total dt{font-weight:600}
+    .overview .ov-income-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:-4px 0 22px;padding:4px;border:1px solid #e7dfd2;border-radius:10px;background:#fbf9f5}
+    .overview .ov-income-strip>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;min-width:0;padding:8px 12px;border-radius:6px}
+    .overview .ov-income-strip .ov-income-strip-fee{background:#f5ebdc}
+    .overview .ov-income-strip .ov-income-strip-other{background:#eee8df}
+    .overview .ov-income-strip .ov-income-strip-total{background:#e9eddf}
+    .overview .ov-income-strip .ov-income-strip-fee dt,.overview .ov-income-strip .ov-income-strip-fee dd{color:#805b31}
+    .overview .ov-income-strip .ov-income-strip-other dt,.overview .ov-income-strip .ov-income-strip-other dd{color:#6c5b49}
+    .overview .ov-income-strip .ov-income-strip-total dt,.overview .ov-income-strip .ov-income-strip-total dd{color:#4e6040}
+    .overview .ov-income-strip dt{font-size:10px;color:var(--muted);line-height:1.5}
+    .overview .ov-income-strip dd{margin:0;font-size:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .overview .ov-income-strip-total dt{font-weight:600;color:var(--ink)}
+    @media(max-width:640px){.overview .ov-income-strip{gap:4px;padding:4px;margin-bottom:18px}.overview .ov-income-strip>div{display:block;padding:6px 8px}.overview .ov-income-strip dt{font-size:8px}.overview .ov-income-strip dd{font-size:10px;margin-top:5px}}
 </style>

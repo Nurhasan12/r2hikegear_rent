@@ -97,7 +97,7 @@ class PenyewaController extends Controller
 
             $sewa->update([
                 'status_cuci' => 'selesai_cuci',
-                'tgl_selesai_cuci' => date('Y-m-d'),
+                'tgl_selesai_cuci' => now(),
             ]);
         });
 

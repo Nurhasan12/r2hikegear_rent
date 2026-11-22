@@ -17,4 +17,18 @@
     .rental-management .rn-late-fee-total>span{font-size:10px;line-height:1.6;color:var(--muted)}
     .rental-management .rn-late-fee-total strong{font-size:16px;white-space:nowrap}
     @media(max-width:640px){.rental-management .rn-late-fee{padding:12px}.rental-management .rn-late-fee-total strong{font-size:14px}}
+    .rental-management .rn-condition-accordion{margin-top:20px;border:1px solid #e8ddce;border-radius:10px;background:#fcf9f4}
+    .rental-management .rn-condition-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;cursor:pointer;list-style:none;color:#85653c}
+    .rental-management .rn-condition-accordion>summary::-webkit-details-marker{display:none}
+    .rental-management .rn-condition-accordion>summary strong{display:block;font-size:11px;font-weight:600;line-height:1.6}
+    .rental-management .rn-condition-accordion>summary small{display:block;font-size:9px;line-height:1.6;color:#a18b70;margin-top:3px}
+    .rental-management .rn-condition-accordion>summary:focus-visible{outline:2px solid #a38157;outline-offset:3px;border-radius:10px}
+    .rental-management .rn-condition-chevron{font-size:20px;flex-shrink:0;transition:transform .15s ease}
+    .rental-management .rn-condition-accordion[open] .rn-condition-chevron{transform:rotate(180deg)}
+    .rental-management .rn-condition-content{padding:0 16px 4px;border-top:1px solid #e8ddce}
+    .rental-management .rn-condition-content>.cat-field-note{margin-top:14px}
+    @media(max-width:640px){.rental-management .rn-condition-accordion>summary{padding:13px 12px}.rental-management .rn-condition-content{padding:0 12px 2px}}
+    .rental-management .rn-settled-notice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:15px;padding:12px 14px;border:1px solid #dce5d3;background:#f2f6ed;border-radius:8px}
+    .rental-management .rn-settled-notice .stage-payment-success{margin:0;flex:1;min-width:160px}
+    .rental-management .rn-settled-notice .ov-button{padding:7px 10px;font-size:10px;background:#fffdf9}
 </style>
